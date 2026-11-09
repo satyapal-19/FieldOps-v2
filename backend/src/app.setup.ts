@@ -5,6 +5,7 @@ import { Logger } from 'nestjs-pino';
 import { APP_VERSION } from './app-version';
 import { AppConfig } from './shared/config/app-config';
 import { ProblemDetailsFilter } from './shared/errors/problem-details.filter';
+import { stripForwardedPorts } from './shared/logging/forwarded-for';
 
 export const API_PREFIX = 'api/v1';
 
@@ -22,6 +23,7 @@ export function configureApp(app: INestApplication): void {
     config.trustProxy,
   );
   app.setGlobalPrefix(API_PREFIX);
+  app.use(stripForwardedPorts);
   app.use(helmet({ contentSecurityPolicy: false }));
   app.enableCors({
     origin: config.corsOrigins,

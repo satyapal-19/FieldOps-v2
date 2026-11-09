@@ -52,6 +52,16 @@ function validationMessages(response: unknown): string[] {
   return typeof response === 'string' ? [response] : [];
 }
 
+/**
+ * The body parser rejects a request before Nest sees it (too large, malformed JSON) with a plain
+ * http-errors object, not an HttpException. Its 4xx status is the client's fault, so it is kept.
+ */
+function bodyParserStatus(exception: unknown): number | null {
+  if (typeof exception !== 'object' || exception === null) return null;
+  const { expose, status } = exception as { expose?: unknown; status?: unknown };
+  return expose === true && typeof status === 'number' && status >= 400 && status < 500 ? status : null;
+}
+
 /** Converts any thrown value into a problem body. Never leaks internals for 5xx. */
 export function toProblemDetails(exception: unknown, requestId: string): ProblemDetails {
   if (exception instanceof AppError) {
@@ -59,6 +69,11 @@ export function toProblemDetails(exception: unknown, requestId: string): Problem
       title: exception.message,
       details: exception.details,
     });
+  }
+
+  const parserStatus = bodyParserStatus(exception);
+  if (parserStatus !== null) {
+    return problem(STATUS_TO_CODE[parserStatus] ?? ErrorCode.HTTP_ERROR, requestId, { status: parserStatus });
   }
 
   if (exception instanceof HttpException) {

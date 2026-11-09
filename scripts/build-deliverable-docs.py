@@ -208,7 +208,17 @@ table(d, ['Check', 'Result'], [
     ['Write without the web header', 'Refused with 403'],
     ['Real-model check-in on the cluster with Oracle', 'Accepted, 550 ms'],
     ['Scheduled jobs under 2 instances', 'One lock row per job, status OK'],
+    ['IIS with URL Rewrite and ARR, self-signed certificate', 'install-iis.ps1 ran on Windows 11; site served over HTTPS'],
+    ['HTTP through IIS', 'Redirected to HTTPS with 301'],
+    ['Browser route through IIS', 'Pages and scripts load; cookies Secure and httpOnly; wrong Origin refused with 403'],
+    ['Mobile route through IIS', 'Sign-in and real-model check-in in about 390 ms; test login answers 404'],
+    ['Body over the API limit through IIS', 'Answers 413 (it answered 500 until fixed)'],
+    ['A faked X-Forwarded-For header', 'Not recorded as the client address'],
+    ['Client address in the audit log through IIS', 'Real LAN address, no port'],
+    ['70 bad sign-ins from one address through IIS', '30 refused as wrong (401), then 40 rate limited (429)'],
 ], [10, 6.5])
+h2(d, 'Check after installing IIS')
+para(d, 'ARR adds the client port to X-Forwarded-For, which would make each connection look like a new address to the audit log and the per-address rate limits. install-iis.ps1 asks ARR not to, but on the rehearsal machine the port was still sent after that, so the API also strips it. Confirm it: after a sign-in, the ip column of the newest audit_log row must show the client address with no port.')
 h2(d, 'Load test: 4,000 staff, 50 check-ins per second, 7 ping batches per second')
 table(d, ['Measure', 'Target', 'PostgreSQL', 'Oracle XE 21c'], [
     ['Check-in p95', 'under 500 ms', '10.8 ms', '14.2 ms'],
@@ -220,7 +230,7 @@ table(d, ['Measure', 'Target', 'PostgreSQL', 'Oracle XE 21c'], [
 para(d, 'This test used one API process with the database on the same machine, and bypassed the face models and IIS. It shows the API and database meet the targets; the face step is the slower part (see deliverable 05). It is repeatable with backend/test/load.')
 h1(d, 'Not rehearsed')
 bullets(d, [
-    'IIS and HTTPS: enabling Windows features needs an administrator, and this machine has no IIS. deploy/install-iis.ps1 and deploy/iis/web.config have not been run.',
+    'IIS on Windows Server: it was rehearsed on Windows 11 with a self-signed certificate, tested from the same machine and its LAN address only.',
     'Windows Server 2012 itself, Oracle 12.1 itself, and Node 18.',
     'A 4 vCPU server of the assumed size.',
     'A restore from backup (see deliverable 13).',
