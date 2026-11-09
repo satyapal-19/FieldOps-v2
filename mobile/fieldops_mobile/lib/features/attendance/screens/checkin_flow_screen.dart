@@ -10,12 +10,16 @@ import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 import '../../../core/api/api_failure.dart';
 import '../../../core/controllers/auth_controller.dart';
 import '../../../core/services/face_liveness.dart';
+import '../../../core/services/liveness_coach.dart';
+import '../../../core/services/voice_guide.dart';
 import '../../../core/theme/app_theme.dart';
 import '../controllers/attendance_controller.dart';
+import '../widgets/face_scan_view.dart';
 
 /// Check-in / check-out: 1 location, 2 face (server challenge + liveness),
 /// 3 result. The server's answer is the only verdict shown. The same flow answers
 /// a spot check, and lets an inspector punch for a team member (back camera).
+/// Every step is also spoken aloud so the worker need not read the screen.
 class CheckInFlowScreen extends StatefulWidget {
   final bool isCheckOut;
   final SpotCheckDto? spotCheck;
@@ -35,11 +39,14 @@ class CheckInFlowScreen extends StatefulWidget {
 
 class _CheckInFlowScreenState extends State<CheckInFlowScreen> {
   final _ctrl = Get.find<AttendanceController>();
+  final _voice = Get.find<VoiceGuide>();
+  late final Worker _stepWatch;
 
   CameraController? _camera;
   CameraDescription? _cameraDesc;
   FaceDetector? _detector;
   LivenessTracker? _tracker;
+  LivenessCoach? _coach;
   bool _processing = false;
   bool _capturing = false;
   Timer? _expiry;
@@ -47,6 +54,7 @@ class _CheckInFlowScreenState extends State<CheckInFlowScreen> {
   @override
   void initState() {
     super.initState();
+    _stepWatch = ever(_ctrl.step, _announce);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _ctrl.resetFlow();
       _start();
@@ -55,10 +63,35 @@ class _CheckInFlowScreenState extends State<CheckInFlowScreen> {
 
   @override
   void dispose() {
+    _stepWatch.dispose();
+    _voice.stop();
     _expiry?.cancel();
     _stopCamera();
     _detector?.close();
     super.dispose();
+  }
+
+  /// Says each step of the flow aloud. The face step speaks through [_onFrame].
+  void _announce(PunchStep step) {
+    switch (step) {
+      case PunchStep.locating:
+        _voice.say(const ['voice_gps']);
+      case PunchStep.sending:
+        _voice.say(const ['voice_sending']);
+      case PunchStep.done:
+        _voice.buzz();
+        _voice.say([
+          widget.spotCheck != null
+              ? 'spot_check_done'
+              : (widget.isCheckOut ? 'checkout_done' : 'checkin_done'),
+        ]);
+      case PunchStep.failed:
+        _voice.buzz();
+        _voice.sayFailure(_ctrl.aadhaarRequired.value ? null : _ctrl.failure.value?.code);
+      case PunchStep.idle:
+      case PunchStep.face:
+        break;
+    }
   }
 
   Future<void> _start() async {
@@ -66,6 +99,7 @@ class _CheckInFlowScreenState extends State<CheckInFlowScreen> {
     final actions = await _ctrl.startChallenge(staffId: widget.proxyStaffId);
     if (actions == null || !mounted) return;
     _tracker = LivenessTracker(actions);
+    _coach = LivenessCoach();
     final expiresAt = _ctrl.challenge.value!.expiresAt;
     _expiry?.cancel();
     _expiry = Timer(expiresAt.difference(DateTime.now().toUtc()), () {
@@ -157,16 +191,28 @@ class _CheckInFlowScreenState extends State<CheckInFlowScreen> {
 
   Future<void> _onFrame(CameraImage image) async {
     final tracker = _tracker;
-    if (_processing || _capturing || tracker == null) return;
+    final coach = _coach;
+    if (_processing || _capturing || tracker == null || coach == null) return;
     _processing = true;
     try {
       final input = _toInputImage(image);
       if (input == null) return;
       final sample = _sample(await _detector!.processImage(input));
-      final before = tracker.completed;
+      final completedBefore = tracker.completed;
+      final promptBefore = coach.promptKey;
       tracker.add(sample);
-      if (tracker.completed != before && mounted) setState(() {});
-      if (tracker.readyForCapture(sample)) await _capture();
+      if (tracker.readyForCapture(sample)) {
+        _voice.buzz();
+        _voice.say(const [LivenessCoach.good, 'liveness_capturing']);
+        await _capture();
+        return;
+      }
+      final spoken = coach.next(tracker, sample, DateTime.now());
+      _voice.say(spoken);
+      if (spoken.contains(LivenessCoach.good)) _voice.buzz();
+      if (mounted && (tracker.completed != completedBefore || coach.promptKey != promptBefore)) {
+        setState(() {});
+      }
     } catch (e) {
       debugPrint('Frame: $e');
     } finally {
@@ -227,6 +273,17 @@ class _CheckInFlowScreenState extends State<CheckInFlowScreen> {
             Get.back();
           },
         ),
+        actions: [
+          Obx(() {
+            final on = _voice.enabled.value;
+            return IconButton(
+              iconSize: 28,
+              tooltip: on ? 'voice_on'.tr : 'voice_off'.tr,
+              icon: Icon(on ? Icons.volume_up : Icons.volume_off, color: Colors.white),
+              onPressed: _voice.toggle,
+            );
+          }),
+        ],
       ),
       body: Obx(() {
         final step = _ctrl.step.value;
@@ -236,10 +293,13 @@ class _CheckInFlowScreenState extends State<CheckInFlowScreen> {
             Expanded(
               child: switch (step) {
                 PunchStep.idle || PunchStep.locating => _LocationPage(ctrl: _ctrl),
-                PunchStep.face => _FacePage(
+                PunchStep.face => FaceScanView(
                     camera: _camera,
-                    tracker: _tracker,
+                    promptKey: _coach?.promptKey ?? LivenessCoach.promptFor(null),
+                    completed: _tracker?.completed ?? 0,
+                    total: _tracker?.actions.length ?? 0,
                     capturing: _capturing,
+                    mirrored: widget.proxyStaffId == null,
                   ),
                 PunchStep.sending => _Busy(text: 'punch_sending'.tr),
                 PunchStep.done when widget.spotCheck != null => _SpotCheckDone(onDone: () {
@@ -339,7 +399,7 @@ class _StepIndicator extends StatelessWidget {
               const SizedBox(height: 4),
               Text(labels[s],
                   style: TextStyle(
-                    fontSize: 10,
+                    fontSize: 13,
                     fontWeight: FontWeight.w600,
                     color: (active || done) ? AppColors.primary : AppColors.subtle,
                   )),
@@ -390,57 +450,6 @@ class _LocationPage extends StatelessWidget {
   }
 }
 
-class _FacePage extends StatelessWidget {
-  final CameraController? camera;
-  final LivenessTracker? tracker;
-  final bool capturing;
-  const _FacePage({required this.camera, required this.tracker, required this.capturing});
-
-  static String _prompt(LivenessAction? a) => switch (a) {
-        LivenessAction.blink => 'liveness_blink'.tr,
-        LivenessAction.smile => 'liveness_smile'.tr,
-        LivenessAction.turnLeft => 'liveness_turn_left'.tr,
-        LivenessAction.turnRight => 'liveness_turn_right'.tr,
-        null => 'liveness_look'.tr,
-      };
-
-  @override
-  Widget build(BuildContext context) {
-    final cam = camera;
-    final t = tracker;
-    return Column(
-      children: [
-        Expanded(
-          child: Container(
-            margin: const EdgeInsets.all(16),
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), color: Colors.black),
-            child: cam == null || !cam.value.isInitialized
-                ? const Center(child: CircularProgressIndicator(color: Colors.white))
-                : CameraPreview(cam),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-          child: Column(
-            children: [
-              Text(capturing ? 'liveness_capturing'.tr : _prompt(t?.current),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 12),
-              if (t != null)
-                LinearProgressIndicator(
-                  value: t.actions.isEmpty ? 1 : t.completed / t.actions.length,
-                  minHeight: 6,
-                ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 class _Busy extends StatelessWidget {
   final String text;
   const _Busy({required this.text});
@@ -454,6 +463,14 @@ class _Busy extends StatelessWidget {
         ]),
       );
 }
+
+final _bigButton = ElevatedButton.styleFrom(
+  minimumSize: const Size.fromHeight(64),
+  backgroundColor: AppColors.primary,
+  foregroundColor: Colors.white,
+  textStyle: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+);
 
 class _ResultPage extends StatelessWidget {
   final AttendanceController ctrl;
@@ -474,10 +491,11 @@ class _ResultPage extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.check_circle, size: 88, color: AppColors.success),
+          const Icon(Icons.check_circle, size: 112, color: AppColors.success),
           const SizedBox(height: 16),
           Text(isCheckOut ? 'checkout_done'.tr : 'checkin_done'.tr,
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
           const SizedBox(height: 24),
           _InfoRow(label: 'time'.tr, value: time),
           if (log != null) _InfoRow(label: 'status'.tr, value: 'status_${log.status.name}'.tr),
@@ -494,7 +512,11 @@ class _ResultPage extends StatelessWidget {
           const SizedBox(height: 32),
           SizedBox(
             width: double.infinity,
-            child: ElevatedButton(onPressed: onDone, child: Text('done'.tr)),
+            child: ElevatedButton(
+              style: _bigButton,
+              onPressed: onDone,
+              child: Text('done'.tr),
+            ),
           ),
         ],
       ),
@@ -522,12 +544,13 @@ class _FailurePage extends StatelessWidget {
           const SizedBox(height: 16),
           Text(message,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
           const SizedBox(height: 32),
           if (!ctrl.aadhaarRequired.value)
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
+                style: _bigButton,
                 onPressed: onRetry,
                 icon: const Icon(Icons.refresh),
                 label: Text('retry'.tr),
