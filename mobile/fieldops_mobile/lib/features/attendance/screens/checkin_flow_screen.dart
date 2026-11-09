@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
+import 'package:fieldops_api/fieldops_api.dart' show SpotCheckDto;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
@@ -13,10 +14,20 @@ import '../../../core/theme/app_theme.dart';
 import '../controllers/attendance_controller.dart';
 
 /// Check-in / check-out: 1 location, 2 face (server challenge + liveness),
-/// 3 result. The server's answer is the only verdict shown.
+/// 3 result. The server's answer is the only verdict shown. The same flow answers
+/// a spot check, and lets an inspector punch for a team member (back camera).
 class CheckInFlowScreen extends StatefulWidget {
   final bool isCheckOut;
-  const CheckInFlowScreen({super.key, this.isCheckOut = false});
+  final SpotCheckDto? spotCheck;
+  final String? proxyStaffId;
+  final String? presenceCode;
+  const CheckInFlowScreen({
+    super.key,
+    this.isCheckOut = false,
+    this.spotCheck,
+    this.proxyStaffId,
+    this.presenceCode,
+  });
 
   @override
   State<CheckInFlowScreen> createState() => _CheckInFlowScreenState();
@@ -52,7 +63,7 @@ class _CheckInFlowScreenState extends State<CheckInFlowScreen> {
 
   Future<void> _start() async {
     if (!await _ctrl.settleGps() || !mounted) return;
-    final actions = await _ctrl.startChallenge();
+    final actions = await _ctrl.startChallenge(staffId: widget.proxyStaffId);
     if (actions == null || !mounted) return;
     _tracker = LivenessTracker(actions);
     final expiresAt = _ctrl.challenge.value!.expiresAt;
@@ -78,8 +89,9 @@ class _CheckInFlowScreenState extends State<CheckInFlowScreen> {
   Future<void> _startCamera() async {
     try {
       final cameras = await availableCameras();
+      final wanted = widget.proxyStaffId == null ? CameraLensDirection.front : CameraLensDirection.back;
       _cameraDesc = cameras.firstWhere(
-        (c) => c.lensDirection == CameraLensDirection.front,
+        (c) => c.lensDirection == wanted,
         orElse: () => cameras.first,
       );
       final cam = CameraController(
@@ -177,7 +189,17 @@ class _CheckInFlowScreenState extends State<CheckInFlowScreen> {
       if (crop == null) throw StateError('crop too large');
       _expiry?.cancel();
       await _stopCamera();
-      await _ctrl.submitPunch(checkOut: widget.isCheckOut, faceJpeg: crop);
+      final spot = widget.spotCheck;
+      if (spot != null) {
+        await _ctrl.submitSpotCheck(id: spot.id, faceJpeg: crop);
+      } else {
+        await _ctrl.submitPunch(
+          checkOut: widget.isCheckOut,
+          faceJpeg: crop,
+          proxyStaffId: widget.proxyStaffId,
+          presenceCode: widget.presenceCode,
+        );
+      }
     } catch (e) {
       debugPrint('Capture: $e');
       await _stopCamera();
@@ -195,7 +217,9 @@ class _CheckInFlowScreenState extends State<CheckInFlowScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(widget.isCheckOut ? 'check_out'.tr : 'check_in'.tr),
+        title: Text(widget.spotCheck != null
+            ? 'spot_check_title'.tr
+            : (widget.isCheckOut ? 'check_out'.tr : 'check_in'.tr)),
         leading: IconButton(
           icon: const Icon(Icons.close, color: Colors.white),
           onPressed: () {
@@ -218,6 +242,10 @@ class _CheckInFlowScreenState extends State<CheckInFlowScreen> {
                     capturing: _capturing,
                   ),
                 PunchStep.sending => _Busy(text: 'punch_sending'.tr),
+                PunchStep.done when widget.spotCheck != null => _SpotCheckDone(onDone: () {
+                    _ctrl.resetFlow();
+                    Get.back<void>();
+                  }),
                 PunchStep.done => _ResultPage(
                     ctrl: _ctrl,
                     isCheckOut: widget.isCheckOut,
@@ -232,6 +260,28 @@ class _CheckInFlowScreenState extends State<CheckInFlowScreen> {
           ],
         );
       }),
+    );
+  }
+}
+
+class _SpotCheckDone extends StatelessWidget {
+  final VoidCallback onDone;
+  const _SpotCheckDone({required this.onDone});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(Icons.check_circle, size: 88, color: AppColors.success),
+          const SizedBox(height: 16),
+          Text('spot_check_done'.tr, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 24),
+          FilledButton(onPressed: onDone, child: Text('close'.tr)),
+        ],
+      ),
     );
   }
 }

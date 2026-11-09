@@ -175,7 +175,8 @@ class AttendanceController extends GetxController {
   }
 
   /// Step 2: the server's capture mode and a one-time challenge (2 minutes).
-  Future<List<LivenessAction>?> startChallenge() async {
+  /// [staffId] is the team member for a proxy punch.
+  Future<List<LivenessAction>?> startChallenge({String? staffId}) async {
     failure.value = null;
     try {
       final options = (await _api.face.faceControllerCaptureOptions()).data!;
@@ -187,7 +188,7 @@ class AttendanceController extends GetxController {
         return null;
       }
       final c = (await _api.attendance.attendanceControllerChallenge(
-        createChallengeDto: CreateChallengeDto(),
+        createChallengeDto: CreateChallengeDto((b) => b..staffId = staffId),
       ))
           .data!;
       challenge.value = c;
@@ -204,7 +205,14 @@ class AttendanceController extends GetxController {
   /// Step 3: send the punch with the face crop. Network failures are retried
   /// twice with the same client UUID; the server replays a punch it already
   /// stored instead of creating a second one.
-  Future<bool> submitPunch({required bool checkOut, required Uint8List faceJpeg}) async {
+  ///
+  /// A proxy punch names the team member and carries the code from their phone.
+  Future<bool> submitPunch({
+    required bool checkOut,
+    required Uint8List faceJpeg,
+    String? proxyStaffId,
+    String? presenceCode,
+  }) async {
     final c = challenge.value;
     final pos = position.value;
     if (c == null || pos == null) return false;
@@ -218,15 +226,19 @@ class AttendanceController extends GetxController {
       ..longitude = pos.longitude
       ..accuracyM = pos.accuracy
       ..isMocked = pos.isMocked
+      ..staffId = proxyStaffId
+      ..presenceCode = presenceCode
       ..faceImageBase64 = base64Encode(faceJpeg));
 
     for (var attempt = 0;; attempt++) {
       try {
         final res = (await _api.attendance.attendanceControllerPunch(createPunchDto: dto)).data!;
         result.value = res;
-        todayLog.value = res.attendance;
         step.value = PunchStep.done;
-        await _afterPunch(checkOut);
+        if (proxyStaffId == null) {
+          todayLog.value = res.attendance;
+          await _afterPunch(checkOut);
+        }
         return true;
       } catch (e) {
         final f = ApiFailure.from(e);
@@ -237,6 +249,40 @@ class AttendanceController extends GetxController {
         failure.value = f;
         step.value = PunchStep.failed;
         // The challenge is spent once the server has seen it.
+        if (!f.isNetwork) challenge.value = null;
+        return false;
+      }
+    }
+  }
+
+  /// Answers a spot check with the same proof as a punch: where you are, a fresh
+  /// challenge and your face. The server's answer is the only verdict.
+  Future<bool> submitSpotCheck({required String id, required Uint8List faceJpeg}) async {
+    final c = challenge.value;
+    final pos = position.value;
+    if (c == null || pos == null) return false;
+    step.value = PunchStep.sending;
+    failure.value = null;
+    final dto = RespondSpotCheckDto((b) => b
+      ..clientUuid = _clientUuid ??= _uuid.v4()
+      ..challengeId = c.challengeId
+      ..latitude = pos.latitude
+      ..longitude = pos.longitude
+      ..accuracyM = pos.accuracy
+      ..faceImageBase64 = base64Encode(faceJpeg));
+    for (var attempt = 0;; attempt++) {
+      try {
+        await _api.spotChecks.spotChecksControllerRespond(id: id, respondSpotCheckDto: dto);
+        step.value = PunchStep.done;
+        return true;
+      } catch (e) {
+        final f = ApiFailure.from(e);
+        if (f.isNetwork && attempt < 2) {
+          await Future<void>.delayed(Duration(seconds: 2 * (attempt + 1)));
+          continue;
+        }
+        failure.value = f;
+        step.value = PunchStep.failed;
         if (!f.isNetwork) challenge.value = null;
         return false;
       }

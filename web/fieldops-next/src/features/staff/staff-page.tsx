@@ -14,6 +14,7 @@ import { ErrorBanner } from '@/shared/ui/error-banner';
 import { Field, FilterBar, Select, TextInput } from '@/shared/ui/fields';
 import { PageHeader } from '@/shared/ui/page-header';
 import { Pager } from '@/shared/ui/pager';
+import { FaceEnrolment } from './face-enrolment';
 import { StaffForm } from './staff-form';
 
 type Staff = Schemas['StaffProfileDto'];
@@ -33,6 +34,7 @@ export function StaffPage() {
   const [active, setActive] = useState<'true' | 'false' | ''>('true');
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<Staff | 'new' | null>(null);
+  const [enrolling, setEnrolling] = useState<Staff | null>(null);
 
   const list = useQuery({
     queryKey: ['staff', 'list', { q, staffRole, wardId, active, page }],
@@ -59,6 +61,9 @@ export function StaffPage() {
     setPage(1);
   };
   const L = (en: string, mr: string) => pick({ en, mr });
+  // The API's rule: admins enrol anyone, a ward inspector the field staff of their ward.
+  const canEnrol = (s: Staff) =>
+    isAdmin || (role === 'WARD_INSPECTOR' && (s.role === 'INSPECTOR' || s.role === 'WORKER'));
 
   const columns: Column<Staff>[] = [
     { key: 'code', header: L('Code', 'कोड'), cell: (s) => <span className="font-mono">{s.employeeCode}</span> },
@@ -79,6 +84,23 @@ export function StaffPage() {
       key: 'status',
       header: t('status'),
       cell: (s) => <Badge tone={s.isActive ? 'green' : 'slate'}>{s.isActive ? t('active') : t('inactive')}</Badge>,
+    },
+    {
+      key: 'face',
+      header: L('Face', 'चेहरा'),
+      cell: (s) =>
+        canEnrol(s) ? (
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={(event) => {
+              event.stopPropagation();
+              setEnrolling(s);
+            }}
+          >
+            {L('Enrol', 'नोंदणी')}
+          </button>
+        ) : null,
     },
   ];
 
@@ -157,6 +179,13 @@ export function StaffPage() {
             onDone={() => setEditing(null)}
           />
         ) : null}
+      </Dialog>
+      <Dialog
+        open={enrolling !== null}
+        title={enrolling ? `${L('Face enrolment', 'चेहरा नोंदणी')}: ${pick({ en: enrolling.fullName, mr: enrolling.fullNameMr })}` : ''}
+        onClose={() => setEnrolling(null)}
+      >
+        {enrolling ? <FaceEnrolment key={enrolling.id} staff={enrolling} /> : null}
       </Dialog>
     </div>
   );

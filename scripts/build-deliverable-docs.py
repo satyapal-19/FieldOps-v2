@@ -1,0 +1,611 @@
+"""Writes the SMKC deliverable documents as Word files in docs/deliverables/. Re-run after changes."""
+import pathlib
+from docx import Document
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.oxml.ns import qn
+from docx.shared import Cm, Pt, RGBColor
+
+OUT = pathlib.Path(__file__).resolve().parent.parent / 'docs' / 'deliverables'
+OUT.mkdir(parents=True, exist_ok=True)
+GREEN = RGBColor(0x1B, 0x5E, 0x20)
+FONT = 'Nirmala UI'  # Has Latin and Devanagari, so English and Marathi match.
+
+
+def new_doc(title, subtitle):
+    d = Document()
+    for s in d.sections:
+        s.left_margin = s.right_margin = Cm(2.2)
+        s.top_margin = s.bottom_margin = Cm(2.2)
+    for name, size in (('Normal', 10.5), ('Heading 1', 15), ('Heading 2', 12), ('List Bullet', 10.5), ('List Number', 10.5)):
+        st = d.styles[name]
+        st.font.name = FONT
+        st.font.size = Pt(size)
+        st.element.get_or_add_rPr().get_or_add_rFonts().set(qn('w:cs'), FONT)
+        st.element.get_or_add_rPr().get_or_add_rFonts().set(qn('w:eastAsia'), FONT)
+    for name in ('Heading 1', 'Heading 2'):
+        d.styles[name].font.color.rgb = GREEN
+        d.styles[name].font.bold = True
+    p = d.add_paragraph()
+    r = p.add_run(title)
+    r.bold = True
+    r.font.size = Pt(21)
+    r.font.color.rgb = GREEN
+    d.add_paragraph(subtitle)
+    d.add_paragraph('FieldOps SMKMC · SMKC Civic Innovation Forum 2026, Problem #03 · 8 November 2026')
+    return d
+
+
+def h1(d, t):
+    d.add_heading(t, 1)
+
+
+def h2(d, t):
+    d.add_heading(t, 2)
+
+
+def para(d, t):
+    d.add_paragraph(t)
+
+
+def bullets(d, items):
+    for i in items:
+        d.add_paragraph(i, style='List Bullet')
+
+
+def steps(d, items):
+    # Each list restarts at 1 by writing the number into a plain paragraph.
+    for n, i in enumerate(items, 1):
+        p = d.add_paragraph(f'{n}.  {i}')
+        p.paragraph_format.left_indent = Cm(0.8)
+        p.paragraph_format.first_line_indent = Cm(-0.6)
+
+
+def code(d, text):
+    for line in text.strip('\n').split('\n'):
+        p = d.add_paragraph()
+        p.paragraph_format.space_after = Pt(0)
+        p.paragraph_format.left_indent = Cm(0.6)
+        r = p.add_run(line)
+        r.font.name = 'Consolas'
+        r.font.size = Pt(9)
+    d.add_paragraph()
+
+
+def table(d, header, rows, widths=None):
+    t = d.add_table(rows=1, cols=len(header))
+    t.style = 'Light Grid Accent 3'
+    for i, h in enumerate(header):
+        t.rows[0].cells[i].text = h
+    for row in rows:
+        cells = t.add_row().cells
+        for i, v in enumerate(row):
+            cells[i].text = str(v)
+    if widths:
+        for row in t.rows:
+            for i, w in enumerate(widths):
+                row.cells[i].width = Cm(w)
+    d.add_paragraph()
+
+
+def save(d, name):
+    d.save(OUT / name)
+    print(name)
+
+
+# ---------------------------------------------------------------- 05
+d = new_doc('Deliverable 05: AI source code and models', 'What the face system is, where its parts are, and how to run it.')
+h1(d, 'How a face check works')
+para(d, 'The phone proves a live person is present. The server decides who it is. Nothing personal goes to a public cloud or AI service.')
+steps(d, [
+    'The phone asks the server for a one-time challenge, valid for 2 minutes, and runs the blink and smile prompts with Google ML Kit on the device.',
+    'The phone sends a JPEG crop of the face over HTTPS with the challenge ID and the GPS fix.',
+    'YuNet finds the face and five landmarks. A photo with no face or more than one is refused.',
+    'MiniFAS scores whether the face is real or a printed photo or screen.',
+    'The face is aligned to 112 x 112 pixels and AuraFace turns it into 512 numbers.',
+    'Those numbers are compared by cosine similarity with the person\'s enrolled templates. The photo is then dropped from memory; only the score and decision are kept.',
+])
+h1(d, 'Models')
+table(d, ['File', 'Purpose', 'Source', 'Licence'], [
+    ['glintr100.onnx (261 MB)', 'Face embedding', 'Hugging Face: fal/AuraFace-v1', 'Apache-2.0'],
+    ['face_detection_yunet_2023mar.onnx', 'Detection and landmarks', 'Hugging Face: opencv/face_detection_yunet', 'MIT'],
+    ['minifas_antispoof_int8.onnx', 'Anti-spoofing', 'GitHub: SuriAI/face-antispoof-onnx (models/best_model_quantized.onnx, renamed)', 'Apache-2.0 (repository)'],
+    ['Google ML Kit Face Detection', 'Liveness on the phone', 'Dependency of the mobile app', 'Google ML Kit terms; runs on the device'],
+], [5, 3.2, 5.5, 3])
+para(d, 'The team trained no model. The three server files are copied to the folder set by FACE_MODEL_DIR and are not stored in Git because of their size. Their sources are above so they can be fetched and checked.')
+h1(d, 'Source code')
+table(d, ['Path', 'What'], [
+    ['backend/src/modules/face/local/onnx-face.engine.ts', 'Runs the three models through ONNX Runtime'],
+    ['backend/src/modules/face/local/face-geometry.ts', 'Image resampling, detector decoding, alignment (tested)'],
+    ['backend/src/modules/face/face.policy.ts', 'Matching rules (tested)'],
+    ['backend/src/modules/face/face-enrolment.service.ts', 'Enrolment and template storage'],
+    ['backend/src/modules/face/aadhaar/', 'Optional Aadhaar FaceRD provider, off by default'],
+    ['mobile/fieldops_mobile/lib/core/services/face_liveness.dart', 'Liveness tracking and face crop on the phone'],
+    ['scripts/face-smoke.mjs', 'Runs the real models through a local API'],
+], [9.5, 7])
+h1(d, 'Measured results and their limits')
+table(d, ['Check', 'Result', 'Status'], [
+    ['Same person, live selfie vs enrolled photo', 'Score 0.70 against threshold 0.45 (one person, one phone)', 'Passed once; not a statistical result'],
+    ['Accuracy benchmark from the D4 plan', 'Needs about 30 consenting people with 10 photos each', 'NOT RUN'],
+    ['Anti-spoofing benchmark', 'Needs printed and screen replays of 10 people', 'NOT RUN'],
+    ['Speed target: 10 faces per second on 4 vCPU', '1 to 3.5 faces per second on the development laptop, single-face p50 of 0.3 to 1 s', 'NOT MET on this machine'],
+], [6.5, 6.5, 3.5])
+para(d, 'FACE_MATCH_THRESHOLD stays at its starting value of 0.45 until the benchmark sets it. If the speed target is not met on the SMKC server, the plan is to switch the embedding step to OpenCV SFace (Apache-2.0).')
+save(d, 'FieldOps_Deliverable_05_AI_Source_Code_and_Models_2026-11-08.docx')
+
+# ---------------------------------------------------------------- 11
+d = new_doc('Deliverable 11: Installation and deployment guide', 'Windows Server, IIS, Node.js services and Oracle.')
+h1(d, 'What you need')
+table(d, ['Item', 'Minimum', 'Notes'], [
+    ['Server', '4 vCPU, 16 GB RAM, 100 GB disk', 'Each API instance loads about 300 MB of face models'],
+    ['Operating system', 'Windows Server 2012 R2 or later', 'ONNX Runtime does not list Server 2012 as supported; test it first (see Risks)'],
+    ['Node.js', '18.18 or later; a current LTS is better', 'Rehearsed on Node 24. Node 18 no longer gets security updates'],
+    ['Database', 'Oracle 12c Release 1 or later', 'Tested on Oracle XE 21c, not on 12.1 itself'],
+    ['Web server', 'IIS with URL Rewrite 2.1 and Application Request Routing 3.0', 'Free Microsoft downloads'],
+    ['Certificate', 'TLS certificate for the site name', 'Supplied by SMKC'],
+    ['Oracle tools', 'expdp and impdp on the server', 'For backups'],
+], [3.5, 6, 7])
+h1(d, 'Install')
+h2(d, '1. Create the database account')
+code(d, """
+-- As a DBA, in the pluggable database. Use your own strong password.
+CREATE USER fieldops_app IDENTIFIED BY "<password>"
+  DEFAULT TABLESPACE users QUOTA UNLIMITED ON users;
+GRANT CREATE SESSION, CREATE TABLE, CREATE VIEW, CREATE SEQUENCE TO fieldops_app;
+""")
+h2(d, '2. Get the code and build it')
+code(d, """
+git clone <repository> C:\\fieldops
+cd C:\\fieldops
+powershell -ExecutionPolicy Bypass -File deploy\\build-release.ps1
+""")
+h2(d, '3. Install the face models')
+para(d, 'Copy the three model files listed in deliverable 05 to backend\\storage\\models. The API answers FACE_PROVIDER_UNAVAILABLE until they are there.')
+h2(d, '4. Write the settings')
+para(d, 'Copy backend\\env-templates\\production.example to backend\\.env.production and fill it in. Generate each JWT secret with at least 32 random characters, and use different values for the two. Restrict the file to the account that runs the services. For the web app, set API_INTERNAL_URL through the PM2 file, which already points to this machine.')
+para(d, 'The server refuses to start with the test login on, equal JWT secrets, or OTP_SENDER=log. OTP sign-in for field staff needs SMKC\'s SMS gateway (OTP_SENDER=sms_http); with it disabled, field staff cannot sign in.')
+h2(d, '5. Create the tables and first administrator')
+code(d, """
+cd C:\\fieldops\\backend
+set NODE_ENV=production
+npm run migration:run
+set ADMIN_INITIAL_PASSWORD=<10 to 72 characters>
+npm run admin:create -- --code SMK-ADM-001 --name "Administrator name" --phone 9XXXXXXXXX
+set ADMIN_INITIAL_PASSWORD=
+""")
+para(d, 'admin:create refuses to run if an administrator already exists.')
+h2(d, '6. Start the services')
+code(d, """
+npm install -g pm2
+cd C:\\fieldops
+pm2 start deploy\\ecosystem.config.js
+pm2 save
+""")
+para(d, 'To start PM2 at boot on Windows, register "pm2 resurrect" with Task Scheduler at system start under the service account, or use NSSM. This boot step has not been rehearsed.')
+h2(d, '7. Set up IIS and HTTPS')
+code(d, """
+# As Administrator, after installing URL Rewrite and ARR, with the certificate in the machine store:
+powershell -ExecutionPolicy Bypass -File deploy\\install-iis.ps1 -HostName <site name> -CertThumbprint <thumbprint>
+""")
+para(d, 'One HTTPS site serves both clients: requests from the mobile app (which send X-App-Version) go straight to the API on port 3000, and everything else goes to Next.js on port 3001. Do not open ports 3000 or 3001 in the firewall.')
+h2(d, '8. Check it')
+bullets(d, [
+    'https://<site name>/citizen opens the public portal.',
+    'The staff sign-in works with the administrator account.',
+    'pm2 list shows fieldops-api with 2 instances and fieldops-web with 1, all online.',
+    'After 15 minutes, the job_locks table shows one row per job, each with status OK.',
+    'A worker can check in on the phone inside their ward.',
+])
+h1(d, 'Rehearsal results, 8 November 2026')
+para(d, 'Run on a Windows 11 laptop (12 logical CPUs) with Oracle XE 21c on the same machine.')
+table(d, ['Check', 'Result'], [
+    ['All 14 migrations on Oracle XE 21c', 'Passed'],
+    ['All 279 end-to-end tests on Oracle XE 21c', 'Passed'],
+    ['Production build under PM2, 2 API instances and 1 web', 'Ran with 0 restarts during the test'],
+    ['Swagger and test login in production', 'Both answer 404'],
+    ['Start with test login enabled in production', 'Refused'],
+    ['First administrator script', 'Created one; refused a second'],
+    ['Web sign-in through Next.js', 'Worked; session cookies are httpOnly'],
+    ['Write without the web header', 'Refused with 403'],
+    ['Real-model check-in on the cluster with Oracle', 'Accepted, 550 ms'],
+    ['Scheduled jobs under 2 instances', 'One lock row per job, status OK'],
+], [10, 6.5])
+h2(d, 'Load test: 4,000 staff, 50 check-ins per second, 7 ping batches per second')
+table(d, ['Measure', 'Target', 'PostgreSQL', 'Oracle XE 21c'], [
+    ['Check-in p95', 'under 500 ms', '10.8 ms', '14.2 ms'],
+    ['Ping batch p95', 'under 300 ms', '12.1 ms', '12.3 ms'],
+    ['Failed check-ins', 'under 1%', '0 of 3,819', '0 of 3,819'],
+    ['Retried punches returned as the same punch', 'all', '77 of 77', '77 of 77'],
+    ['Duplicate attendance rows', '0', '0', '0'],
+], [6, 3, 3.7, 3.8])
+para(d, 'This test used one API process with the database on the same machine, and bypassed the face models and IIS. It shows the API and database meet the targets; the face step is the slower part (see deliverable 05). It is repeatable with backend/test/load.')
+h1(d, 'Not rehearsed')
+bullets(d, [
+    'IIS and HTTPS: enabling Windows features needs an administrator, and this machine has no IIS. deploy/install-iis.ps1 and deploy/iis/web.config have not been run.',
+    'Windows Server 2012 itself, Oracle 12.1 itself, and Node 18.',
+    'A 4 vCPU server of the assumed size.',
+    'A restore from backup (see deliverable 13).',
+])
+h1(d, 'Assumptions to check, because SMKC could not be contacted')
+table(d, ['Unknown', 'Assumed'], [
+    ['Server OS and Node', 'Windows Server 2012 or R2; Node 18.18+'],
+    ['Oracle', '12c Release 1 limits: 30-character names, no BOOLEAN or JSON, no PL/SQL'],
+    ['Capacity', '4 vCPU, 8 to 16 GB RAM'],
+    ['Internet from the server', 'May be restricted; nothing core needs it'],
+    ['SMS and WhatsApp', 'None approved; adapters off until configured. OTP sign-in needs a gateway'],
+    ['Ward boundaries', 'SMKMC supplies them; the sample data is not official'],
+    ['Certificate', 'Supplied by SMKC'],
+], [6, 10.5])
+h1(d, 'Risks')
+bullets(d, [
+    'ONNX Runtime on Windows Server 2012 is unsupported by its makers. If it fails there, the face step needs a newer OS or OpenCV\'s DNN module.',
+    'The onnxruntime-node version in use was tested on Node 24 only. Confirm it loads on the Node version you install.',
+])
+save(d, 'FieldOps_Deliverable_11_Installation_and_Deployment_Guide_2026-11-08.docx')
+
+# ---------------------------------------------------------------- 12
+d = new_doc('Deliverable 12: User manual / वापरकर्ता पुस्तिका', 'For field workers, inspectors, ward inspectors, office staff and citizens. English, then Marathi.')
+h1(d, 'Field worker')
+h2(d, 'Sign in')
+steps(d, [
+    'Open the FieldOps app and enter your mobile number.',
+    'Tap Send OTP and enter the code you receive.',
+])
+h2(d, 'Check in and check out')
+steps(d, [
+    'Stand in your ward with a clear view of the sky, and tap Check In on the home screen.',
+    'Wait for the location step. The app needs accuracy of 50 m or better.',
+    'Follow the blink and smile prompts with your whole face in the frame, in good light.',
+    'Read the result. The server records the time, so changing the phone\'s clock has no effect.',
+    'At the end of the shift, tap Check Out and repeat these steps.',
+])
+h2(d, 'How your day is marked')
+table(d, ['When you check in', 'Mark'], [
+    ['Up to 15 minutes after your shift starts', 'Present'],
+    ['After that, up to half the shift', 'Late'],
+    ['After half the shift', 'Half day'],
+    ['Not at all', 'Absent'],
+], [10, 6.5])
+para(d, 'Leaving before you have worked half the shift also makes it a half day. If you forget to check out, the system closes your shift an hour after it ends. Your office may adjust the times. Ask your supervisor to correct a wrong mark through a regularization request.')
+h2(d, 'Spot checks')
+para(d, 'A red full-screen alert may appear during your shift while the app is open. Tap Answer now and repeat the location and face steps. You have 10 minutes and can ask for 10 more once. A missed check is reported to your supervisor.')
+h2(d, 'Other things in the app')
+bullets(d, [
+    'Tasks: see your work, and send updates with a photo. Updates wait and send themselves if there is no network.',
+    'Leave: apply for leave and see your requests.',
+    'Messages: your team for the day, ward and corporation notices, and messages to your supervisor, including photos and voice notes.',
+    'My presence code: show this to your inspector if they mark you. It changes every 30 seconds.',
+])
+h1(d, 'Inspector')
+bullets(d, [
+    'You check in and use the app the same way as a worker.',
+    'My team shows who is placed under you today and their status.',
+    'To mark a team member who cannot do it themselves: tap Check In next to their name, scan their presence code or type the six digits, then point the camera at their face. They must be with you.',
+    'You get alerts when a team member is late, has not checked in, or misses a spot check.',
+])
+h1(d, 'Ward inspector and office staff (web dashboard)')
+bullets(d, [
+    'Sign in on the website with your employee code and password.',
+    'Dashboard: today\'s numbers. Live map: staff on duty, refreshed every 30 seconds. Attendance: daily records and route playback.',
+    'Approvals: leave and correction requests. Alerts: review and resolve them. Spot checks: order one for someone on duty.',
+    'Ward inspectors also plan placements, assign tasks, handle complaints and enrol faces for their ward\'s field staff.',
+    'Office staff check in at their office with an accuracy limit of 100 m, and are off on Sundays and listed holidays.',
+])
+h1(d, 'Citizens (public website)')
+bullets(d, [
+    'File a complaint on the public portal without signing in, and note the tracking ID.',
+    'Use the tracking ID to see its progress.',
+    'Ward pages show only daily counts, never staff names, photos or locations.',
+])
+d.add_page_break()
+h1(d, 'क्षेत्रीय कर्मचारी')
+h2(d, 'साइन इन')
+steps(d, [
+    'FieldOps ॲप उघडा आणि तुमचा मोबाइल क्रमांक टाका.',
+    'OTP पाठवा वर टॅप करा आणि मिळालेला कोड टाका.',
+])
+h2(d, 'चेक-इन आणि चेक-आउट')
+steps(d, [
+    'तुमच्या प्रभागात मोकळ्या जागी उभे राहा आणि होम स्क्रीनवरील चेक-इन वर टॅप करा.',
+    'स्थान मिळेपर्यंत थांबा. ॲपला ५० मीटर किंवा त्याहून अचूक स्थान लागते.',
+    'चांगल्या प्रकाशात, पूर्ण चेहरा चौकटीत ठेवून डोळे मिचकावणे आणि हसणे या सूचना पाळा.',
+    'निकाल वाचा. वेळ सर्व्हर नोंदवतो, त्यामुळे फोनचे घड्याळ बदलून काही फरक पडत नाही.',
+    'शिफ्ट संपल्यावर चेक-आउट वर टॅप करा आणि याच पायऱ्या पुन्हा करा.',
+])
+h2(d, 'तुमची हजेरी कशी नोंदते')
+table(d, ['चेक-इन केव्हा केले', 'नोंद'], [
+    ['शिफ्ट सुरू झाल्यापासून १५ मिनिटांपर्यंत', 'हजर'],
+    ['त्यानंतर अर्ध्या शिफ्टपर्यंत', 'उशिरा'],
+    ['अर्धी शिफ्ट उलटून गेल्यावर', 'अर्धा दिवस'],
+    ['चेक-इन केलेच नाही', 'अनुपस्थित'],
+], [10, 6.5])
+para(d, 'अर्ध्या शिफ्टपेक्षा कमी काम करून निघाल्यासही अर्धा दिवस नोंदतो. चेक-आउट विसरल्यास शिफ्ट संपल्यानंतर एका तासाने प्रणाली ती बंद करते. कार्यालय या वेळा बदलू शकते. नोंद चुकली असल्यास दुरुस्ती विनंतीसाठी वरिष्ठांना सांगा.')
+h2(d, 'अचानक तपासणी')
+para(d, 'ॲप उघडे असताना शिफ्टमध्ये लाल रंगाची पूर्ण स्क्रीन सूचना येऊ शकते. आता उत्तर द्या वर टॅप करा आणि स्थान व चेहरा या पायऱ्या पुन्हा करा. तुम्हाला १० मिनिटे मिळतात आणि एकदा आणखी १० मिनिटे मागता येतात. तपासणी चुकल्यास वरिष्ठांना कळवले जाते.')
+h2(d, 'ॲपमधील इतर सुविधा')
+bullets(d, [
+    'कामे: तुमची कामे पाहा आणि फोटोसह माहिती पाठवा. नेटवर्क नसल्यास ती थांबून नंतर आपोआप जाते.',
+    'रजा: रजेसाठी अर्ज करा आणि तुमचे अर्ज पाहा.',
+    'संदेश: आजची टीम, प्रभाग व महानगरपालिका सूचना आणि वरिष्ठांना संदेश, फोटो व व्हॉइस नोटसह.',
+    'माझा उपस्थिती कोड: निरीक्षक तुमची हजेरी लावत असताना हा कोड दाखवा. तो दर ३० सेकंदांनी बदलतो.',
+])
+h1(d, 'निरीक्षक')
+bullets(d, [
+    'तुम्ही कामगारांप्रमाणेच चेक-इन करता आणि ॲप वापरता.',
+    'माझी टीम मध्ये आज तुमच्याखाली कोण आहे आणि त्यांची स्थिती दिसते.',
+    'स्वतः हजेरी लावू न शकणाऱ्या सदस्यासाठी: नावापुढील चेक-इन वर टॅप करा, त्यांचा उपस्थिती कोड स्कॅन करा किंवा सहा अंक टाका, आणि कॅमेरा त्यांच्या चेहऱ्याकडे धरा. ते तुमच्यासोबत असणे आवश्यक आहे.',
+    'सदस्य उशिरा आल्यास, अजून चेक-इन न केल्यास किंवा अचानक तपासणी चुकवल्यास तुम्हाला सूचना मिळते.',
+])
+h1(d, 'प्रभाग निरीक्षक आणि कार्यालयीन कर्मचारी (वेब डॅशबोर्ड)')
+bullets(d, [
+    'वेबसाइटवर तुमचा कर्मचारी कोड आणि पासवर्ड वापरून साइन इन करा.',
+    'डॅशबोर्ड: आजची आकडेवारी. थेट नकाशा: कामावर असलेले कर्मचारी, दर ३० सेकंदांनी अद्ययावत. हजेरी: दैनंदिन नोंदी आणि मार्ग.',
+    'मंजुरी: रजा व दुरुस्ती विनंत्या. सूचना: पाहून निकाली काढा. अचानक तपासणी: कामावरील व्यक्तीसाठी तपासणी सुरू करा.',
+    'प्रभाग निरीक्षक नियोजन करतात, कामे देतात, तक्रारी हाताळतात आणि प्रभागातील क्षेत्रीय कर्मचाऱ्यांची चेहरा नोंदणी करतात.',
+    'कार्यालयीन कर्मचारी कार्यालयात १०० मीटर अचूकतेने चेक-इन करतात. त्यांना रविवारी व जाहीर सुट्ट्यांना सुट्टी असते.',
+])
+h1(d, 'नागरिक (सार्वजनिक वेबसाइट)')
+bullets(d, [
+    'साइन इन न करता सार्वजनिक पोर्टलवर तक्रार नोंदवा आणि ट्रॅकिंग आयडी लिहून ठेवा.',
+    'ट्रॅकिंग आयडी वापरून तक्रारीची प्रगती पाहा.',
+    'प्रभागाच्या पानांवर फक्त दैनंदिन आकडेवारी दिसते; कर्मचाऱ्यांची नावे, फोटो किंवा स्थान कधीही दिसत नाही.',
+])
+save(d, 'FieldOps_Deliverable_12_User_Manual_English_Marathi_2026-11-08.docx')
+
+# ---------------------------------------------------------------- 13
+d = new_doc('Deliverable 13: Administrator manual', 'Running FieldOps day to day.')
+h1(d, 'Setting up the organisation')
+steps(d, [
+    'Wards: load official boundaries as GeoJSON (Polygon or MultiPolygon) with PATCH /api/v1/wards/{id}. Sample boundaries are approximate; remove the test ward 1919 before going live if it was seeded.',
+    'Offices and holidays: add them on the dashboard.',
+    'Staff: on the Staff page, add people in order from the top, because each person reports to the rank above: Admin, Ward Inspector, Inspector, Worker. Office staff report to Admin.',
+    'Shifts: set each person\'s shift times on their record, and use a shift override for a single day.',
+    'Rosters: create standing rosters of worker and inspector, then generate the day\'s placements on the planning page. Nobody can check in without an approved placement.',
+    'Faces: on the Staff page, tap Enrol and add 3 to 5 clear photos of the person alone. Get written consent first. Only the computed face data is stored.',
+])
+h1(d, 'Attendance rules you can change')
+table(d, ['Setting', 'Default', 'Meaning'], [
+    ['ATTENDANCE_LATE_GRACE_MINUTES', '15', 'On time up to this long after the shift starts'],
+    ['ATTENDANCE_HALF_DAY_AFTER_PERCENT', '50', 'Past this share of the shift, a check-in is a half day and no check-in shows ABSENT'],
+    ['SPOT_CHECK_DAILY_RATE', '0.3', 'Share of checked-in field staff who get a random check per shift'],
+    ['COPRESENCE_REQUIRED', 'false', 'Whether proxy punches must carry the worker\'s code'],
+    ['PING_RETENTION_DAYS', '90', 'How long raw locations are kept'],
+    ['FACE_MATCH_THRESHOLD', '0.45', 'Minimum face score; not yet calibrated'],
+    ['FACE_LIVENESS_THRESHOLD', '0.5', 'Minimum anti-spoofing score'],
+], [7, 1.8, 7.7])
+para(d, 'These settings are in backend\\.env.production. Run pm2 restart fieldops-api after changing one. They apply to all staff.')
+para(d, 'A mid-shift ABSENT is provisional: if the person arrives before the shift ends, the day becomes HALF_DAY and the alerts close. Use reports for closed days.')
+h1(d, 'What runs by itself')
+table(d, ['Job', 'When', 'What it does'], [
+    ['Not checked in', 'Every 15 min', 'Alerts supervisors once the grace has passed'],
+    ['Day close', 'Every 30 min', 'Writes absent, leave and holiday days'],
+    ['Auto check-out', 'Every 30 min', 'Closes shifts 60 minutes after they end'],
+    ['Silent phones', 'Every 15 min', 'Flags phones with no ping for 30 minutes'],
+    ['Roll-up', '01:30 IST', 'Daily route and ward summaries'],
+    ['Purge', '02:30 IST', 'Deletes old raw pings and challenges'],
+], [4, 3, 9.5])
+para(d, 'The job_locks table shows each job\'s last run and status. A failed run is retried at the next slot.')
+h1(d, 'Backups')
+para(d, 'deploy\\backup-oracle.ps1 exports the schema with Data Pump and zips uploaded files. It keeps 14 days by default. As a DBA, create the directory object once, then schedule the script nightly under an account that has FIELDOPS_DB_PASSWORD in its environment:')
+code(d, """
+CREATE DIRECTORY fieldops_backup AS 'D:\\fieldops-backups\\dumps';
+GRANT READ, WRITE ON DIRECTORY fieldops_backup TO fieldops_app;
+""")
+code(d, """
+schtasks /Create /TN "FieldOps backup" /SC DAILY /ST 03:00 /RU <account> /RP ^
+  /TR "powershell -ExecutionPolicy Bypass -File C:\\fieldops\\deploy\\backup-oracle.ps1"
+""")
+para(d, 'To restore: stop the services, then use impdp with the dump file and unzip uploads.zip back to backend\\storage\\uploads. This script and the restore have not been run yet, so test both before relying on them, and keep a copy off the server.')
+h1(d, 'Everyday operation')
+table(d, ['Task', 'How'], [
+    ['See service status and logs', 'pm2 list, then pm2 logs fieldops-api'],
+    ['Check health', 'GET /api/v1/health and /api/v1/ready'],
+    ['Sign someone out of all devices', 'POST /api/v1/auth/staff/{id}/revoke-sessions'],
+    ['Force an app update', 'Raise MOBILE_MIN_VERSION_CODE and set MOBILE_UPDATE_URL'],
+    ['Find who changed what', 'The audit_log table, kept in the same transaction as each change'],
+    ['Update the software', 'Back up, git pull, run build-release.ps1 and migrations, then pm2 reload all'],
+], [6.5, 10])
+h1(d, 'Privacy')
+bullets(d, [
+    'Selfies are processed in memory and never stored. Face templates, GPS and photos stay on the SMKC server.',
+    'Get consent before enrolling a face. To remove a person\'s templates, use Remove all in the enrolment dialog.',
+    'Field staff locations are recorded only while they are checked in.',
+])
+save(d, 'FieldOps_Deliverable_13_Administrator_Manual_2026-11-08.docx')
+
+# ---------------------------------------------------------------- 14
+d = new_doc('Deliverable 14: Source-code build instructions', 'Backend, web and mobile, from a clean checkout.')
+h1(d, 'Tools')
+table(d, ['Tool', 'Version used', 'For'], [
+    ['Node.js', '24.11 (minimum 18.18)', 'Backend, web'],
+    ['PostgreSQL', '16 or later (18 on the dev PC)', 'Development and tests'],
+    ['Oracle XE', '21c', 'Portability checks'],
+    ['Flutter', 'Dart 3.11 toolchain', 'Mobile'],
+    ['Android SDK, Java', 'SDK with platform tools, JDK 21', 'Mobile'],
+    ['k6', '1.3.0', 'Load test'],
+], [5, 6, 5.5])
+h1(d, 'Backend')
+code(d, """
+docker compose up -d postgres      # or scripts\\setup-local-postgres.bat
+cd backend
+copy env-templates\\development.example .env.development
+copy env-templates\\test.example .env.test
+npm install
+npm run lint
+npm test
+npm run db:migrate:test
+npm run test:e2e
+npm run db:migrate:dev
+npm run db:seed:dev
+npm run start:dev                  # http://localhost:3000/api/v1, Swagger at /api/docs
+""")
+para(d, 'Do not run a build command while start:dev is running: it replaces dist and stops the server.')
+h1(d, 'Web')
+code(d, """
+cd web\\fieldops-next
+npm install
+npm run lint
+npm run typecheck
+npm run build
+npm run dev                        # http://localhost:3001
+""")
+h1(d, 'Mobile')
+code(d, """
+cd mobile\\fieldops_mobile
+flutter pub get
+flutter analyze
+flutter test
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000 --dart-define=APP_VERSION_CODE=1
+flutter build apk --release --dart-define=API_BASE_URL=https://<site name> --dart-define=APP_VERSION_CODE=1
+""")
+para(d, 'To test on a real phone over USB, run adb reverse tcp:3000 tcp:3000 and use API_BASE_URL=http://localhost:3000 in a debug build. Release builds allow HTTPS only. A release needs SMKC\'s signing key; none is stored in the repository.')
+h1(d, 'API clients')
+para(d, 'The web types and Dart client are generated from the API. After changing an endpoint, run these at the repository root. Never edit the generated folders.')
+code(d, """
+npm run api:sync
+cd mobile\\fieldops_mobile\\packages\\fieldops_api
+dart run build_runner build --delete-conflicting-outputs
+""")
+h1(d, 'Oracle and load tests')
+code(d, """
+# Against Oracle: real environment variables override the file.
+set NODE_ENV=test
+set DB_TYPE=oracle
+set DB_HOST=localhost
+set DB_PORT=1521
+set DB_USERNAME=fieldops_test
+set DB_PASSWORD=<password>
+set DB_SERVICE_NAME=XEPDB1
+npx typeorm -d dist/shared/database/data-source.js migration:run
+npx jest --config ./test/jest-e2e.json --runInBand --forceExit --testTimeout=60000
+
+# Load test: compile the tools, seed 4,000 staff, start the server, then run k6.
+npx tsc -p tsconfig.load.json
+node dist/load/test/load/seed-load.js
+node dist/load/test/load/server-load.js
+k6 run -e BASE=http://localhost:3100 test/load/checkin-burst.k6.js
+node dist/load/test/load/verify-load.js
+""")
+para(d, 'Start the load server with RATE_LIMIT_PER_MINUTE and SIGN_IN_RATE_LIMIT_PER_MINUTE set high, and seed shortly before the run, because the shift starts at seeding time. The seed wipes the test database.')
+h1(d, 'Regenerating the deliverable files')
+code(d, """
+set PG_DUMP=C:\\Program Files\\PostgreSQL\\18\\bin\\pg_dump.exe
+set ORACLE_PASSWORD=<fieldops_test password>
+node scripts\\export-deliverables.mjs
+python scripts\\render-er-diagram.py
+python scripts\\build-deliverable-docs.py
+""")
+save(d, 'FieldOps_Deliverable_14_Source_Code_Build_Instructions_2026-11-08.docx')
+
+# ---------------------------------------------------------------- 15 16 17
+d = new_doc('Deliverables 15, 16 and 17: Licences, paid services, database features', 'What the system depends on, what it costs, and what is database-specific.')
+h1(d, '15. Third-party libraries and licences')
+para(d, 'The full list of every package and version is in Deliverable_10_15_Dependencies_and_Licences.csv, which is also deliverable 10. It is generated from the lock files, and development-only packages are left out.')
+SUMMARY_MARK = d.add_paragraph('LICENCE_SUMMARY')
+h2(d, 'Licences that need a closer look')
+table(d, ['Item', 'Licence', 'Note'], [
+    ['sharp and libvips (optional image optimiser of Next.js)', 'Apache-2.0, LGPL-3.0', 'Used as unmodified dynamic libraries. Keep the licence notices when redistributing'],
+    ['MiniFAS weights', 'Apache-2.0 on the repository', 'The repository does not state a separate licence for the weights; confirm before production'],
+    ['AuraFace training data', 'Described as a commercial dataset, not named', 'Weights are Apache-2.0; recorded as stated by the publisher'],
+    ['Google ML Kit', 'Google ML Kit terms', 'Not open source. Runs on the phone and sends no face data'],
+    ['caniuse-lite', 'CC-BY-4.0', 'Browser data used by the web tooling'],
+    ['Packages listed "See package"', 'Checked by hand', 'flutter, flutter_web_plugins and sky_engine are the Flutter SDK (BSD-3-Clause). fieldops_api is our generated client. png-js has no licence field and was not checked further; it comes through the PDF library'],
+], [6, 3.7, 6.8])
+para(d, 'react-leaflet was removed on 8 November 2026 because its Hippocratic-2.1 licence is not an open-source licence and adds conditions unsuited to a government handover. The maps now use Leaflet directly (BSD-2-Clause).')
+h2(d, 'Map data')
+para(d, 'Map data is © OpenStreetMap contributors under the Open Database Licence, and the maps show this credit. The app and web currently use the public OpenStreetMap tile server, and only tile requests leave the network, never staff data. The planned offline tile pack has not been built.')
+h2(d, 'External APIs')
+table(d, ['Service', 'Use', 'State'], [
+    ['SMKC SMS gateway', 'OTP sign-in and high-priority messages', 'Needs configuring. Field staff cannot sign in without it in production'],
+    ['Firebase Cloud Messaging', 'Push to wake the app', 'Off. Carries IDs only, no names or places'],
+    ['WhatsApp through SMKC\'s gateway', 'Notifications', 'Off'],
+    ['UIDAI Aadhaar FaceRD', 'Optional face provider', 'Off. Needs SMKC\'s AUA onboarding; the phone side is not built'],
+], [5, 6, 5.5])
+h1(d, '16. Paid services, APIs and subscriptions')
+para(d, 'FieldOps needs no paid software or subscription. The costs below belong to SMKC only if it uses these options, and we have no quotes for them.')
+table(d, ['Item', 'Paid?', 'Note'], [
+    ['Oracle Database', 'SMKC\'s existing licence', 'Not part of this project. XE was used for testing'],
+    ['SMS gateway', 'Yes, per message, through SMKC\'s provider', 'Needed for OTP sign-in'],
+    ['TLS certificate', 'Depends on SMKC\'s supplier', ''],
+    ['Google Play', 'One-time developer fee, if used', 'The app can also be installed from SMKC\'s own download page'],
+    ['FCM, OpenStreetMap data', 'No charge', 'The public tile server has a usage policy; the offline pack would avoid relying on it'],
+], [5, 5.5, 6])
+h1(d, '17. Database-specific features used')
+para(d, 'None in the application. The database stores only tables, keys, constraints, indexes and transactions. There are no triggers, stored procedures, RLS, PostGIS, pgvector, pg_cron, JSONB, arrays or TIMESTAMPTZ. Geofencing runs in application code.')
+table(d, ['Topic', 'How it is handled'], [
+    ['Names', 'At most 30 characters, enforced by the naming strategy, which throws if exceeded'],
+    ['Booleans', 'Stored as 0 or 1 with a check constraint'],
+    ['UUIDs', 'VARCHAR(36), generated in Node'],
+    ['Times', 'TIMESTAMP in UTC. IST is used only for shift dates and display'],
+    ['Long text', 'TEXT on PostgreSQL, CLOB on Oracle, through one column helper'],
+    ['Marathi text', 'VARCHAR on PostgreSQL, NVARCHAR2 on Oracle'],
+    ['Face templates', 'Base64 text in VARCHAR2(4000), about 2.7 KB per photo'],
+    ['Oracle session date format', 'Each connection sets NLS_DATE_FORMAT to YYYY-MM-DD, because queries bind dates as text. Found by the first Oracle test run'],
+    ['Driver', 'node-oracledb in Thin mode, which needs Oracle 12.1 or later'],
+], [5, 11.5])
+para(d, 'All migrations and 279 end-to-end tests pass on PostgreSQL and Oracle XE 21c. They have not been run on 12.1 itself, so check the first migration run there. Identity columns in the TypeORM migrations table need 12.1.')
+save_name = 'FieldOps_Deliverable_15_16_17_Licences_Paid_Services_Database_Features_2026-11-08.docx'
+import json
+summary = json.loads((OUT / 'licence-summary.json').read_text(encoding='utf8'))
+total = sum(summary.values())
+SUMMARY_MARK.text = f'{total} packages in production use: ' + ', '.join(f'{k} ({v})' for k, v in summary.items()) + '.'
+save(d, save_name)
+
+# ---------------------------------------------------------------- 18
+d = new_doc('Deliverable 18: Test credentials and sample data', 'Accounts for trying the system. For development and test environments only.')
+h1(d, 'Loading the sample data')
+code(d, """
+cd backend
+set SEED_WEB_PASSWORD=<a password you choose, 10+ characters with letters and digits>
+npm run db:migrate:dev
+npm run db:seed:dev
+""")
+para(d, 'Or load database\\exports\\sample-data-postgres.sql (deliverable 07) into a migrated PostgreSQL database. That file has no passwords, so web sign-in needs the seed above. It has fake names and 6000... numbers that reach nobody. The seed refuses to run in production. The sample has 4 wards and 39 staff with synthetic boundaries.')
+h1(d, 'Accounts, one per role')
+table(d, ['Role', 'Employee code', 'Sign in'], [
+    ['Admin', 'SMK-ADM-001', 'Web, with SEED_WEB_PASSWORD'],
+    ['Ward inspector', 'SMK-WI-04', 'Web, with SEED_WEB_PASSWORD'],
+    ['Office staff', 'SMK-OF-001', 'Web, with SEED_WEB_PASSWORD'],
+    ['Inspector', 'SMK-IN-041', 'App: its 6000... number; the code prints to the API log'],
+    ['Worker', 'SMK-WK-0411', 'App: its 6000... number; the code prints to the API log'],
+    ['Citizen', 'No account', 'Public portal'],
+], [4, 4, 8.5])
+para(d, 'API testers can use POST /api/v1/auth/test-login with an employee code in development and test. The production server refuses to start with it on. Passwords are not listed here on purpose: you set them when seeding.')
+para(d, 'Phone numbers are on the Staff page of the dashboard. Without an enrolled face, a check-in answers FACE_NOT_ENROLLED, so enrol one first.')
+h1(d, 'Field test data')
+para(d, 'npm run db:seed:pilot -- --name "Name" --phone <number> --photo <file.jpg> adds an approximate grid of 20 prabhags and test ward 1919 with one tester. Do not load it into production.')
+save(d, 'FieldOps_Deliverable_18_Test_Credentials_and_Sample_Data_2026-11-08.docx')
+
+# ---------------------------------------------------------------- 19
+d = new_doc('Deliverable 19: Final demonstration script', 'A scripted demonstration of about 15 minutes, to record.')
+h1(d, 'Before you start')
+bullets(d, [
+    'API and web running; sample and pilot data loaded; tester\'s face enrolled.',
+    'Phone connected, standing inside the test ward, with good GPS and light.',
+    'A second person or printed photo for the refusal steps, with their consent.',
+])
+h1(d, 'Script')
+table(d, ['#', 'Show', 'Expected', 'Say'], [
+    ['1', 'Worker signs in on the phone with an OTP', 'Home screen, shift shown', 'Field staff need no password'],
+    ['2', 'Check-in inside the ward', 'Live prompts, then accepted with the server time', 'The phone proves liveness; the server decides who it is'],
+    ['3', 'Live map on the web', 'Worker appears on the map', 'OpenStreetMap, no paid maps'],
+    ['4', 'Attendance page', 'Status and face score', 'Late and half-day follow the shift automatically'],
+    ['5', 'Hold up a printed photo at check-in', 'Refused', 'Liveness and anti-spoofing'],
+    ['6', 'Someone else attempts the check-in', 'FACE_MISMATCH', 'No fail-open: no match, no mark'],
+    ['7', 'Check-in from outside the ward, or show the location check', 'Marked out of zone', 'The server checks the geofence'],
+    ['8', 'Order a spot check from the web', 'Red alert within a minute; answer it', 'Random checks stop ghost workers'],
+    ['9', 'Worker\'s presence code, inspector scans it', 'Proxy punch accepted', 'The worker must be there'],
+    ['10', 'Dashboard after a no-show', 'Not-checked-in alert, then ABSENT past half the shift', 'Marks need no one to act'],
+    ['11', 'Team chat with a voice note', 'Delivered to the squad', 'Stays on SMKC\'s server'],
+    ['12', 'Citizen files and tracks a complaint', 'Tracking ID, then a task', 'No sign-in or personal data shown'],
+    ['13', 'Muster roll download', 'CSV or PDF for the month', 'Ready for payroll offices'],
+    ['14', 'Swagger page and migration on Oracle', 'API list; tables created', 'Portable to Oracle; clients never touch the database'],
+    ['15', 'Load test summary', '50 check-ins/s, zero duplicates', 'Built for 4,000 staff; state that the face step was measured separately'],
+], [0.8, 6, 5, 4.7])
+h1(d, 'Be honest about')
+bullets(d, [
+    'Face accuracy has not been benchmarked on a group.',
+    'Face checks ran at 1 to 3.5 per second on the laptop, below the target of 10.',
+    'Steps 5, 6, 8, 9 and 11 have not yet been rehearsed on a real phone. Rehearse them before recording.',
+])
+para(d, 'The recording itself still has to be made.')
+save(d, 'FieldOps_Deliverable_19_Final_Demonstration_Script_2026-11-08.docx')

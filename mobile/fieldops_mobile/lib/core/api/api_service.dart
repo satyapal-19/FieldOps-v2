@@ -60,6 +60,9 @@ class ApiService extends GetxService {
   PublicApi get public => client.getPublicApi();
   AlertsApi get alerts => client.getAlertsApi();
   UploadsApi get uploads => client.getUploadsApi();
+  SpotChecksApi get spotChecks => client.getSpotChecksApi();
+  ChatApi get chat => client.getChatApi();
+  StaffApi get staff => client.getStaffApi();
 
   static StoredSession sessionFromTokens(SessionTokensDto t, {DateTime? now}) {
     final at = (now ?? DateTime.now()).toUtc();

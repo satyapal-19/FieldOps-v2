@@ -1,0 +1,526 @@
+erDiagram
+  alerts {
+    varchar id PK
+    varchar dedupe_key
+    varchar staff_id FK
+    varchar ward_id FK
+    varchar alert_type
+    varchar severity
+    varchar message
+    varchar message_mr
+    text details_json
+    smallint is_resolved
+    timestamp triggered_at
+    timestamp resolved_at
+    varchar resolved_by_id FK
+    varchar resolution_note
+  }
+  attendance_logs {
+    varchar id PK
+    varchar staff_id FK
+    date attendance_date
+    varchar ward_id FK
+    varchar office_id FK
+    varchar assignment_id FK
+    varchar shift_type
+    varchar status
+    smallint is_late
+    integer late_minutes
+    integer worked_minutes
+    varchar checkin_client_uuid
+    timestamp checkin_at
+    numeric checkin_lat
+    numeric checkin_lng
+    numeric checkin_accuracy_m
+    smallint checkin_in_geofence
+    numeric checkin_distance_m
+    smallint checkin_is_mocked
+    varchar checkin_challenge_id
+    numeric checkin_face_score
+    smallint checkin_face_passed
+    varchar checkin_mode
+    varchar checkin_marked_by_id FK
+    varchar checkout_client_uuid
+    timestamp checkout_at
+    numeric checkout_lat
+    numeric checkout_lng
+    numeric checkout_accuracy_m
+    smallint checkout_in_geofence
+    varchar checkout_type
+    varchar checkout_mode
+    varchar checkout_marked_by_id FK
+    smallint is_suspicious
+    varchar notes
+    integer version
+    timestamp created_at
+    timestamp updated_at
+  }
+  audit_log {
+    varchar id PK
+    timestamp occurred_at
+    varchar actor_id
+    varchar actor_role
+    varchar action
+    varchar entity_type
+    varchar entity_id
+    varchar request_id
+    varchar ip
+    text details_json
+  }
+  auth_otps {
+    varchar id PK
+    varchar phone
+    varchar staff_id FK
+    varchar code_hash
+    timestamp expires_at
+    integer attempts
+    timestamp consumed_at
+    timestamp created_at
+  }
+  auth_sessions {
+    varchar id PK
+    varchar staff_id FK
+    varchar refresh_hash
+    varchar method
+    varchar device_id
+    varchar user_agent
+    varchar ip
+    timestamp created_at
+    timestamp last_refreshed_at
+    timestamp expires_at
+    timestamp revoked_at
+    varchar revoke_reason
+  }
+  citizen_complaints {
+    varchar id PK
+    varchar tracking_id
+    varchar client_uuid
+    varchar citizen_name
+    varchar citizen_phone
+    varchar ward_id FK
+    varchar category
+    varchar description
+    varchar photo_key
+    numeric lat
+    numeric lng
+    varchar status
+    timestamp resolved_at
+    integer version
+    timestamp created_at
+    timestamp updated_at
+  }
+  conversation_participants {
+    varchar conversation_id PK
+    varchar staff_id PK
+    smallint is_active
+    timestamp joined_at
+    timestamp left_at
+    timestamp last_read_at
+  }
+  conversations {
+    varchar id PK
+    varchar conversation_key
+    varchar conv_type
+    varchar title
+    varchar ward_id FK
+    varchar inspector_id FK
+    date shift_date
+    smallint is_archived
+    varchar created_by_id FK
+    timestamp last_message_at
+    timestamp created_at
+    timestamp deleted_at
+  }
+  corporation_offices {
+    varchar id PK
+    varchar code
+    varchar name
+    varchar name_mr
+    varchar zone
+    text premises_geojson
+    integer buffer_meters
+    smallint is_active
+    integer version
+    timestamp created_at
+    timestamp updated_at
+  }
+  daily_assignments {
+    varchar id PK
+    varchar client_uuid
+    date shift_date
+    varchar staff_id FK
+    varchar staff_role
+    varchar ward_id FK
+    varchar ward_inspector_id FK
+    varchar inspector_id FK
+    varchar assignment_mode
+    smallint is_approved
+    varchar approved_by_id FK
+    timestamp approved_at
+    varchar assigned_by_id FK
+    integer version
+    timestamp created_at
+    timestamp updated_at
+  }
+  face_templates {
+    varchar id PK
+    varchar staff_id FK
+    varchar model_name
+    varchar embedding
+    varchar created_by_id FK
+    timestamp created_at
+  }
+  holidays {
+    varchar id PK
+    date holiday_date
+    varchar name
+    varchar name_mr
+    varchar holiday_type
+    integer version
+    timestamp created_at
+    timestamp updated_at
+  }
+  job_locks {
+    varchar job_name PK
+    varchar locked_by
+    timestamp locked_until
+    varchar last_run_key
+    timestamp last_started_at
+    timestamp last_finished_at
+    varchar last_status
+    varchar last_result
+  }
+  leave_requests {
+    varchar id PK
+    varchar client_uuid
+    varchar staff_id FK
+    varchar leave_type
+    date from_date
+    date to_date
+    integer days_count
+    varchar reason
+    varchar status
+    varchar reviewed_by_id FK
+    timestamp reviewed_at
+    varchar review_note
+    integer version
+    timestamp created_at
+    timestamp updated_at
+  }
+  liveness_challenges {
+    varchar id PK
+    varchar subject_id FK
+    varchar issued_to_id FK
+    varchar actions
+    timestamp issued_at
+    timestamp expires_at
+    timestamp used_at
+  }
+  location_pings {
+    varchar id PK
+    varchar client_uuid
+    varchar staff_id FK
+    varchar attendance_id
+    numeric lat
+    numeric lng
+    numeric accuracy_m
+    integer battery_pct
+    smallint in_ward
+    smallint is_mocked
+    smallint is_stationary
+    smallint from_offline
+    timestamp recorded_at
+    timestamp received_at
+  }
+  messages {
+    varchar id PK
+    varchar client_uuid
+    varchar conversation_id FK
+    varchar sender_id FK
+    varchar msg_type
+    varchar body
+    varchar storage_key
+    varchar mime_type
+    integer size_bytes
+    integer duration_sec
+    numeric lat
+    numeric lng
+    timestamp created_at
+    timestamp deleted_at
+  }
+  notifications {
+    varchar id PK
+    varchar staff_id FK
+    varchar kind
+    varchar priority
+    varchar title
+    varchar title_mr
+    varchar body
+    varchar body_mr
+    varchar ref_type
+    varchar ref_id
+    timestamp created_at
+    timestamp read_at
+  }
+  push_tokens {
+    varchar id PK
+    varchar staff_id FK
+    varchar token
+    varchar platform
+    timestamp created_at
+    timestamp last_seen_at
+  }
+  regularization_requests {
+    varchar id PK
+    varchar client_uuid
+    varchar staff_id FK
+    date attendance_date
+    varchar reason_type
+    varchar explanation
+    varchar status
+    varchar reviewed_by_id FK
+    timestamp reviewed_at
+    varchar review_note
+    integer version
+    timestamp created_at
+    timestamp updated_at
+  }
+  route_summaries {
+    varchar id PK
+    varchar staff_id FK
+    date summary_date
+    varchar attendance_id
+    varchar ward_id FK
+    integer ping_count
+    integer distance_m
+    timestamp first_ping_at
+    timestamp last_ping_at
+    integer in_ward_pings
+    integer out_ward_pings
+    integer stationary_pings
+    integer mocked_pings
+    integer offline_pings
+    integer max_gap_minutes
+    integer tamper_events
+    timestamp computed_at
+  }
+  shifts {
+    varchar id PK
+    varchar staff_id FK
+    date shift_date
+    varchar shift_type
+    varchar start_time
+    varchar end_time
+    varchar created_by_id FK
+    integer version
+    timestamp created_at
+    timestamp updated_at
+  }
+  spot_checks {
+    varchar id PK
+    varchar staff_id FK
+    varchar ward_id FK
+    date shift_date
+    varchar trigger_type
+    varchar initiated_by_id FK
+    varchar reason
+    varchar status
+    timestamp scheduled_at
+    timestamp notified_at
+    timestamp due_at
+    integer snooze_count
+    varchar response_client_uuid
+    timestamp responded_at
+    numeric response_lat
+    numeric response_lng
+    numeric response_accuracy_m
+    smallint response_in_geofence
+    numeric face_score
+    timestamp escalated_at
+    integer version
+    timestamp created_at
+    timestamp updated_at
+  }
+  staff {
+    varchar id PK
+    varchar employee_code
+    varchar full_name
+    varchar full_name_mr
+    varchar phone
+    varchar role
+    varchar home_ward_id FK
+    varchar office_id FK
+    varchar reports_to_id FK
+    varchar department
+    varchar shift_start
+    varchar shift_end
+    varchar password_hash
+    smallint is_active
+    timestamp deactivated_at
+    integer version
+    timestamp created_at
+    timestamp updated_at
+  }
+  standing_rosters {
+    varchar id PK
+    varchar ward_id FK
+    varchar ward_inspector_id FK
+    varchar inspector_id FK
+    varchar worker_id FK
+    smallint is_active
+    varchar created_by_id FK
+    integer version
+    timestamp created_at
+    timestamp updated_at
+  }
+  tamper_events {
+    varchar id PK
+    varchar client_uuid
+    varchar staff_id FK
+    varchar event_type
+    varchar source
+    timestamp started_at
+    timestamp resolved_at
+    numeric last_lat
+    numeric last_lng
+    timestamp created_at
+  }
+  task_updates {
+    varchar id PK
+    varchar client_uuid
+    varchar task_id FK
+    varchar staff_id FK
+    varchar from_status
+    varchar to_status
+    varchar note
+    varchar photo_key
+    numeric lat
+    numeric lng
+    timestamp created_at
+  }
+  tasks {
+    varchar id PK
+    varchar title
+    varchar title_mr
+    varchar description
+    varchar priority
+    varchar status
+    varchar ward_id FK
+    varchar assigned_to_id FK
+    varchar created_by_id FK
+    varchar complaint_id FK
+    numeric location_lat
+    numeric location_lng
+    varchar location_label
+    timestamp due_at
+    timestamp started_at
+    timestamp submitted_at
+    timestamp closed_at
+    varchar before_photo_key
+    varchar after_photo_key
+    varchar completion_note
+    varchar rejection_reason
+    integer rejection_count
+    integer version
+    timestamp created_at
+    timestamp updated_at
+  }
+  uploads {
+    varchar id PK
+    varchar client_uuid
+    varchar owner_staff_id FK
+    varchar kind
+    varchar content_type
+    integer size_bytes
+    varchar sha256
+    varchar storage_path
+    timestamp created_at
+  }
+  ward_daily_summaries {
+    varchar id PK
+    varchar ward_id FK
+    date summary_date
+    integer assigned_count
+    integer present_count
+    integer late_count
+    integer half_day_count
+    integer absent_count
+    integer on_leave_count
+    integer proxy_count
+    integer auto_checkout_count
+    integer suspicious_count
+    integer distance_m
+    timestamp computed_at
+  }
+  wards {
+    varchar id PK
+    varchar code
+    varchar name
+    varchar name_mr
+    varchar zone
+    text boundary_geojson
+    smallint is_active
+    integer version
+    timestamp created_at
+    timestamp updated_at
+  }
+  staff ||--o{ auth_sessions : "staff_id"
+  wards ||--o{ staff : "home_ward_id"
+  corporation_offices ||--o{ staff : "office_id"
+  staff ||--o{ staff : "reports_to_id"
+  staff ||--o{ auth_otps : "staff_id"
+  wards ||--o{ standing_rosters : "ward_id"
+  staff ||--o{ standing_rosters : "ward_inspector_id"
+  staff ||--o{ standing_rosters : "inspector_id"
+  staff ||--o{ standing_rosters : "worker_id"
+  staff ||--o{ standing_rosters : "created_by_id"
+  wards ||--o{ tasks : "ward_id"
+  staff ||--o{ tasks : "assigned_to_id"
+  staff ||--o{ tasks : "created_by_id"
+  citizen_complaints ||--o{ tasks : "complaint_id"
+  tasks ||--o{ task_updates : "task_id"
+  staff ||--o{ task_updates : "staff_id"
+  staff ||--o{ daily_assignments : "staff_id"
+  wards ||--o{ daily_assignments : "ward_id"
+  staff ||--o{ daily_assignments : "ward_inspector_id"
+  staff ||--o{ daily_assignments : "inspector_id"
+  staff ||--o{ daily_assignments : "approved_by_id"
+  staff ||--o{ daily_assignments : "assigned_by_id"
+  staff ||--o{ liveness_challenges : "subject_id"
+  staff ||--o{ shifts : "staff_id"
+  staff ||--o{ shifts : "created_by_id"
+  staff ||--o{ alerts : "staff_id"
+  wards ||--o{ alerts : "ward_id"
+  staff ||--o{ alerts : "resolved_by_id"
+  staff ||--o{ liveness_challenges : "issued_to_id"
+  wards ||--o{ ward_daily_summaries : "ward_id"
+  staff ||--o{ notifications : "staff_id"
+  staff ||--o{ push_tokens : "staff_id"
+  staff ||--o{ face_templates : "staff_id"
+  staff ||--o{ face_templates : "created_by_id"
+  conversations ||--o{ conversation_participants : "conversation_id"
+  staff ||--o{ conversation_participants : "staff_id"
+  wards ||--o{ citizen_complaints : "ward_id"
+  staff ||--o{ attendance_logs : "staff_id"
+  wards ||--o{ attendance_logs : "ward_id"
+  corporation_offices ||--o{ attendance_logs : "office_id"
+  daily_assignments ||--o{ attendance_logs : "assignment_id"
+  staff ||--o{ attendance_logs : "checkin_marked_by_id"
+  staff ||--o{ attendance_logs : "checkout_marked_by_id"
+  staff ||--o{ location_pings : "staff_id"
+  staff ||--o{ tamper_events : "staff_id"
+  conversations ||--o{ messages : "conversation_id"
+  staff ||--o{ spot_checks : "staff_id"
+  wards ||--o{ spot_checks : "ward_id"
+  staff ||--o{ spot_checks : "initiated_by_id"
+  staff ||--o{ leave_requests : "staff_id"
+  staff ||--o{ leave_requests : "reviewed_by_id"
+  staff ||--o{ messages : "sender_id"
+  staff ||--o{ regularization_requests : "staff_id"
+  staff ||--o{ regularization_requests : "reviewed_by_id"
+  wards ||--o{ conversations : "ward_id"
+  staff ||--o{ conversations : "inspector_id"
+  staff ||--o{ conversations : "created_by_id"
+  staff ||--o{ route_summaries : "staff_id"
+  wards ||--o{ route_summaries : "ward_id"
+  staff ||--o{ uploads : "owner_staff_id"

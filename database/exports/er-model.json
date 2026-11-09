@@ -1,0 +1,3315 @@
+{
+ "tables": [
+  "alerts",
+  "attendance_logs",
+  "audit_log",
+  "auth_otps",
+  "auth_sessions",
+  "citizen_complaints",
+  "conversation_participants",
+  "conversations",
+  "corporation_offices",
+  "daily_assignments",
+  "face_templates",
+  "holidays",
+  "job_locks",
+  "leave_requests",
+  "liveness_challenges",
+  "location_pings",
+  "messages",
+  "notifications",
+  "push_tokens",
+  "regularization_requests",
+  "route_summaries",
+  "shifts",
+  "spot_checks",
+  "staff",
+  "standing_rosters",
+  "tamper_events",
+  "task_updates",
+  "tasks",
+  "uploads",
+  "ward_daily_summaries",
+  "wards"
+ ],
+ "columns": [
+  {
+   "t": "alerts",
+   "c": "id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 1
+  },
+  {
+   "t": "alerts",
+   "c": "dedupe_key",
+   "d": "character varying",
+   "n": "YES",
+   "o": 2
+  },
+  {
+   "t": "alerts",
+   "c": "staff_id",
+   "d": "character varying",
+   "n": "YES",
+   "o": 3
+  },
+  {
+   "t": "alerts",
+   "c": "ward_id",
+   "d": "character varying",
+   "n": "YES",
+   "o": 4
+  },
+  {
+   "t": "alerts",
+   "c": "alert_type",
+   "d": "character varying",
+   "n": "NO",
+   "o": 5
+  },
+  {
+   "t": "alerts",
+   "c": "severity",
+   "d": "character varying",
+   "n": "NO",
+   "o": 6
+  },
+  {
+   "t": "alerts",
+   "c": "message",
+   "d": "character varying",
+   "n": "NO",
+   "o": 7
+  },
+  {
+   "t": "alerts",
+   "c": "message_mr",
+   "d": "character varying",
+   "n": "YES",
+   "o": 8
+  },
+  {
+   "t": "alerts",
+   "c": "details_json",
+   "d": "text",
+   "n": "YES",
+   "o": 9
+  },
+  {
+   "t": "alerts",
+   "c": "is_resolved",
+   "d": "smallint",
+   "n": "NO",
+   "o": 10
+  },
+  {
+   "t": "alerts",
+   "c": "triggered_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 11
+  },
+  {
+   "t": "alerts",
+   "c": "resolved_at",
+   "d": "timestamp without time zone",
+   "n": "YES",
+   "o": 12
+  },
+  {
+   "t": "alerts",
+   "c": "resolved_by_id",
+   "d": "character varying",
+   "n": "YES",
+   "o": 13
+  },
+  {
+   "t": "alerts",
+   "c": "resolution_note",
+   "d": "character varying",
+   "n": "YES",
+   "o": 14
+  },
+  {
+   "t": "attendance_logs",
+   "c": "id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 1
+  },
+  {
+   "t": "attendance_logs",
+   "c": "staff_id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 2
+  },
+  {
+   "t": "attendance_logs",
+   "c": "attendance_date",
+   "d": "date",
+   "n": "NO",
+   "o": 3
+  },
+  {
+   "t": "attendance_logs",
+   "c": "ward_id",
+   "d": "character varying",
+   "n": "YES",
+   "o": 4
+  },
+  {
+   "t": "attendance_logs",
+   "c": "office_id",
+   "d": "character varying",
+   "n": "YES",
+   "o": 5
+  },
+  {
+   "t": "attendance_logs",
+   "c": "assignment_id",
+   "d": "character varying",
+   "n": "YES",
+   "o": 6
+  },
+  {
+   "t": "attendance_logs",
+   "c": "shift_type",
+   "d": "character varying",
+   "n": "YES",
+   "o": 7
+  },
+  {
+   "t": "attendance_logs",
+   "c": "status",
+   "d": "character varying",
+   "n": "NO",
+   "o": 8
+  },
+  {
+   "t": "attendance_logs",
+   "c": "is_late",
+   "d": "smallint",
+   "n": "NO",
+   "o": 9
+  },
+  {
+   "t": "attendance_logs",
+   "c": "late_minutes",
+   "d": "integer",
+   "n": "NO",
+   "o": 10
+  },
+  {
+   "t": "attendance_logs",
+   "c": "worked_minutes",
+   "d": "integer",
+   "n": "YES",
+   "o": 11
+  },
+  {
+   "t": "attendance_logs",
+   "c": "checkin_client_uuid",
+   "d": "character varying",
+   "n": "YES",
+   "o": 12
+  },
+  {
+   "t": "attendance_logs",
+   "c": "checkin_at",
+   "d": "timestamp without time zone",
+   "n": "YES",
+   "o": 13
+  },
+  {
+   "t": "attendance_logs",
+   "c": "checkin_lat",
+   "d": "numeric",
+   "n": "YES",
+   "o": 14
+  },
+  {
+   "t": "attendance_logs",
+   "c": "checkin_lng",
+   "d": "numeric",
+   "n": "YES",
+   "o": 15
+  },
+  {
+   "t": "attendance_logs",
+   "c": "checkin_accuracy_m",
+   "d": "numeric",
+   "n": "YES",
+   "o": 16
+  },
+  {
+   "t": "attendance_logs",
+   "c": "checkin_in_geofence",
+   "d": "smallint",
+   "n": "NO",
+   "o": 17
+  },
+  {
+   "t": "attendance_logs",
+   "c": "checkin_distance_m",
+   "d": "numeric",
+   "n": "YES",
+   "o": 18
+  },
+  {
+   "t": "attendance_logs",
+   "c": "checkin_is_mocked",
+   "d": "smallint",
+   "n": "NO",
+   "o": 19
+  },
+  {
+   "t": "attendance_logs",
+   "c": "checkin_challenge_id",
+   "d": "character varying",
+   "n": "YES",
+   "o": 20
+  },
+  {
+   "t": "attendance_logs",
+   "c": "checkin_face_score",
+   "d": "numeric",
+   "n": "YES",
+   "o": 21
+  },
+  {
+   "t": "attendance_logs",
+   "c": "checkin_face_passed",
+   "d": "smallint",
+   "n": "NO",
+   "o": 22
+  },
+  {
+   "t": "attendance_logs",
+   "c": "checkin_mode",
+   "d": "character varying",
+   "n": "YES",
+   "o": 23
+  },
+  {
+   "t": "attendance_logs",
+   "c": "checkin_marked_by_id",
+   "d": "character varying",
+   "n": "YES",
+   "o": 24
+  },
+  {
+   "t": "attendance_logs",
+   "c": "checkout_client_uuid",
+   "d": "character varying",
+   "n": "YES",
+   "o": 25
+  },
+  {
+   "t": "attendance_logs",
+   "c": "checkout_at",
+   "d": "timestamp without time zone",
+   "n": "YES",
+   "o": 26
+  },
+  {
+   "t": "attendance_logs",
+   "c": "checkout_lat",
+   "d": "numeric",
+   "n": "YES",
+   "o": 27
+  },
+  {
+   "t": "attendance_logs",
+   "c": "checkout_lng",
+   "d": "numeric",
+   "n": "YES",
+   "o": 28
+  },
+  {
+   "t": "attendance_logs",
+   "c": "checkout_accuracy_m",
+   "d": "numeric",
+   "n": "YES",
+   "o": 29
+  },
+  {
+   "t": "attendance_logs",
+   "c": "checkout_in_geofence",
+   "d": "smallint",
+   "n": "YES",
+   "o": 30
+  },
+  {
+   "t": "attendance_logs",
+   "c": "checkout_type",
+   "d": "character varying",
+   "n": "YES",
+   "o": 31
+  },
+  {
+   "t": "attendance_logs",
+   "c": "checkout_mode",
+   "d": "character varying",
+   "n": "YES",
+   "o": 32
+  },
+  {
+   "t": "attendance_logs",
+   "c": "checkout_marked_by_id",
+   "d": "character varying",
+   "n": "YES",
+   "o": 33
+  },
+  {
+   "t": "attendance_logs",
+   "c": "is_suspicious",
+   "d": "smallint",
+   "n": "NO",
+   "o": 34
+  },
+  {
+   "t": "attendance_logs",
+   "c": "notes",
+   "d": "character varying",
+   "n": "YES",
+   "o": 35
+  },
+  {
+   "t": "attendance_logs",
+   "c": "version",
+   "d": "integer",
+   "n": "NO",
+   "o": 36
+  },
+  {
+   "t": "attendance_logs",
+   "c": "created_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 37
+  },
+  {
+   "t": "attendance_logs",
+   "c": "updated_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 38
+  },
+  {
+   "t": "audit_log",
+   "c": "id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 1
+  },
+  {
+   "t": "audit_log",
+   "c": "occurred_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 2
+  },
+  {
+   "t": "audit_log",
+   "c": "actor_id",
+   "d": "character varying",
+   "n": "YES",
+   "o": 3
+  },
+  {
+   "t": "audit_log",
+   "c": "actor_role",
+   "d": "character varying",
+   "n": "YES",
+   "o": 4
+  },
+  {
+   "t": "audit_log",
+   "c": "action",
+   "d": "character varying",
+   "n": "NO",
+   "o": 5
+  },
+  {
+   "t": "audit_log",
+   "c": "entity_type",
+   "d": "character varying",
+   "n": "NO",
+   "o": 6
+  },
+  {
+   "t": "audit_log",
+   "c": "entity_id",
+   "d": "character varying",
+   "n": "YES",
+   "o": 7
+  },
+  {
+   "t": "audit_log",
+   "c": "request_id",
+   "d": "character varying",
+   "n": "YES",
+   "o": 8
+  },
+  {
+   "t": "audit_log",
+   "c": "ip",
+   "d": "character varying",
+   "n": "YES",
+   "o": 9
+  },
+  {
+   "t": "audit_log",
+   "c": "details_json",
+   "d": "text",
+   "n": "YES",
+   "o": 10
+  },
+  {
+   "t": "auth_otps",
+   "c": "id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 1
+  },
+  {
+   "t": "auth_otps",
+   "c": "phone",
+   "d": "character varying",
+   "n": "NO",
+   "o": 2
+  },
+  {
+   "t": "auth_otps",
+   "c": "staff_id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 3
+  },
+  {
+   "t": "auth_otps",
+   "c": "code_hash",
+   "d": "character varying",
+   "n": "NO",
+   "o": 4
+  },
+  {
+   "t": "auth_otps",
+   "c": "expires_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 5
+  },
+  {
+   "t": "auth_otps",
+   "c": "attempts",
+   "d": "integer",
+   "n": "NO",
+   "o": 6
+  },
+  {
+   "t": "auth_otps",
+   "c": "consumed_at",
+   "d": "timestamp without time zone",
+   "n": "YES",
+   "o": 7
+  },
+  {
+   "t": "auth_otps",
+   "c": "created_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 8
+  },
+  {
+   "t": "auth_sessions",
+   "c": "id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 1
+  },
+  {
+   "t": "auth_sessions",
+   "c": "staff_id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 2
+  },
+  {
+   "t": "auth_sessions",
+   "c": "refresh_hash",
+   "d": "character varying",
+   "n": "NO",
+   "o": 3
+  },
+  {
+   "t": "auth_sessions",
+   "c": "method",
+   "d": "character varying",
+   "n": "NO",
+   "o": 4
+  },
+  {
+   "t": "auth_sessions",
+   "c": "device_id",
+   "d": "character varying",
+   "n": "YES",
+   "o": 5
+  },
+  {
+   "t": "auth_sessions",
+   "c": "user_agent",
+   "d": "character varying",
+   "n": "YES",
+   "o": 6
+  },
+  {
+   "t": "auth_sessions",
+   "c": "ip",
+   "d": "character varying",
+   "n": "YES",
+   "o": 7
+  },
+  {
+   "t": "auth_sessions",
+   "c": "created_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 8
+  },
+  {
+   "t": "auth_sessions",
+   "c": "last_refreshed_at",
+   "d": "timestamp without time zone",
+   "n": "YES",
+   "o": 9
+  },
+  {
+   "t": "auth_sessions",
+   "c": "expires_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 10
+  },
+  {
+   "t": "auth_sessions",
+   "c": "revoked_at",
+   "d": "timestamp without time zone",
+   "n": "YES",
+   "o": 11
+  },
+  {
+   "t": "auth_sessions",
+   "c": "revoke_reason",
+   "d": "character varying",
+   "n": "YES",
+   "o": 12
+  },
+  {
+   "t": "citizen_complaints",
+   "c": "id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 1
+  },
+  {
+   "t": "citizen_complaints",
+   "c": "tracking_id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 2
+  },
+  {
+   "t": "citizen_complaints",
+   "c": "client_uuid",
+   "d": "character varying",
+   "n": "YES",
+   "o": 3
+  },
+  {
+   "t": "citizen_complaints",
+   "c": "citizen_name",
+   "d": "character varying",
+   "n": "YES",
+   "o": 4
+  },
+  {
+   "t": "citizen_complaints",
+   "c": "citizen_phone",
+   "d": "character varying",
+   "n": "YES",
+   "o": 5
+  },
+  {
+   "t": "citizen_complaints",
+   "c": "ward_id",
+   "d": "character varying",
+   "n": "YES",
+   "o": 6
+  },
+  {
+   "t": "citizen_complaints",
+   "c": "category",
+   "d": "character varying",
+   "n": "NO",
+   "o": 7
+  },
+  {
+   "t": "citizen_complaints",
+   "c": "description",
+   "d": "character varying",
+   "n": "NO",
+   "o": 8
+  },
+  {
+   "t": "citizen_complaints",
+   "c": "photo_key",
+   "d": "character varying",
+   "n": "YES",
+   "o": 9
+  },
+  {
+   "t": "citizen_complaints",
+   "c": "lat",
+   "d": "numeric",
+   "n": "YES",
+   "o": 10
+  },
+  {
+   "t": "citizen_complaints",
+   "c": "lng",
+   "d": "numeric",
+   "n": "YES",
+   "o": 11
+  },
+  {
+   "t": "citizen_complaints",
+   "c": "status",
+   "d": "character varying",
+   "n": "NO",
+   "o": 12
+  },
+  {
+   "t": "citizen_complaints",
+   "c": "resolved_at",
+   "d": "timestamp without time zone",
+   "n": "YES",
+   "o": 13
+  },
+  {
+   "t": "citizen_complaints",
+   "c": "version",
+   "d": "integer",
+   "n": "NO",
+   "o": 14
+  },
+  {
+   "t": "citizen_complaints",
+   "c": "created_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 15
+  },
+  {
+   "t": "citizen_complaints",
+   "c": "updated_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 16
+  },
+  {
+   "t": "conversation_participants",
+   "c": "conversation_id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 1
+  },
+  {
+   "t": "conversation_participants",
+   "c": "staff_id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 2
+  },
+  {
+   "t": "conversation_participants",
+   "c": "is_active",
+   "d": "smallint",
+   "n": "NO",
+   "o": 3
+  },
+  {
+   "t": "conversation_participants",
+   "c": "joined_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 4
+  },
+  {
+   "t": "conversation_participants",
+   "c": "left_at",
+   "d": "timestamp without time zone",
+   "n": "YES",
+   "o": 5
+  },
+  {
+   "t": "conversation_participants",
+   "c": "last_read_at",
+   "d": "timestamp without time zone",
+   "n": "YES",
+   "o": 6
+  },
+  {
+   "t": "conversations",
+   "c": "id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 1
+  },
+  {
+   "t": "conversations",
+   "c": "conversation_key",
+   "d": "character varying",
+   "n": "YES",
+   "o": 2
+  },
+  {
+   "t": "conversations",
+   "c": "conv_type",
+   "d": "character varying",
+   "n": "NO",
+   "o": 3
+  },
+  {
+   "t": "conversations",
+   "c": "title",
+   "d": "character varying",
+   "n": "YES",
+   "o": 4
+  },
+  {
+   "t": "conversations",
+   "c": "ward_id",
+   "d": "character varying",
+   "n": "YES",
+   "o": 5
+  },
+  {
+   "t": "conversations",
+   "c": "inspector_id",
+   "d": "character varying",
+   "n": "YES",
+   "o": 6
+  },
+  {
+   "t": "conversations",
+   "c": "shift_date",
+   "d": "date",
+   "n": "YES",
+   "o": 7
+  },
+  {
+   "t": "conversations",
+   "c": "is_archived",
+   "d": "smallint",
+   "n": "NO",
+   "o": 8
+  },
+  {
+   "t": "conversations",
+   "c": "created_by_id",
+   "d": "character varying",
+   "n": "YES",
+   "o": 9
+  },
+  {
+   "t": "conversations",
+   "c": "last_message_at",
+   "d": "timestamp without time zone",
+   "n": "YES",
+   "o": 10
+  },
+  {
+   "t": "conversations",
+   "c": "created_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 11
+  },
+  {
+   "t": "conversations",
+   "c": "deleted_at",
+   "d": "timestamp without time zone",
+   "n": "YES",
+   "o": 12
+  },
+  {
+   "t": "corporation_offices",
+   "c": "id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 1
+  },
+  {
+   "t": "corporation_offices",
+   "c": "code",
+   "d": "character varying",
+   "n": "NO",
+   "o": 2
+  },
+  {
+   "t": "corporation_offices",
+   "c": "name",
+   "d": "character varying",
+   "n": "NO",
+   "o": 3
+  },
+  {
+   "t": "corporation_offices",
+   "c": "name_mr",
+   "d": "character varying",
+   "n": "NO",
+   "o": 4
+  },
+  {
+   "t": "corporation_offices",
+   "c": "zone",
+   "d": "character varying",
+   "n": "NO",
+   "o": 5
+  },
+  {
+   "t": "corporation_offices",
+   "c": "premises_geojson",
+   "d": "text",
+   "n": "NO",
+   "o": 6
+  },
+  {
+   "t": "corporation_offices",
+   "c": "buffer_meters",
+   "d": "integer",
+   "n": "NO",
+   "o": 7
+  },
+  {
+   "t": "corporation_offices",
+   "c": "is_active",
+   "d": "smallint",
+   "n": "NO",
+   "o": 8
+  },
+  {
+   "t": "corporation_offices",
+   "c": "version",
+   "d": "integer",
+   "n": "NO",
+   "o": 9
+  },
+  {
+   "t": "corporation_offices",
+   "c": "created_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 10
+  },
+  {
+   "t": "corporation_offices",
+   "c": "updated_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 11
+  },
+  {
+   "t": "daily_assignments",
+   "c": "id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 1
+  },
+  {
+   "t": "daily_assignments",
+   "c": "client_uuid",
+   "d": "character varying",
+   "n": "YES",
+   "o": 2
+  },
+  {
+   "t": "daily_assignments",
+   "c": "shift_date",
+   "d": "date",
+   "n": "NO",
+   "o": 3
+  },
+  {
+   "t": "daily_assignments",
+   "c": "staff_id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 4
+  },
+  {
+   "t": "daily_assignments",
+   "c": "staff_role",
+   "d": "character varying",
+   "n": "NO",
+   "o": 5
+  },
+  {
+   "t": "daily_assignments",
+   "c": "ward_id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 6
+  },
+  {
+   "t": "daily_assignments",
+   "c": "ward_inspector_id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 7
+  },
+  {
+   "t": "daily_assignments",
+   "c": "inspector_id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 8
+  },
+  {
+   "t": "daily_assignments",
+   "c": "assignment_mode",
+   "d": "character varying",
+   "n": "NO",
+   "o": 9
+  },
+  {
+   "t": "daily_assignments",
+   "c": "is_approved",
+   "d": "smallint",
+   "n": "NO",
+   "o": 10
+  },
+  {
+   "t": "daily_assignments",
+   "c": "approved_by_id",
+   "d": "character varying",
+   "n": "YES",
+   "o": 11
+  },
+  {
+   "t": "daily_assignments",
+   "c": "approved_at",
+   "d": "timestamp without time zone",
+   "n": "YES",
+   "o": 12
+  },
+  {
+   "t": "daily_assignments",
+   "c": "assigned_by_id",
+   "d": "character varying",
+   "n": "YES",
+   "o": 13
+  },
+  {
+   "t": "daily_assignments",
+   "c": "version",
+   "d": "integer",
+   "n": "NO",
+   "o": 14
+  },
+  {
+   "t": "daily_assignments",
+   "c": "created_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 15
+  },
+  {
+   "t": "daily_assignments",
+   "c": "updated_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 16
+  },
+  {
+   "t": "face_templates",
+   "c": "id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 1
+  },
+  {
+   "t": "face_templates",
+   "c": "staff_id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 2
+  },
+  {
+   "t": "face_templates",
+   "c": "model_name",
+   "d": "character varying",
+   "n": "NO",
+   "o": 3
+  },
+  {
+   "t": "face_templates",
+   "c": "embedding",
+   "d": "character varying",
+   "n": "NO",
+   "o": 4
+  },
+  {
+   "t": "face_templates",
+   "c": "created_by_id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 5
+  },
+  {
+   "t": "face_templates",
+   "c": "created_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 6
+  },
+  {
+   "t": "holidays",
+   "c": "id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 1
+  },
+  {
+   "t": "holidays",
+   "c": "holiday_date",
+   "d": "date",
+   "n": "NO",
+   "o": 2
+  },
+  {
+   "t": "holidays",
+   "c": "name",
+   "d": "character varying",
+   "n": "NO",
+   "o": 3
+  },
+  {
+   "t": "holidays",
+   "c": "name_mr",
+   "d": "character varying",
+   "n": "YES",
+   "o": 4
+  },
+  {
+   "t": "holidays",
+   "c": "holiday_type",
+   "d": "character varying",
+   "n": "NO",
+   "o": 5
+  },
+  {
+   "t": "holidays",
+   "c": "version",
+   "d": "integer",
+   "n": "NO",
+   "o": 6
+  },
+  {
+   "t": "holidays",
+   "c": "created_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 7
+  },
+  {
+   "t": "holidays",
+   "c": "updated_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 8
+  },
+  {
+   "t": "job_locks",
+   "c": "job_name",
+   "d": "character varying",
+   "n": "NO",
+   "o": 1
+  },
+  {
+   "t": "job_locks",
+   "c": "locked_by",
+   "d": "character varying",
+   "n": "YES",
+   "o": 2
+  },
+  {
+   "t": "job_locks",
+   "c": "locked_until",
+   "d": "timestamp without time zone",
+   "n": "YES",
+   "o": 3
+  },
+  {
+   "t": "job_locks",
+   "c": "last_run_key",
+   "d": "character varying",
+   "n": "YES",
+   "o": 4
+  },
+  {
+   "t": "job_locks",
+   "c": "last_started_at",
+   "d": "timestamp without time zone",
+   "n": "YES",
+   "o": 5
+  },
+  {
+   "t": "job_locks",
+   "c": "last_finished_at",
+   "d": "timestamp without time zone",
+   "n": "YES",
+   "o": 6
+  },
+  {
+   "t": "job_locks",
+   "c": "last_status",
+   "d": "character varying",
+   "n": "YES",
+   "o": 7
+  },
+  {
+   "t": "job_locks",
+   "c": "last_result",
+   "d": "character varying",
+   "n": "YES",
+   "o": 8
+  },
+  {
+   "t": "leave_requests",
+   "c": "id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 1
+  },
+  {
+   "t": "leave_requests",
+   "c": "client_uuid",
+   "d": "character varying",
+   "n": "YES",
+   "o": 2
+  },
+  {
+   "t": "leave_requests",
+   "c": "staff_id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 3
+  },
+  {
+   "t": "leave_requests",
+   "c": "leave_type",
+   "d": "character varying",
+   "n": "NO",
+   "o": 4
+  },
+  {
+   "t": "leave_requests",
+   "c": "from_date",
+   "d": "date",
+   "n": "NO",
+   "o": 5
+  },
+  {
+   "t": "leave_requests",
+   "c": "to_date",
+   "d": "date",
+   "n": "NO",
+   "o": 6
+  },
+  {
+   "t": "leave_requests",
+   "c": "days_count",
+   "d": "integer",
+   "n": "NO",
+   "o": 7
+  },
+  {
+   "t": "leave_requests",
+   "c": "reason",
+   "d": "character varying",
+   "n": "YES",
+   "o": 8
+  },
+  {
+   "t": "leave_requests",
+   "c": "status",
+   "d": "character varying",
+   "n": "NO",
+   "o": 9
+  },
+  {
+   "t": "leave_requests",
+   "c": "reviewed_by_id",
+   "d": "character varying",
+   "n": "YES",
+   "o": 10
+  },
+  {
+   "t": "leave_requests",
+   "c": "reviewed_at",
+   "d": "timestamp without time zone",
+   "n": "YES",
+   "o": 11
+  },
+  {
+   "t": "leave_requests",
+   "c": "review_note",
+   "d": "character varying",
+   "n": "YES",
+   "o": 12
+  },
+  {
+   "t": "leave_requests",
+   "c": "version",
+   "d": "integer",
+   "n": "NO",
+   "o": 13
+  },
+  {
+   "t": "leave_requests",
+   "c": "created_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 14
+  },
+  {
+   "t": "leave_requests",
+   "c": "updated_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 15
+  },
+  {
+   "t": "liveness_challenges",
+   "c": "id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 1
+  },
+  {
+   "t": "liveness_challenges",
+   "c": "subject_id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 2
+  },
+  {
+   "t": "liveness_challenges",
+   "c": "issued_to_id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 3
+  },
+  {
+   "t": "liveness_challenges",
+   "c": "actions",
+   "d": "character varying",
+   "n": "NO",
+   "o": 4
+  },
+  {
+   "t": "liveness_challenges",
+   "c": "issued_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 5
+  },
+  {
+   "t": "liveness_challenges",
+   "c": "expires_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 6
+  },
+  {
+   "t": "liveness_challenges",
+   "c": "used_at",
+   "d": "timestamp without time zone",
+   "n": "YES",
+   "o": 7
+  },
+  {
+   "t": "location_pings",
+   "c": "id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 1
+  },
+  {
+   "t": "location_pings",
+   "c": "client_uuid",
+   "d": "character varying",
+   "n": "NO",
+   "o": 2
+  },
+  {
+   "t": "location_pings",
+   "c": "staff_id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 3
+  },
+  {
+   "t": "location_pings",
+   "c": "attendance_id",
+   "d": "character varying",
+   "n": "YES",
+   "o": 4
+  },
+  {
+   "t": "location_pings",
+   "c": "lat",
+   "d": "numeric",
+   "n": "NO",
+   "o": 5
+  },
+  {
+   "t": "location_pings",
+   "c": "lng",
+   "d": "numeric",
+   "n": "NO",
+   "o": 6
+  },
+  {
+   "t": "location_pings",
+   "c": "accuracy_m",
+   "d": "numeric",
+   "n": "YES",
+   "o": 7
+  },
+  {
+   "t": "location_pings",
+   "c": "battery_pct",
+   "d": "integer",
+   "n": "YES",
+   "o": 8
+  },
+  {
+   "t": "location_pings",
+   "c": "in_ward",
+   "d": "smallint",
+   "n": "YES",
+   "o": 9
+  },
+  {
+   "t": "location_pings",
+   "c": "is_mocked",
+   "d": "smallint",
+   "n": "NO",
+   "o": 10
+  },
+  {
+   "t": "location_pings",
+   "c": "is_stationary",
+   "d": "smallint",
+   "n": "NO",
+   "o": 11
+  },
+  {
+   "t": "location_pings",
+   "c": "from_offline",
+   "d": "smallint",
+   "n": "NO",
+   "o": 12
+  },
+  {
+   "t": "location_pings",
+   "c": "recorded_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 13
+  },
+  {
+   "t": "location_pings",
+   "c": "received_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 14
+  },
+  {
+   "t": "messages",
+   "c": "id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 1
+  },
+  {
+   "t": "messages",
+   "c": "client_uuid",
+   "d": "character varying",
+   "n": "YES",
+   "o": 2
+  },
+  {
+   "t": "messages",
+   "c": "conversation_id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 3
+  },
+  {
+   "t": "messages",
+   "c": "sender_id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 4
+  },
+  {
+   "t": "messages",
+   "c": "msg_type",
+   "d": "character varying",
+   "n": "NO",
+   "o": 5
+  },
+  {
+   "t": "messages",
+   "c": "body",
+   "d": "character varying",
+   "n": "YES",
+   "o": 6
+  },
+  {
+   "t": "messages",
+   "c": "storage_key",
+   "d": "character varying",
+   "n": "YES",
+   "o": 7
+  },
+  {
+   "t": "messages",
+   "c": "mime_type",
+   "d": "character varying",
+   "n": "YES",
+   "o": 8
+  },
+  {
+   "t": "messages",
+   "c": "size_bytes",
+   "d": "integer",
+   "n": "YES",
+   "o": 9
+  },
+  {
+   "t": "messages",
+   "c": "duration_sec",
+   "d": "integer",
+   "n": "YES",
+   "o": 10
+  },
+  {
+   "t": "messages",
+   "c": "lat",
+   "d": "numeric",
+   "n": "YES",
+   "o": 11
+  },
+  {
+   "t": "messages",
+   "c": "lng",
+   "d": "numeric",
+   "n": "YES",
+   "o": 12
+  },
+  {
+   "t": "messages",
+   "c": "created_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 13
+  },
+  {
+   "t": "messages",
+   "c": "deleted_at",
+   "d": "timestamp without time zone",
+   "n": "YES",
+   "o": 14
+  },
+  {
+   "t": "migrations",
+   "c": "id",
+   "d": "integer",
+   "n": "NO",
+   "o": 1
+  },
+  {
+   "t": "migrations",
+   "c": "timestamp",
+   "d": "bigint",
+   "n": "NO",
+   "o": 2
+  },
+  {
+   "t": "migrations",
+   "c": "name",
+   "d": "character varying",
+   "n": "NO",
+   "o": 3
+  },
+  {
+   "t": "notifications",
+   "c": "id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 1
+  },
+  {
+   "t": "notifications",
+   "c": "staff_id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 2
+  },
+  {
+   "t": "notifications",
+   "c": "kind",
+   "d": "character varying",
+   "n": "NO",
+   "o": 3
+  },
+  {
+   "t": "notifications",
+   "c": "priority",
+   "d": "character varying",
+   "n": "NO",
+   "o": 4
+  },
+  {
+   "t": "notifications",
+   "c": "title",
+   "d": "character varying",
+   "n": "NO",
+   "o": 5
+  },
+  {
+   "t": "notifications",
+   "c": "title_mr",
+   "d": "character varying",
+   "n": "YES",
+   "o": 6
+  },
+  {
+   "t": "notifications",
+   "c": "body",
+   "d": "character varying",
+   "n": "YES",
+   "o": 7
+  },
+  {
+   "t": "notifications",
+   "c": "body_mr",
+   "d": "character varying",
+   "n": "YES",
+   "o": 8
+  },
+  {
+   "t": "notifications",
+   "c": "ref_type",
+   "d": "character varying",
+   "n": "YES",
+   "o": 9
+  },
+  {
+   "t": "notifications",
+   "c": "ref_id",
+   "d": "character varying",
+   "n": "YES",
+   "o": 10
+  },
+  {
+   "t": "notifications",
+   "c": "created_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 11
+  },
+  {
+   "t": "notifications",
+   "c": "read_at",
+   "d": "timestamp without time zone",
+   "n": "YES",
+   "o": 12
+  },
+  {
+   "t": "push_tokens",
+   "c": "id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 1
+  },
+  {
+   "t": "push_tokens",
+   "c": "staff_id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 2
+  },
+  {
+   "t": "push_tokens",
+   "c": "token",
+   "d": "character varying",
+   "n": "NO",
+   "o": 3
+  },
+  {
+   "t": "push_tokens",
+   "c": "platform",
+   "d": "character varying",
+   "n": "NO",
+   "o": 4
+  },
+  {
+   "t": "push_tokens",
+   "c": "created_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 5
+  },
+  {
+   "t": "push_tokens",
+   "c": "last_seen_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 6
+  },
+  {
+   "t": "regularization_requests",
+   "c": "id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 1
+  },
+  {
+   "t": "regularization_requests",
+   "c": "client_uuid",
+   "d": "character varying",
+   "n": "YES",
+   "o": 2
+  },
+  {
+   "t": "regularization_requests",
+   "c": "staff_id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 3
+  },
+  {
+   "t": "regularization_requests",
+   "c": "attendance_date",
+   "d": "date",
+   "n": "NO",
+   "o": 4
+  },
+  {
+   "t": "regularization_requests",
+   "c": "reason_type",
+   "d": "character varying",
+   "n": "NO",
+   "o": 5
+  },
+  {
+   "t": "regularization_requests",
+   "c": "explanation",
+   "d": "character varying",
+   "n": "NO",
+   "o": 6
+  },
+  {
+   "t": "regularization_requests",
+   "c": "status",
+   "d": "character varying",
+   "n": "NO",
+   "o": 7
+  },
+  {
+   "t": "regularization_requests",
+   "c": "reviewed_by_id",
+   "d": "character varying",
+   "n": "YES",
+   "o": 8
+  },
+  {
+   "t": "regularization_requests",
+   "c": "reviewed_at",
+   "d": "timestamp without time zone",
+   "n": "YES",
+   "o": 9
+  },
+  {
+   "t": "regularization_requests",
+   "c": "review_note",
+   "d": "character varying",
+   "n": "YES",
+   "o": 10
+  },
+  {
+   "t": "regularization_requests",
+   "c": "version",
+   "d": "integer",
+   "n": "NO",
+   "o": 11
+  },
+  {
+   "t": "regularization_requests",
+   "c": "created_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 12
+  },
+  {
+   "t": "regularization_requests",
+   "c": "updated_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 13
+  },
+  {
+   "t": "route_summaries",
+   "c": "id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 1
+  },
+  {
+   "t": "route_summaries",
+   "c": "staff_id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 2
+  },
+  {
+   "t": "route_summaries",
+   "c": "summary_date",
+   "d": "date",
+   "n": "NO",
+   "o": 3
+  },
+  {
+   "t": "route_summaries",
+   "c": "attendance_id",
+   "d": "character varying",
+   "n": "YES",
+   "o": 4
+  },
+  {
+   "t": "route_summaries",
+   "c": "ward_id",
+   "d": "character varying",
+   "n": "YES",
+   "o": 5
+  },
+  {
+   "t": "route_summaries",
+   "c": "ping_count",
+   "d": "integer",
+   "n": "NO",
+   "o": 6
+  },
+  {
+   "t": "route_summaries",
+   "c": "distance_m",
+   "d": "integer",
+   "n": "NO",
+   "o": 7
+  },
+  {
+   "t": "route_summaries",
+   "c": "first_ping_at",
+   "d": "timestamp without time zone",
+   "n": "YES",
+   "o": 8
+  },
+  {
+   "t": "route_summaries",
+   "c": "last_ping_at",
+   "d": "timestamp without time zone",
+   "n": "YES",
+   "o": 9
+  },
+  {
+   "t": "route_summaries",
+   "c": "in_ward_pings",
+   "d": "integer",
+   "n": "NO",
+   "o": 10
+  },
+  {
+   "t": "route_summaries",
+   "c": "out_ward_pings",
+   "d": "integer",
+   "n": "NO",
+   "o": 11
+  },
+  {
+   "t": "route_summaries",
+   "c": "stationary_pings",
+   "d": "integer",
+   "n": "NO",
+   "o": 12
+  },
+  {
+   "t": "route_summaries",
+   "c": "mocked_pings",
+   "d": "integer",
+   "n": "NO",
+   "o": 13
+  },
+  {
+   "t": "route_summaries",
+   "c": "offline_pings",
+   "d": "integer",
+   "n": "NO",
+   "o": 14
+  },
+  {
+   "t": "route_summaries",
+   "c": "max_gap_minutes",
+   "d": "integer",
+   "n": "YES",
+   "o": 15
+  },
+  {
+   "t": "route_summaries",
+   "c": "tamper_events",
+   "d": "integer",
+   "n": "NO",
+   "o": 16
+  },
+  {
+   "t": "route_summaries",
+   "c": "computed_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 17
+  },
+  {
+   "t": "shifts",
+   "c": "id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 1
+  },
+  {
+   "t": "shifts",
+   "c": "staff_id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 2
+  },
+  {
+   "t": "shifts",
+   "c": "shift_date",
+   "d": "date",
+   "n": "NO",
+   "o": 3
+  },
+  {
+   "t": "shifts",
+   "c": "shift_type",
+   "d": "character varying",
+   "n": "NO",
+   "o": 4
+  },
+  {
+   "t": "shifts",
+   "c": "start_time",
+   "d": "character varying",
+   "n": "NO",
+   "o": 5
+  },
+  {
+   "t": "shifts",
+   "c": "end_time",
+   "d": "character varying",
+   "n": "NO",
+   "o": 6
+  },
+  {
+   "t": "shifts",
+   "c": "created_by_id",
+   "d": "character varying",
+   "n": "YES",
+   "o": 7
+  },
+  {
+   "t": "shifts",
+   "c": "version",
+   "d": "integer",
+   "n": "NO",
+   "o": 8
+  },
+  {
+   "t": "shifts",
+   "c": "created_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 9
+  },
+  {
+   "t": "shifts",
+   "c": "updated_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 10
+  },
+  {
+   "t": "spot_checks",
+   "c": "id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 1
+  },
+  {
+   "t": "spot_checks",
+   "c": "staff_id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 2
+  },
+  {
+   "t": "spot_checks",
+   "c": "ward_id",
+   "d": "character varying",
+   "n": "YES",
+   "o": 3
+  },
+  {
+   "t": "spot_checks",
+   "c": "shift_date",
+   "d": "date",
+   "n": "NO",
+   "o": 4
+  },
+  {
+   "t": "spot_checks",
+   "c": "trigger_type",
+   "d": "character varying",
+   "n": "NO",
+   "o": 5
+  },
+  {
+   "t": "spot_checks",
+   "c": "initiated_by_id",
+   "d": "character varying",
+   "n": "YES",
+   "o": 6
+  },
+  {
+   "t": "spot_checks",
+   "c": "reason",
+   "d": "character varying",
+   "n": "YES",
+   "o": 7
+  },
+  {
+   "t": "spot_checks",
+   "c": "status",
+   "d": "character varying",
+   "n": "NO",
+   "o": 8
+  },
+  {
+   "t": "spot_checks",
+   "c": "scheduled_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 9
+  },
+  {
+   "t": "spot_checks",
+   "c": "notified_at",
+   "d": "timestamp without time zone",
+   "n": "YES",
+   "o": 10
+  },
+  {
+   "t": "spot_checks",
+   "c": "due_at",
+   "d": "timestamp without time zone",
+   "n": "YES",
+   "o": 11
+  },
+  {
+   "t": "spot_checks",
+   "c": "snooze_count",
+   "d": "integer",
+   "n": "NO",
+   "o": 12
+  },
+  {
+   "t": "spot_checks",
+   "c": "response_client_uuid",
+   "d": "character varying",
+   "n": "YES",
+   "o": 13
+  },
+  {
+   "t": "spot_checks",
+   "c": "responded_at",
+   "d": "timestamp without time zone",
+   "n": "YES",
+   "o": 14
+  },
+  {
+   "t": "spot_checks",
+   "c": "response_lat",
+   "d": "numeric",
+   "n": "YES",
+   "o": 15
+  },
+  {
+   "t": "spot_checks",
+   "c": "response_lng",
+   "d": "numeric",
+   "n": "YES",
+   "o": 16
+  },
+  {
+   "t": "spot_checks",
+   "c": "response_accuracy_m",
+   "d": "numeric",
+   "n": "YES",
+   "o": 17
+  },
+  {
+   "t": "spot_checks",
+   "c": "response_in_geofence",
+   "d": "smallint",
+   "n": "YES",
+   "o": 18
+  },
+  {
+   "t": "spot_checks",
+   "c": "face_score",
+   "d": "numeric",
+   "n": "YES",
+   "o": 19
+  },
+  {
+   "t": "spot_checks",
+   "c": "escalated_at",
+   "d": "timestamp without time zone",
+   "n": "YES",
+   "o": 20
+  },
+  {
+   "t": "spot_checks",
+   "c": "version",
+   "d": "integer",
+   "n": "NO",
+   "o": 21
+  },
+  {
+   "t": "spot_checks",
+   "c": "created_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 22
+  },
+  {
+   "t": "spot_checks",
+   "c": "updated_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 23
+  },
+  {
+   "t": "staff",
+   "c": "id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 1
+  },
+  {
+   "t": "staff",
+   "c": "employee_code",
+   "d": "character varying",
+   "n": "NO",
+   "o": 2
+  },
+  {
+   "t": "staff",
+   "c": "full_name",
+   "d": "character varying",
+   "n": "NO",
+   "o": 3
+  },
+  {
+   "t": "staff",
+   "c": "full_name_mr",
+   "d": "character varying",
+   "n": "YES",
+   "o": 4
+  },
+  {
+   "t": "staff",
+   "c": "phone",
+   "d": "character varying",
+   "n": "NO",
+   "o": 5
+  },
+  {
+   "t": "staff",
+   "c": "role",
+   "d": "character varying",
+   "n": "NO",
+   "o": 6
+  },
+  {
+   "t": "staff",
+   "c": "home_ward_id",
+   "d": "character varying",
+   "n": "YES",
+   "o": 7
+  },
+  {
+   "t": "staff",
+   "c": "office_id",
+   "d": "character varying",
+   "n": "YES",
+   "o": 8
+  },
+  {
+   "t": "staff",
+   "c": "reports_to_id",
+   "d": "character varying",
+   "n": "YES",
+   "o": 9
+  },
+  {
+   "t": "staff",
+   "c": "department",
+   "d": "character varying",
+   "n": "YES",
+   "o": 10
+  },
+  {
+   "t": "staff",
+   "c": "shift_start",
+   "d": "character varying",
+   "n": "NO",
+   "o": 11
+  },
+  {
+   "t": "staff",
+   "c": "shift_end",
+   "d": "character varying",
+   "n": "NO",
+   "o": 12
+  },
+  {
+   "t": "staff",
+   "c": "password_hash",
+   "d": "character varying",
+   "n": "YES",
+   "o": 13
+  },
+  {
+   "t": "staff",
+   "c": "is_active",
+   "d": "smallint",
+   "n": "NO",
+   "o": 14
+  },
+  {
+   "t": "staff",
+   "c": "deactivated_at",
+   "d": "timestamp without time zone",
+   "n": "YES",
+   "o": 15
+  },
+  {
+   "t": "staff",
+   "c": "version",
+   "d": "integer",
+   "n": "NO",
+   "o": 16
+  },
+  {
+   "t": "staff",
+   "c": "created_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 17
+  },
+  {
+   "t": "staff",
+   "c": "updated_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 18
+  },
+  {
+   "t": "standing_rosters",
+   "c": "id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 1
+  },
+  {
+   "t": "standing_rosters",
+   "c": "ward_id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 2
+  },
+  {
+   "t": "standing_rosters",
+   "c": "ward_inspector_id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 3
+  },
+  {
+   "t": "standing_rosters",
+   "c": "inspector_id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 4
+  },
+  {
+   "t": "standing_rosters",
+   "c": "worker_id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 5
+  },
+  {
+   "t": "standing_rosters",
+   "c": "is_active",
+   "d": "smallint",
+   "n": "NO",
+   "o": 6
+  },
+  {
+   "t": "standing_rosters",
+   "c": "created_by_id",
+   "d": "character varying",
+   "n": "YES",
+   "o": 7
+  },
+  {
+   "t": "standing_rosters",
+   "c": "version",
+   "d": "integer",
+   "n": "NO",
+   "o": 8
+  },
+  {
+   "t": "standing_rosters",
+   "c": "created_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 9
+  },
+  {
+   "t": "standing_rosters",
+   "c": "updated_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 10
+  },
+  {
+   "t": "tamper_events",
+   "c": "id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 1
+  },
+  {
+   "t": "tamper_events",
+   "c": "client_uuid",
+   "d": "character varying",
+   "n": "YES",
+   "o": 2
+  },
+  {
+   "t": "tamper_events",
+   "c": "staff_id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 3
+  },
+  {
+   "t": "tamper_events",
+   "c": "event_type",
+   "d": "character varying",
+   "n": "NO",
+   "o": 4
+  },
+  {
+   "t": "tamper_events",
+   "c": "source",
+   "d": "character varying",
+   "n": "NO",
+   "o": 5
+  },
+  {
+   "t": "tamper_events",
+   "c": "started_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 6
+  },
+  {
+   "t": "tamper_events",
+   "c": "resolved_at",
+   "d": "timestamp without time zone",
+   "n": "YES",
+   "o": 7
+  },
+  {
+   "t": "tamper_events",
+   "c": "last_lat",
+   "d": "numeric",
+   "n": "YES",
+   "o": 8
+  },
+  {
+   "t": "tamper_events",
+   "c": "last_lng",
+   "d": "numeric",
+   "n": "YES",
+   "o": 9
+  },
+  {
+   "t": "tamper_events",
+   "c": "created_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 10
+  },
+  {
+   "t": "task_updates",
+   "c": "id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 1
+  },
+  {
+   "t": "task_updates",
+   "c": "client_uuid",
+   "d": "character varying",
+   "n": "YES",
+   "o": 2
+  },
+  {
+   "t": "task_updates",
+   "c": "task_id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 3
+  },
+  {
+   "t": "task_updates",
+   "c": "staff_id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 4
+  },
+  {
+   "t": "task_updates",
+   "c": "from_status",
+   "d": "character varying",
+   "n": "NO",
+   "o": 5
+  },
+  {
+   "t": "task_updates",
+   "c": "to_status",
+   "d": "character varying",
+   "n": "NO",
+   "o": 6
+  },
+  {
+   "t": "task_updates",
+   "c": "note",
+   "d": "character varying",
+   "n": "YES",
+   "o": 7
+  },
+  {
+   "t": "task_updates",
+   "c": "photo_key",
+   "d": "character varying",
+   "n": "YES",
+   "o": 8
+  },
+  {
+   "t": "task_updates",
+   "c": "lat",
+   "d": "numeric",
+   "n": "YES",
+   "o": 9
+  },
+  {
+   "t": "task_updates",
+   "c": "lng",
+   "d": "numeric",
+   "n": "YES",
+   "o": 10
+  },
+  {
+   "t": "task_updates",
+   "c": "created_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 11
+  },
+  {
+   "t": "tasks",
+   "c": "id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 1
+  },
+  {
+   "t": "tasks",
+   "c": "title",
+   "d": "character varying",
+   "n": "NO",
+   "o": 2
+  },
+  {
+   "t": "tasks",
+   "c": "title_mr",
+   "d": "character varying",
+   "n": "YES",
+   "o": 3
+  },
+  {
+   "t": "tasks",
+   "c": "description",
+   "d": "character varying",
+   "n": "YES",
+   "o": 4
+  },
+  {
+   "t": "tasks",
+   "c": "priority",
+   "d": "character varying",
+   "n": "NO",
+   "o": 5
+  },
+  {
+   "t": "tasks",
+   "c": "status",
+   "d": "character varying",
+   "n": "NO",
+   "o": 6
+  },
+  {
+   "t": "tasks",
+   "c": "ward_id",
+   "d": "character varying",
+   "n": "YES",
+   "o": 7
+  },
+  {
+   "t": "tasks",
+   "c": "assigned_to_id",
+   "d": "character varying",
+   "n": "YES",
+   "o": 8
+  },
+  {
+   "t": "tasks",
+   "c": "created_by_id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 9
+  },
+  {
+   "t": "tasks",
+   "c": "complaint_id",
+   "d": "character varying",
+   "n": "YES",
+   "o": 10
+  },
+  {
+   "t": "tasks",
+   "c": "location_lat",
+   "d": "numeric",
+   "n": "YES",
+   "o": 11
+  },
+  {
+   "t": "tasks",
+   "c": "location_lng",
+   "d": "numeric",
+   "n": "YES",
+   "o": 12
+  },
+  {
+   "t": "tasks",
+   "c": "location_label",
+   "d": "character varying",
+   "n": "YES",
+   "o": 13
+  },
+  {
+   "t": "tasks",
+   "c": "due_at",
+   "d": "timestamp without time zone",
+   "n": "YES",
+   "o": 14
+  },
+  {
+   "t": "tasks",
+   "c": "started_at",
+   "d": "timestamp without time zone",
+   "n": "YES",
+   "o": 15
+  },
+  {
+   "t": "tasks",
+   "c": "submitted_at",
+   "d": "timestamp without time zone",
+   "n": "YES",
+   "o": 16
+  },
+  {
+   "t": "tasks",
+   "c": "closed_at",
+   "d": "timestamp without time zone",
+   "n": "YES",
+   "o": 17
+  },
+  {
+   "t": "tasks",
+   "c": "before_photo_key",
+   "d": "character varying",
+   "n": "YES",
+   "o": 18
+  },
+  {
+   "t": "tasks",
+   "c": "after_photo_key",
+   "d": "character varying",
+   "n": "YES",
+   "o": 19
+  },
+  {
+   "t": "tasks",
+   "c": "completion_note",
+   "d": "character varying",
+   "n": "YES",
+   "o": 20
+  },
+  {
+   "t": "tasks",
+   "c": "rejection_reason",
+   "d": "character varying",
+   "n": "YES",
+   "o": 21
+  },
+  {
+   "t": "tasks",
+   "c": "rejection_count",
+   "d": "integer",
+   "n": "NO",
+   "o": 22
+  },
+  {
+   "t": "tasks",
+   "c": "version",
+   "d": "integer",
+   "n": "NO",
+   "o": 23
+  },
+  {
+   "t": "tasks",
+   "c": "created_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 24
+  },
+  {
+   "t": "tasks",
+   "c": "updated_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 25
+  },
+  {
+   "t": "uploads",
+   "c": "id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 1
+  },
+  {
+   "t": "uploads",
+   "c": "client_uuid",
+   "d": "character varying",
+   "n": "NO",
+   "o": 2
+  },
+  {
+   "t": "uploads",
+   "c": "owner_staff_id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 3
+  },
+  {
+   "t": "uploads",
+   "c": "kind",
+   "d": "character varying",
+   "n": "NO",
+   "o": 4
+  },
+  {
+   "t": "uploads",
+   "c": "content_type",
+   "d": "character varying",
+   "n": "NO",
+   "o": 5
+  },
+  {
+   "t": "uploads",
+   "c": "size_bytes",
+   "d": "integer",
+   "n": "NO",
+   "o": 6
+  },
+  {
+   "t": "uploads",
+   "c": "sha256",
+   "d": "character varying",
+   "n": "NO",
+   "o": 7
+  },
+  {
+   "t": "uploads",
+   "c": "storage_path",
+   "d": "character varying",
+   "n": "NO",
+   "o": 8
+  },
+  {
+   "t": "uploads",
+   "c": "created_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 9
+  },
+  {
+   "t": "ward_daily_summaries",
+   "c": "id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 1
+  },
+  {
+   "t": "ward_daily_summaries",
+   "c": "ward_id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 2
+  },
+  {
+   "t": "ward_daily_summaries",
+   "c": "summary_date",
+   "d": "date",
+   "n": "NO",
+   "o": 3
+  },
+  {
+   "t": "ward_daily_summaries",
+   "c": "assigned_count",
+   "d": "integer",
+   "n": "NO",
+   "o": 4
+  },
+  {
+   "t": "ward_daily_summaries",
+   "c": "present_count",
+   "d": "integer",
+   "n": "NO",
+   "o": 5
+  },
+  {
+   "t": "ward_daily_summaries",
+   "c": "late_count",
+   "d": "integer",
+   "n": "NO",
+   "o": 6
+  },
+  {
+   "t": "ward_daily_summaries",
+   "c": "half_day_count",
+   "d": "integer",
+   "n": "NO",
+   "o": 7
+  },
+  {
+   "t": "ward_daily_summaries",
+   "c": "absent_count",
+   "d": "integer",
+   "n": "NO",
+   "o": 8
+  },
+  {
+   "t": "ward_daily_summaries",
+   "c": "on_leave_count",
+   "d": "integer",
+   "n": "NO",
+   "o": 9
+  },
+  {
+   "t": "ward_daily_summaries",
+   "c": "proxy_count",
+   "d": "integer",
+   "n": "NO",
+   "o": 10
+  },
+  {
+   "t": "ward_daily_summaries",
+   "c": "auto_checkout_count",
+   "d": "integer",
+   "n": "NO",
+   "o": 11
+  },
+  {
+   "t": "ward_daily_summaries",
+   "c": "suspicious_count",
+   "d": "integer",
+   "n": "NO",
+   "o": 12
+  },
+  {
+   "t": "ward_daily_summaries",
+   "c": "distance_m",
+   "d": "integer",
+   "n": "NO",
+   "o": 13
+  },
+  {
+   "t": "ward_daily_summaries",
+   "c": "computed_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 14
+  },
+  {
+   "t": "wards",
+   "c": "id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 1
+  },
+  {
+   "t": "wards",
+   "c": "code",
+   "d": "character varying",
+   "n": "NO",
+   "o": 2
+  },
+  {
+   "t": "wards",
+   "c": "name",
+   "d": "character varying",
+   "n": "NO",
+   "o": 3
+  },
+  {
+   "t": "wards",
+   "c": "name_mr",
+   "d": "character varying",
+   "n": "NO",
+   "o": 4
+  },
+  {
+   "t": "wards",
+   "c": "zone",
+   "d": "character varying",
+   "n": "NO",
+   "o": 5
+  },
+  {
+   "t": "wards",
+   "c": "boundary_geojson",
+   "d": "text",
+   "n": "NO",
+   "o": 6
+  },
+  {
+   "t": "wards",
+   "c": "is_active",
+   "d": "smallint",
+   "n": "NO",
+   "o": 7
+  },
+  {
+   "t": "wards",
+   "c": "version",
+   "d": "integer",
+   "n": "NO",
+   "o": 8
+  },
+  {
+   "t": "wards",
+   "c": "created_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 9
+  },
+  {
+   "t": "wards",
+   "c": "updated_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 10
+  }
+ ],
+ "pks": [
+  {
+   "t": "migrations",
+   "c": "id"
+  },
+  {
+   "t": "wards",
+   "c": "id"
+  },
+  {
+   "t": "corporation_offices",
+   "c": "id"
+  },
+  {
+   "t": "auth_sessions",
+   "c": "id"
+  },
+  {
+   "t": "staff",
+   "c": "id"
+  },
+  {
+   "t": "auth_otps",
+   "c": "id"
+  },
+  {
+   "t": "audit_log",
+   "c": "id"
+  },
+  {
+   "t": "standing_rosters",
+   "c": "id"
+  },
+  {
+   "t": "tasks",
+   "c": "id"
+  },
+  {
+   "t": "task_updates",
+   "c": "id"
+  },
+  {
+   "t": "daily_assignments",
+   "c": "id"
+  },
+  {
+   "t": "liveness_challenges",
+   "c": "id"
+  },
+  {
+   "t": "shifts",
+   "c": "id"
+  },
+  {
+   "t": "holidays",
+   "c": "id"
+  },
+  {
+   "t": "alerts",
+   "c": "id"
+  },
+  {
+   "t": "ward_daily_summaries",
+   "c": "id"
+  },
+  {
+   "t": "push_tokens",
+   "c": "id"
+  },
+  {
+   "t": "face_templates",
+   "c": "id"
+  },
+  {
+   "t": "conversation_participants",
+   "c": "conversation_id"
+  },
+  {
+   "t": "conversation_participants",
+   "c": "staff_id"
+  },
+  {
+   "t": "citizen_complaints",
+   "c": "id"
+  },
+  {
+   "t": "messages",
+   "c": "id"
+  },
+  {
+   "t": "attendance_logs",
+   "c": "id"
+  },
+  {
+   "t": "location_pings",
+   "c": "id"
+  },
+  {
+   "t": "tamper_events",
+   "c": "id"
+  },
+  {
+   "t": "spot_checks",
+   "c": "id"
+  },
+  {
+   "t": "leave_requests",
+   "c": "id"
+  },
+  {
+   "t": "regularization_requests",
+   "c": "id"
+  },
+  {
+   "t": "conversations",
+   "c": "id"
+  },
+  {
+   "t": "job_locks",
+   "c": "job_name"
+  },
+  {
+   "t": "route_summaries",
+   "c": "id"
+  },
+  {
+   "t": "uploads",
+   "c": "id"
+  },
+  {
+   "t": "notifications",
+   "c": "id"
+  }
+ ],
+ "fks": [
+  {
+   "t": "auth_sessions",
+   "c": "staff_id",
+   "r": "staff"
+  },
+  {
+   "t": "staff",
+   "c": "home_ward_id",
+   "r": "wards"
+  },
+  {
+   "t": "staff",
+   "c": "office_id",
+   "r": "corporation_offices"
+  },
+  {
+   "t": "staff",
+   "c": "reports_to_id",
+   "r": "staff"
+  },
+  {
+   "t": "auth_otps",
+   "c": "staff_id",
+   "r": "staff"
+  },
+  {
+   "t": "standing_rosters",
+   "c": "ward_id",
+   "r": "wards"
+  },
+  {
+   "t": "standing_rosters",
+   "c": "ward_inspector_id",
+   "r": "staff"
+  },
+  {
+   "t": "standing_rosters",
+   "c": "inspector_id",
+   "r": "staff"
+  },
+  {
+   "t": "standing_rosters",
+   "c": "worker_id",
+   "r": "staff"
+  },
+  {
+   "t": "standing_rosters",
+   "c": "created_by_id",
+   "r": "staff"
+  },
+  {
+   "t": "tasks",
+   "c": "ward_id",
+   "r": "wards"
+  },
+  {
+   "t": "tasks",
+   "c": "assigned_to_id",
+   "r": "staff"
+  },
+  {
+   "t": "tasks",
+   "c": "created_by_id",
+   "r": "staff"
+  },
+  {
+   "t": "tasks",
+   "c": "complaint_id",
+   "r": "citizen_complaints"
+  },
+  {
+   "t": "task_updates",
+   "c": "task_id",
+   "r": "tasks"
+  },
+  {
+   "t": "task_updates",
+   "c": "staff_id",
+   "r": "staff"
+  },
+  {
+   "t": "daily_assignments",
+   "c": "staff_id",
+   "r": "staff"
+  },
+  {
+   "t": "daily_assignments",
+   "c": "ward_id",
+   "r": "wards"
+  },
+  {
+   "t": "daily_assignments",
+   "c": "ward_inspector_id",
+   "r": "staff"
+  },
+  {
+   "t": "daily_assignments",
+   "c": "inspector_id",
+   "r": "staff"
+  },
+  {
+   "t": "daily_assignments",
+   "c": "approved_by_id",
+   "r": "staff"
+  },
+  {
+   "t": "daily_assignments",
+   "c": "assigned_by_id",
+   "r": "staff"
+  },
+  {
+   "t": "liveness_challenges",
+   "c": "subject_id",
+   "r": "staff"
+  },
+  {
+   "t": "shifts",
+   "c": "staff_id",
+   "r": "staff"
+  },
+  {
+   "t": "shifts",
+   "c": "created_by_id",
+   "r": "staff"
+  },
+  {
+   "t": "alerts",
+   "c": "staff_id",
+   "r": "staff"
+  },
+  {
+   "t": "alerts",
+   "c": "ward_id",
+   "r": "wards"
+  },
+  {
+   "t": "alerts",
+   "c": "resolved_by_id",
+   "r": "staff"
+  },
+  {
+   "t": "liveness_challenges",
+   "c": "issued_to_id",
+   "r": "staff"
+  },
+  {
+   "t": "ward_daily_summaries",
+   "c": "ward_id",
+   "r": "wards"
+  },
+  {
+   "t": "notifications",
+   "c": "staff_id",
+   "r": "staff"
+  },
+  {
+   "t": "push_tokens",
+   "c": "staff_id",
+   "r": "staff"
+  },
+  {
+   "t": "face_templates",
+   "c": "staff_id",
+   "r": "staff"
+  },
+  {
+   "t": "face_templates",
+   "c": "created_by_id",
+   "r": "staff"
+  },
+  {
+   "t": "conversation_participants",
+   "c": "conversation_id",
+   "r": "conversations"
+  },
+  {
+   "t": "conversation_participants",
+   "c": "staff_id",
+   "r": "staff"
+  },
+  {
+   "t": "citizen_complaints",
+   "c": "ward_id",
+   "r": "wards"
+  },
+  {
+   "t": "attendance_logs",
+   "c": "staff_id",
+   "r": "staff"
+  },
+  {
+   "t": "attendance_logs",
+   "c": "ward_id",
+   "r": "wards"
+  },
+  {
+   "t": "attendance_logs",
+   "c": "office_id",
+   "r": "corporation_offices"
+  },
+  {
+   "t": "attendance_logs",
+   "c": "assignment_id",
+   "r": "daily_assignments"
+  },
+  {
+   "t": "attendance_logs",
+   "c": "checkin_marked_by_id",
+   "r": "staff"
+  },
+  {
+   "t": "attendance_logs",
+   "c": "checkout_marked_by_id",
+   "r": "staff"
+  },
+  {
+   "t": "location_pings",
+   "c": "staff_id",
+   "r": "staff"
+  },
+  {
+   "t": "tamper_events",
+   "c": "staff_id",
+   "r": "staff"
+  },
+  {
+   "t": "messages",
+   "c": "conversation_id",
+   "r": "conversations"
+  },
+  {
+   "t": "spot_checks",
+   "c": "staff_id",
+   "r": "staff"
+  },
+  {
+   "t": "spot_checks",
+   "c": "ward_id",
+   "r": "wards"
+  },
+  {
+   "t": "spot_checks",
+   "c": "initiated_by_id",
+   "r": "staff"
+  },
+  {
+   "t": "leave_requests",
+   "c": "staff_id",
+   "r": "staff"
+  },
+  {
+   "t": "leave_requests",
+   "c": "reviewed_by_id",
+   "r": "staff"
+  },
+  {
+   "t": "messages",
+   "c": "sender_id",
+   "r": "staff"
+  },
+  {
+   "t": "regularization_requests",
+   "c": "staff_id",
+   "r": "staff"
+  },
+  {
+   "t": "regularization_requests",
+   "c": "reviewed_by_id",
+   "r": "staff"
+  },
+  {
+   "t": "conversations",
+   "c": "ward_id",
+   "r": "wards"
+  },
+  {
+   "t": "conversations",
+   "c": "inspector_id",
+   "r": "staff"
+  },
+  {
+   "t": "conversations",
+   "c": "created_by_id",
+   "r": "staff"
+  },
+  {
+   "t": "route_summaries",
+   "c": "staff_id",
+   "r": "staff"
+  },
+  {
+   "t": "route_summaries",
+   "c": "ward_id",
+   "r": "wards"
+  },
+  {
+   "t": "uploads",
+   "c": "owner_staff_id",
+   "r": "staff"
+  }
+ ]
+}

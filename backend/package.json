@@ -26,6 +26,7 @@
     "db:seed:dev": "npm run build && cross-env NODE_ENV=development node dist/database/seed/run-seed.js",
     "db:seed:test": "npm run build && cross-env NODE_ENV=test node dist/database/seed/run-seed.js",
     "db:seed:pilot": "npm run build && cross-env NODE_ENV=development node dist/database/seed/run-pilot.js",
+    "admin:create": "node dist/database/seed/create-first-admin.js",
     "openapi:export": "cross-env NODE_ENV=development node dist/openapi/export-openapi.js"
   },
   "dependencies": {

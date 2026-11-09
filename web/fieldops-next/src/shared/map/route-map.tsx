@@ -1,10 +1,9 @@
 'use client';
 
 import 'leaflet/dist/leaflet.css';
-import type { LatLngBoundsExpression, LatLngTuple } from 'leaflet';
-import { useEffect } from 'react';
-import { CircleMarker, MapContainer, Polygon, Polyline, TileLayer, Tooltip, useMap } from 'react-leaflet';
-import { TILE_ATTRIBUTION, TILE_URL } from './tiles';
+import L, { type LatLngTuple } from 'leaflet';
+import { useEffect, useMemo } from 'react';
+import { textContent, useLeafletMap } from './use-leaflet-map';
 
 export interface MapPoint {
   latitude: number;
@@ -16,14 +15,6 @@ export interface MapPoint {
 }
 
 const SANGLI: LatLngTuple = [16.8524, 74.5815];
-
-function FitTo({ bounds }: { bounds: LatLngBoundsExpression | null }) {
-  const map = useMap();
-  useEffect(() => {
-    if (bounds) map.fitBounds(bounds, { padding: [24, 24], maxZoom: 17 });
-  }, [map, bounds]);
-  return null;
-}
 
 function color(p: MapPoint): string {
   if (p.isMocked) return '#b91c1c';
@@ -47,36 +38,53 @@ export default function RouteMap({
   boundary: LatLngTuple[] | null;
   cursor: number | null;
 }) {
-  const all: LatLngTuple[] = [...points.map((p): LatLngTuple => [p.latitude, p.longitude]), ...(boundary ?? [])];
-  const bounds = all.length > 0 ? (all as LatLngBoundsExpression) : null;
+  const { element, map } = useLeafletMap(SANGLI, 14);
+  const bounds = useMemo(() => {
+    const all: LatLngTuple[] = [...points.map((p): LatLngTuple => [p.latitude, p.longitude]), ...(boundary ?? [])];
+    return all.length > 0 ? L.latLngBounds(all) : null;
+  }, [points, boundary]);
   const at = cursor !== null ? points[cursor] : undefined;
-  return (
-    <MapContainer center={SANGLI} zoom={14} scrollWheelZoom className="h-[420px] w-full rounded-lg border border-slate-200">
-      <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} />
-      <FitTo bounds={bounds} />
-      {boundary ? <Polygon positions={boundary} pathOptions={{ color: '#2E5597', weight: 2, fillOpacity: 0.05 }} /> : null}
-      <Polyline positions={pathPoints.map((p): LatLngTuple => [p.latitude, p.longitude])} pathOptions={{ color: '#1F3864', weight: 3 }} />
-      {points.map((p, i) => (
-        <CircleMarker
-          key={i}
-          center={[p.latitude, p.longitude]}
-          radius={4}
-          pathOptions={{ color: color(p), fillColor: color(p), fillOpacity: 0.8, weight: 1 }}
-        >
-          <Tooltip>{p.label}</Tooltip>
-        </CircleMarker>
-      ))}
-      {at ? (
-        <CircleMarker
-          center={[at.latitude, at.longitude]}
-          radius={9}
-          pathOptions={{ color: '#16a34a', fillColor: '#22c55e', fillOpacity: 0.9, weight: 2 }}
-        >
-          <Tooltip permanent direction="top">
-            {at.label}
-          </Tooltip>
-        </CircleMarker>
-      ) : null}
-    </MapContainer>
-  );
+
+  useEffect(() => {
+    if (map && bounds) map.fitBounds(bounds, { padding: [24, 24], maxZoom: 17 });
+  }, [map, bounds]);
+
+  useEffect(() => {
+    if (!map) return;
+    const layers: L.Layer[] = [
+      L.polyline(pathPoints.map((p): LatLngTuple => [p.latitude, p.longitude]), { color: '#1F3864', weight: 3 }),
+      ...points.map((p) =>
+        L.circleMarker([p.latitude, p.longitude], {
+          radius: 4,
+          color: color(p),
+          fillColor: color(p),
+          fillOpacity: 0.8,
+          weight: 1,
+        }).bindTooltip(textContent(p.label)),
+      ),
+    ];
+    if (boundary) layers.unshift(L.polygon(boundary, { color: '#2E5597', weight: 2, fillOpacity: 0.05 }));
+    const layer = L.layerGroup(layers).addTo(map);
+    return () => {
+      layer.remove();
+    };
+  }, [map, points, pathPoints, boundary]);
+
+  useEffect(() => {
+    if (!map || !at) return;
+    const marker = L.circleMarker([at.latitude, at.longitude], {
+      radius: 9,
+      color: '#16a34a',
+      fillColor: '#22c55e',
+      fillOpacity: 0.9,
+      weight: 2,
+    })
+      .bindTooltip(textContent(at.label), { permanent: true, direction: 'top' })
+      .addTo(map);
+    return () => {
+      marker.remove();
+    };
+  }, [map, at]);
+
+  return <div ref={element} className="h-[420px] w-full rounded-lg border border-slate-200" />;
 }
