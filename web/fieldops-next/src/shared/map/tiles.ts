@@ -1,6 +1,6 @@
 /**
- * Map tiles: OpenStreetMap only (SMKC rule). Point NEXT_PUBLIC_TILE_URL at the offline SMKMC
- * tile pack served by our backend once it exists (Phase 4); until then the public OSM server.
+ * Map tiles: OpenStreetMap only (SMKC rule). NEXT_PUBLIC_TILE_URL points at the offline SMKMC
+ * tile pack served by our backend (see .env.example); unset, the public OSM server.
  */
 export const TILE_URL = process.env.NEXT_PUBLIC_TILE_URL ?? 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 

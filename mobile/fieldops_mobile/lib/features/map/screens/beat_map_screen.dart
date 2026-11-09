@@ -6,15 +6,17 @@ import 'package:get/get.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../core/api/api_service.dart';
+import '../../../core/api/env.dart';
 import '../../../core/controllers/auth_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/notify.dart';
 import '../../attendance/attendance_rules.dart';
 import '../geojson.dart';
+import '../tile_source.dart';
 
 /// My ward for today, where I am, and the route the server recorded for my
-/// current shift (`GET /staff/{me}/route`). OpenStreetMap tiles; the tile
-/// server is set with `--dart-define=TILE_URL=...` (own tile pack later).
+/// current shift (`GET /staff/{me}/route`). OpenStreetMap tiles from our own
+/// server's offline pack when it has one (see [TileSource]).
 class BeatMapScreen extends StatefulWidget {
   const BeatMapScreen({super.key});
 
@@ -23,10 +25,7 @@ class BeatMapScreen extends StatefulWidget {
 }
 
 class _BeatMapScreenState extends State<BeatMapScreen> {
-  static const _tileUrl = String.fromEnvironment(
-    'TILE_URL',
-    defaultValue: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-  );
+  static const _tileOverride = String.fromEnvironment('TILE_URL');
   // Sangli city centre, only until the first fix or ward arrives.
   static const _fallbackCentre = LatLng(16.8524, 74.5815);
 
@@ -36,11 +35,31 @@ class _BeatMapScreenState extends State<BeatMapScreen> {
   RouteDto? _route;
   Position? _me;
   bool _loading = false;
+  TileSource? _tiles; // null until known, so no tile goes to the wrong server first
 
   @override
   void initState() {
     super.initState();
+    _loadTiles();
     _load();
+  }
+
+  Future<void> _loadTiles() async {
+    TileSource source;
+    try {
+      final m = (await Get.find<ApiService>().tiles.tilesControllerManifest()).data;
+      source = TileSource.resolve(
+        override: _tileOverride,
+        apiBaseUrl: Env.apiBaseUrl,
+        packAvailable: m?.available,
+        minZoom: m?.minZoom,
+        maxZoom: m?.maxZoom,
+        bounds: m?.bounds?.toList(),
+      );
+    } catch (_) {
+      source = TileSource.resolve(override: _tileOverride, apiBaseUrl: Env.apiBaseUrl, packAvailable: null);
+    }
+    if (mounted) setState(() => _tiles = source);
   }
 
   Future<void> _load() async {
@@ -105,7 +124,17 @@ class _BeatMapScreenState extends State<BeatMapScreen> {
           mapController: _map,
           options: const MapOptions(initialCenter: _fallbackCentre, initialZoom: 14),
           children: [
-            TileLayer(urlTemplate: _tileUrl, userAgentPackageName: 'com.smkmc.fieldops_mobile'),
+            if (_tiles case final t?)
+              TileLayer(
+                urlTemplate: t.url,
+                userAgentPackageName: 'com.smkmc.fieldops_mobile',
+                minNativeZoom: t.minZoom ?? 0,
+                maxNativeZoom: t.maxZoom ?? 19,
+                tileBounds: switch (t.bounds) {
+                  [final w, final s, final e, final n] => LatLngBounds(LatLng(s, w), LatLng(n, e)),
+                  _ => null,
+                },
+              ),
             PolygonLayer(polygons: [
               for (final r in _rings)
                 Polygon(

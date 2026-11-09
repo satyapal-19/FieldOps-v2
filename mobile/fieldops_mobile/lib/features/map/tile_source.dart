@@ -1,0 +1,46 @@
+/// Where the map's tiles come from (pure, tested).
+///
+/// Order: `--dart-define=TILE_URL=...`, then the offline SMKMC pack on our own
+/// server when its manifest says one is installed, then the public OSM server.
+class TileSource {
+  const TileSource({
+    required this.url,
+    this.minZoom,
+    this.maxZoom,
+    this.bounds,
+  });
+
+  final String url;
+
+  /// Zooms the pack holds; the map scales the nearest ones outside this range.
+  final int? minZoom;
+  final int? maxZoom;
+
+  /// [west, south, east, north] of the pack; nothing is requested outside it.
+  final List<double>? bounds;
+
+  static const publicUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+
+  /// [packAvailable] is null when the server's manifest could not be read.
+  static TileSource resolve({
+    required String override,
+    required String apiBaseUrl,
+    required bool? packAvailable,
+    num? minZoom,
+    num? maxZoom,
+    List<num>? bounds,
+  }) {
+    if (override.isNotEmpty) return TileSource(url: override);
+    if (packAvailable != true || apiBaseUrl.isEmpty) {
+      return const TileSource(url: publicUrl);
+    }
+    return TileSource(
+      url: '$apiBaseUrl/api/v1/tiles/{z}/{x}/{y}.png',
+      minZoom: minZoom?.toInt(),
+      maxZoom: maxZoom?.toInt(),
+      bounds: bounds != null && bounds.length == 4
+          ? bounds.map((v) => v.toDouble()).toList()
+          : null,
+    );
+  }
+}
