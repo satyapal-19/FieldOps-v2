@@ -1,9 +1,12 @@
+import 'dart:io';
+
 import 'package:fieldops_api/fieldops_api.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../../../core/api/api_service.dart';
 import '../../../core/api/env.dart';
@@ -12,11 +15,16 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/notify.dart';
 import '../../attendance/attendance_rules.dart';
 import '../geojson.dart';
+import '../pack_tile_provider.dart';
+import '../tile_area.dart';
 import '../tile_source.dart';
+import '../tile_store.dart';
 
 /// My ward for today, where I am, and the route the server recorded for my
 /// current shift (`GET /staff/{me}/route`). OpenStreetMap tiles from our own
-/// server's offline pack when it has one (see [TileSource]).
+/// server's offline pack when it has one (see [TileSource]). The phone keeps the
+/// city overview and its wards in detail, so the map works without a network; the
+/// shell builds this screen at startup, so that happens without opening the map.
 class BeatMapScreen extends StatefulWidget {
   const BeatMapScreen({super.key});
 
@@ -36,6 +44,9 @@ class _BeatMapScreenState extends State<BeatMapScreen> {
   Position? _me;
   bool _loading = false;
   TileSource? _tiles; // null until known, so no tile goes to the wrong server first
+  TilePackInfo? _pack;
+  TileStore? _store;
+  PackTileProvider? _provider;
 
   @override
   void initState() {
@@ -45,21 +56,78 @@ class _BeatMapScreenState extends State<BeatMapScreen> {
   }
 
   Future<void> _loadTiles() async {
-    TileSource source;
+    final api = Get.find<ApiService>();
+    TileStore? store;
+    TilePackInfo? pack;
+    bool? available;
     try {
-      final m = (await Get.find<ApiService>().tiles.tilesControllerManifest()).data;
-      source = TileSource.resolve(
-        override: _tileOverride,
-        apiBaseUrl: Env.apiBaseUrl,
-        packAvailable: m?.available,
-        minZoom: m?.minZoom,
-        maxZoom: m?.maxZoom,
-        bounds: m?.bounds?.toList(),
+      final dir = await getApplicationSupportDirectory();
+      store = TileStore(
+        Directory('${dir.path}/map_tiles'),
+        (t) => api.tileBytes(t.z, t.x, t.y),
       );
+      pack = await store.savedPack();
+      available = pack == null ? null : true; // Until the server says otherwise.
     } catch (_) {
-      source = TileSource.resolve(override: _tileOverride, apiBaseUrl: Env.apiBaseUrl, packAvailable: null);
+      store = null; // No storage: the map still works online.
     }
-    if (mounted) setState(() => _tiles = source);
+    try {
+      final m = (await api.tiles.tilesControllerManifest()).data;
+      available = m?.available;
+      final info = m == null ? null : TilePackInfo.fromJson(m.available ? _manifestJson(m) : null);
+      if (info != null) {
+        pack = info;
+        await store?.usePack(info);
+      }
+    } catch (_) {
+      // No network: use the pack saved on this phone, if any.
+    }
+    final source = TileSource.resolve(
+      override: _tileOverride,
+      apiBaseUrl: Env.apiBaseUrl,
+      packAvailable: available,
+      minZoom: pack?.minZoom,
+      maxZoom: pack?.maxZoom,
+      bounds: pack?.bounds,
+    );
+    if (!mounted) return;
+    setState(() {
+      _tiles = source;
+      _pack = source.isPack ? pack : null;
+      _store = store;
+      _provider = source.isPack && store != null ? PackTileProvider(store) : null;
+    });
+    _keepForOffline();
+  }
+
+  static Map<String, Object?> _manifestJson(TileManifestDto m) => {
+        'minZoom': m.minZoom,
+        'maxZoom': m.maxZoom,
+        'bounds': m.bounds?.toList(),
+        'builtAt': m.builtAt,
+      };
+
+  /// Saves the overview and today's ward and home ward; silent, and only what is missing.
+  void _keepForOffline() {
+    final (store, pack) = (_store, _pack);
+    if (store == null || pack == null) return;
+    final boxes = [
+      for (final b in [_ward?.boundary, _auth.homeWard.value?.boundary])
+        if (b != null) _boxOf(outerRings(b.toMap().map((k, v) => MapEntry(k, v?.value)))),
+    ].whereType<List<double>>().toList();
+    store.prefetch(planOfflineTiles(
+      packBounds: pack.bounds,
+      minZoom: pack.minZoom,
+      maxZoom: pack.maxZoom,
+      wardBoxes: boxes,
+    ));
+  }
+
+  static List<double>? _boxOf(List<List<LatLng>> rings) {
+    final points = rings.expand((r) => r).toList();
+    if (points.isEmpty) return null;
+    final b = LatLngBounds.fromPoints(points);
+    return [b.west, b.south, b.east, b.north];
   }
 
   Future<void> _load() async {
@@ -91,6 +159,7 @@ class _BeatMapScreenState extends State<BeatMapScreen> {
     }
     if (!mounted) return;
     setState(() => _loading = false);
+    _keepForOffline();
     final rings = _rings;
     if (rings.isNotEmpty && rings.first.length > 2) {
       _map.fitCamera(CameraFit.bounds(
@@ -128,6 +197,8 @@ class _BeatMapScreenState extends State<BeatMapScreen> {
               TileLayer(
                 urlTemplate: t.url,
                 userAgentPackageName: 'com.smkmc.fieldops_mobile',
+                tileProvider: _provider,
+                evictErrorTileStrategy: EvictErrorTileStrategy.notVisible,
                 minNativeZoom: t.minZoom ?? 0,
                 maxNativeZoom: t.maxZoom ?? 19,
                 tileBounds: switch (t.bounds) {

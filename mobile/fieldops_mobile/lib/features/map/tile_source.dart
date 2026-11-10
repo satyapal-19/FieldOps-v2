@@ -8,9 +8,14 @@ class TileSource {
     this.minZoom,
     this.maxZoom,
     this.bounds,
+    this.isPack = false,
   });
 
   final String url;
+
+  /// Our own pack, which the phone may keep and pre-download. Never true for
+  /// the public OSM server, whose usage policy forbids pre-downloading.
+  final bool isPack;
 
   /// Zooms the pack holds; the map scales the nearest ones outside this range.
   final int? minZoom;
@@ -36,6 +41,7 @@ class TileSource {
     }
     return TileSource(
       url: '$apiBaseUrl/api/v1/tiles/{z}/{x}/{y}.png',
+      isPack: true,
       minZoom: minZoom?.toInt(),
       maxZoom: maxZoom?.toInt(),
       bounds: bounds != null && bounds.length == 4

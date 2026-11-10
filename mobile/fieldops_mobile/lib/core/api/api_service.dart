@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
@@ -17,6 +18,7 @@ class ApiService extends GetxService {
   final SessionManager session;
   late final Dio dio;
   late final FieldopsApi client;
+  late final Dio _plain;
 
   ApiService({SecureKeyValue? storage, String? baseUrl, Dio? dioOverride})
       : session = SessionManager(storage: storage ?? FlutterSecureKeyValue()) {
@@ -28,6 +30,7 @@ class ApiService extends GetxService {
       headers: {'X-App-Version': Env.versionCode.toString()},
     );
     dio = dioOverride ?? Dio(options);
+    _plain = Dio(options);
     client = FieldopsApi(
       dio: dio,
       interceptors: [AuthInterceptor(session: session, dio: dio)],
@@ -64,6 +67,21 @@ class ApiService extends GetxService {
   ChatApi get chat => client.getChatApi();
   StaffApi get staff => client.getStaffApi();
   TilesApi get tiles => client.getTilesApi();
+
+  /// One map tile from the offline pack; null when the pack does not have it.
+  /// Public, so it goes through a bare Dio: hundreds of pre-download requests
+  /// carry no token and never touch the session.
+  Future<Uint8List?> tileBytes(int z, int x, int y) async {
+    final res = await _plain.get<List<int>>(
+      '/api/v1/tiles/$z/$x/$y.png',
+      options: Options(
+        responseType: ResponseType.bytes,
+        validateStatus: (status) => status == 200 || status == 404,
+      ),
+    );
+    final bytes = res.data;
+    return res.statusCode == 200 && bytes != null ? Uint8List.fromList(bytes) : null;
+  }
 
   static StoredSession sessionFromTokens(SessionTokensDto t, {DateTime? now}) {
     final at = (now ?? DateTime.now()).toUtc();

@@ -160,6 +160,7 @@ powershell -ExecutionPolicy Bypass -File deploy\\build-release.ps1
 """)
 h2(d, '3. Install the face models')
 para(d, 'Copy the three model files listed in deliverable 05 to backend\\storage\\models. The API answers FACE_PROVIDER_UNAVAILABLE until they are there.')
+para(d, 'Map tiles: copy the backend\\storage\\tiles folder (28,046 files, 36 MB) to the same place on the server, or build it there as backend\\README.md describes, and set TILE_DIR=storage/tiles in the API settings. Without it the maps fall back to the public OpenStreetMap server.')
 h2(d, '4. Write the settings')
 para(d, 'Copy backend\\env-templates\\production.example to backend\\.env.production and fill it in. Generate each JWT secret with at least 32 random characters, and use different values for the two. Restrict the file to the account that runs the services. For the web app, set API_INTERNAL_URL through the PM2 file, which already points to this machine.')
 para(d, 'The server refuses to start with the test login on, equal JWT secrets, or OTP_SENDER=log. OTP sign-in for field staff needs SMKC\'s SMS gateway (OTP_SENDER=sms_http); with it disabled, field staff cannot sign in.')
@@ -524,7 +525,7 @@ table(d, ['Item', 'Licence', 'Note'], [
 ], [6, 3.7, 6.8])
 para(d, 'react-leaflet was removed on 8 November 2026 because its Hippocratic-2.1 licence is not an open-source licence and adds conditions unsuited to a government handover. The maps now use Leaflet directly (BSD-2-Clause).')
 h2(d, 'Map data')
-para(d, 'Map data is © OpenStreetMap contributors under the Open Database Licence, and the maps show this credit. The app and web currently use the public OpenStreetMap tile server, and only tile requests leave the network, never staff data. The planned offline tile pack has not been built.')
+para(d, 'Map data is © OpenStreetMap contributors under the Open Database Licence, and the maps show this credit. The app and web use the offline SMKMC tile pack served by our own backend, built from OpenStreetMap data with scripts/build-tile-pack.py, so no map request leaves the network. If no pack is installed they fall back to the public OpenStreetMap tile server, and then only tile requests leave the network, never staff data.')
 h2(d, 'External APIs')
 table(d, ['Service', 'Use', 'State'], [
     ['SMKC SMS gateway', 'OTP sign-in and high-priority messages', 'Needs configuring. Field staff cannot sign in without it in production'],
@@ -539,7 +540,7 @@ table(d, ['Item', 'Paid?', 'Note'], [
     ['SMS gateway', 'Yes, per message, through SMKC\'s provider', 'Needed for OTP sign-in'],
     ['TLS certificate', 'Depends on SMKC\'s supplier', ''],
     ['Google Play', 'One-time developer fee, if used', 'The app can also be installed from SMKC\'s own download page'],
-    ['FCM, OpenStreetMap data', 'No charge', 'The public tile server has a usage policy; the offline pack would avoid relying on it'],
+    ['FCM, OpenStreetMap data', 'No charge', 'The offline tile pack avoids relying on the public tile server and its usage policy'],
 ], [5, 5.5, 6])
 h1(d, '17. Database-specific features used')
 para(d, 'None in the application. The database stores only tables, keys, constraints, indexes and transactions. There are no triggers, stored procedures, RLS, PostGIS, pgvector, pg_cron, JSONB, arrays or TIMESTAMPTZ. Geofencing runs in application code.')

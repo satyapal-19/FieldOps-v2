@@ -97,6 +97,26 @@ Rules go in `*.policy.ts` as pure functions with table-driven tests; only reposi
   `application/problem+json` with `code`, `title`, `status` and `requestId`.
 - Clients send `X-Request-Id`; the same ID appears in every log line and error body.
 
+## Offline map tiles
+
+`GET /api/v1/tiles/manifest` and `GET /api/v1/tiles/{z}/{x}/{y}.png` serve the folder set by
+`TILE_DIR` (`storage/tiles` in development and production; left unset in test, because the e2e tests
+expect no pack). The folder is git-ignored, so copy it to the server or build it there:
+
+```bash
+python -m venv .venv
+.venv/Scripts/pip install osmium pillow
+curl -LO https://download.geofabrik.de/asia/india/western-zone-latest.osm.pbf
+.venv/Scripts/python scripts/build-tile-pack.py --pbf western-zone-latest.osm.pbf --out backend/storage/tiles
+```
+
+Run this from the repo root; it takes about 8 minutes and makes 28,046 tiles (zoom 12 to 18, 36 MB) for the
+SMKMC area plus a margin. To change the area, pass `--bbox W S E N`. Never bulk-download tiles from
+openstreetmap.org. Restart the API after the first install so `TILE_DIR` is read. The web app reads
+`NEXT_PUBLIC_TILE_URL` at build time; the phone asks the manifest, uses the pack when one is installed, and saves
+the area overview plus its wards (about 5 MB) for use without a network. Tile requests skip the
+per-minute request limit.
+
 ## OpenAPI and generated clients
 
 ```bash

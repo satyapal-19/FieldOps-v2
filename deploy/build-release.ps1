@@ -13,6 +13,8 @@ $web = Join-Path $root 'web\fieldops-next'
 Push-Location $web
 npm ci
 if ($LASTEXITCODE -ne 0) { throw 'web npm ci failed' }
+# Maps use the offline tile pack on our own API (read at build time). Set it first to override.
+if (-not $env:NEXT_PUBLIC_TILE_URL) { $env:NEXT_PUBLIC_TILE_URL = '/api/v1/tiles/{z}/{x}/{y}.png' }
 npm run build
 if ($LASTEXITCODE -ne 0) { throw 'web build failed' }
 # The standalone server does not include static files; they are copied next to it.

@@ -28,6 +28,12 @@ void main() {
     expect(s.minZoom, 12);
     expect(s.maxZoom, 18);
     expect(s.bounds, [74.5, 16.76, 74.72, 16.93]);
+    expect(s.isPack, isTrue);
+  });
+
+  test('only our own pack may be pre-downloaded', () {
+    expect(TileSource.resolve(override: 'https://own/{z}/{x}/{y}.png', apiBaseUrl: api, packAvailable: true).isPack, isFalse);
+    expect(TileSource.resolve(override: '', apiBaseUrl: api, packAvailable: false).isPack, isFalse);
   });
 
   test('ignores malformed bounds', () {

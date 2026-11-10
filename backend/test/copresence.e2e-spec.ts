@@ -124,4 +124,11 @@ describe('co-presence and tiles (e2e)', () => {
     await http.get('/api/v1/tiles/16/46335/30244.png').expect(404);
     await http.get('/api/v1/tiles/2/9/0.png').expect(404);
   });
+
+  it('does not count tiles against the request limit (a map view loads dozens)', async () => {
+    const tile = await http.get('/api/v1/tiles/16/46335/30244.png').expect(404);
+    expect(tile.headers['x-ratelimit-limit']).toBeUndefined();
+    const manifest = await http.get('/api/v1/tiles/manifest').expect(200);
+    expect(manifest.headers['x-ratelimit-limit']).toBeDefined();
+  });
 });
