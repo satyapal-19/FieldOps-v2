@@ -527,6 +527,8 @@ CREATE TABLE "staff"
 	"version" NUMBER(10,0) DEFAULT 1 NOT NULL ENABLE, 
 	"created_at" TIMESTAMP (6) NOT NULL ENABLE, 
 	"updated_at" TIMESTAMP (6) NOT NULL ENABLE, 
+	"failed_logins" NUMBER(10,0) DEFAULT 0 NOT NULL ENABLE, 
+	"locked_until" TIMESTAMP (6), 
 	 CONSTRAINT "ck_staff_role" CHECK ("role" IN ('ADMIN', 'WARD_INSPECTOR', 'INSPECTOR', 'WORKER', 'OFFICE_STAFF')) ENABLE, 
 	 CONSTRAINT "ck_staff_is_active" CHECK ("is_active" IN (0, 1)) ENABLE, 
 	 CONSTRAINT "PK_e4ee98bb552756c180aec1e854a" PRIMARY KEY ("id")

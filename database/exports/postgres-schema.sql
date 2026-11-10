@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict dO9BsoALivl1blwpUZXkcl6TFehdD9iS3fJdLCha7LbVeizMvZWw6zXp9apKdgF
+\restrict lySQLMfbgto6NaivCMs1NwYoOU9e6cmdIIFrgKAt41AIWvxtA2qN9CTI31Rmlz0
 
 -- Dumped from database version 18.6
 -- Dumped by pg_dump version 18.6
@@ -615,6 +615,8 @@ CREATE TABLE public.staff (
     version integer DEFAULT 1 NOT NULL,
     created_at timestamp without time zone NOT NULL,
     updated_at timestamp without time zone NOT NULL,
+    failed_logins integer DEFAULT 0 NOT NULL,
+    locked_until timestamp without time zone,
     CONSTRAINT ck_staff_is_active CHECK ((is_active = ANY (ARRAY[0, 1]))),
     CONSTRAINT ck_staff_role CHECK (((role)::text = ANY ((ARRAY['ADMIN'::character varying, 'WARD_INSPECTOR'::character varying, 'INSPECTOR'::character varying, 'WORKER'::character varying, 'OFFICE_STAFF'::character varying])::text[])))
 );
@@ -2105,5 +2107,5 @@ ALTER TABLE ONLY public.ward_daily_summaries
 -- PostgreSQL database dump complete
 --
 
-\unrestrict dO9BsoALivl1blwpUZXkcl6TFehdD9iS3fJdLCha7LbVeizMvZWw6zXp9apKdgF
+\unrestrict lySQLMfbgto6NaivCMs1NwYoOU9e6cmdIIFrgKAt41AIWvxtA2qN9CTI31Rmlz0
 

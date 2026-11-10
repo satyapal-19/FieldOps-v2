@@ -2253,6 +2253,20 @@
    "o": 18
   },
   {
+   "t": "staff",
+   "c": "failed_logins",
+   "d": "integer",
+   "n": "NO",
+   "o": 19
+  },
+  {
+   "t": "staff",
+   "c": "locked_until",
+   "d": "timestamp without time zone",
+   "n": "YES",
+   "o": 20
+  },
+  {
    "t": "standing_rosters",
    "c": "id",
    "d": "character varying",
