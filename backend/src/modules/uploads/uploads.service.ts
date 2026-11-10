@@ -12,6 +12,7 @@ import { IdGenerator } from '../../shared/ids/id-generator';
 import { StaffService } from '../staff/staff.service';
 import type { UploadDto, UploadFieldsDto } from './dto/upload.dto';
 import type { Upload } from './entities/upload.entity';
+import { cleanMedia } from './media-clean.policy';
 import {
   canReadUpload,
   detectMedia,
@@ -77,6 +78,14 @@ export class UploadsService {
       );
     }
 
+    // Only what is needed to show the photo is kept: no GPS metadata, nothing after the image.
+    const bytes = cleanMedia(type.contentType, file.buffer);
+    if (!bytes) {
+      throw new AppError(ErrorCode.VALIDATION_FAILED, 'This photo is damaged or incomplete', {
+        field: 'file',
+      });
+    }
+
     const now = this.clock.now();
     const id = this.ids.next();
     const row: Upload = {
@@ -85,14 +94,14 @@ export class UploadsService {
       ownerStaffId: actor.staffId,
       kind: fields.kind,
       contentType: type.contentType,
-      sizeBytes: file.size,
-      sha256: createHash('sha256').update(file.buffer).digest('hex'),
+      sizeBytes: bytes.length,
+      sha256: createHash('sha256').update(bytes).digest('hex'),
       storagePath: storagePath(id, type.ext, now),
       createdAt: now,
     };
     const path = this.absolute(row.storagePath);
     await mkdir(dirname(path), { recursive: true });
-    await writeFile(path, file.buffer, { flag: 'wx' });
+    await writeFile(path, bytes, { flag: 'wx' });
     try {
       await this.repo.insert(row);
     } catch (error) {

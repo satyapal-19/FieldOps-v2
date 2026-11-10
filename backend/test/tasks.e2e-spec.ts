@@ -5,7 +5,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Staff } from '../src/modules/staff/entities/staff.entity';
 import { Role, type StaffRole } from '../src/shared/auth/roles';
-import { bearerFor, createTestApp, insertWard, seedStaff, TestApp } from './helpers';
+import { bearerFor, createTestApp, insertWard, seedStaff, TestApp, TEST_JPEG } from './helpers';
 
 describe('tasks (e2e)', () => {
   let t: TestApp;
@@ -133,13 +133,12 @@ describe('tasks (e2e)', () => {
       });
       await phone('WK1', id, { action: 'START' }).expect(200);
       // The photo goes up first (POST /uploads); only the uploader's own key is accepted.
-      const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]);
       const photo = await http
         .post('/api/v1/uploads')
         .set('Authorization', tok.WK1)
         .field('clientUuid', randomUUID())
         .field('kind', 'TASK_PHOTO')
-        .attach('file', jpeg, { filename: 'after.jpg', contentType: 'image/jpeg' })
+        .attach('file', TEST_JPEG, { filename: 'after.jpg', contentType: 'image/jpeg' })
         .expect(201);
       await phone('WK1', id, { action: 'SUBMIT', photoKey: randomUUID() }).expect(400);
       await phone('WK1', id, { action: 'SUBMIT', photoKey: photo.body.id }).expect(200);

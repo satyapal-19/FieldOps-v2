@@ -31,6 +31,8 @@ export interface Env {
   OTP_TTL_SECONDS: number;
   OTP_MAX_ATTEMPTS: number;
   OTP_MAX_PER_15_MIN: number;
+  AUTH_MAX_FAILED_LOGINS: number;
+  AUTH_LOCK_MINUTES: number;
   SMS_GATEWAY_URL?: string;
   SMS_GATEWAY_METHOD: 'GET' | 'POST';
   SMS_OTP_MESSAGE: string;
@@ -166,6 +168,8 @@ const schema = Joi.object<Env>({
   OTP_TTL_SECONDS: Joi.number().integer().min(60).max(900).default(300),
   OTP_MAX_ATTEMPTS: Joi.number().integer().min(1).max(10).default(5),
   OTP_MAX_PER_15_MIN: Joi.number().integer().min(1).max(20).default(3),
+  AUTH_MAX_FAILED_LOGINS: Joi.number().integer().min(3).max(20).default(5),
+  AUTH_LOCK_MINUTES: Joi.number().integer().min(1).max(1440).default(15),
   // Not validated as a URI: the {placeholders} are not legal URI characters until filled.
   SMS_GATEWAY_URL: Joi.string()
     .pattern(/^https?:\/\/[^\s]+$/)

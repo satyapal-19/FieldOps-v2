@@ -51,6 +51,8 @@ class ErrorCode extends EnumClass {
   static const ErrorCode AUTH_SESSION_REVOKED = _$AUTH_SESSION_REVOKED;
   @BuiltValueEnumConst(wireName: r'AUTH_ACCOUNT_INACTIVE')
   static const ErrorCode AUTH_ACCOUNT_INACTIVE = _$AUTH_ACCOUNT_INACTIVE;
+  @BuiltValueEnumConst(wireName: r'AUTH_ACCOUNT_LOCKED')
+  static const ErrorCode AUTH_ACCOUNT_LOCKED = _$AUTH_ACCOUNT_LOCKED;
   @BuiltValueEnumConst(wireName: r'AUTH_WEAK_PASSWORD')
   static const ErrorCode AUTH_WEAK_PASSWORD = _$AUTH_WEAK_PASSWORD;
   @BuiltValueEnumConst(wireName: r'STAFF_IDENTITY_TAKEN')

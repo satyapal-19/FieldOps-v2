@@ -187,6 +187,7 @@ code(d, """
 powershell -ExecutionPolicy Bypass -File deploy\\install-iis.ps1 -HostName <site name> -CertThumbprint <thumbprint>
 """)
 para(d, 'One HTTPS site serves both clients: requests from the mobile app (which send X-App-Version) go straight to the API on port 3000, and everything else goes to Next.js on port 3001. Do not open ports 3000 or 3001 in the firewall.')
+para(d, 'The database must never be reachable from the Internet (SMKC security rule). Block port 1521 at the firewall, and if the database is on another machine allow it only from the API server. The IIS site also sends a one-year HSTS header, so browsers keep to HTTPS once they have seen a valid certificate: install the real certificate before opening the site to users.')
 h2(d, '8. Check it')
 bullets(d, [
     'https://<site name>/citizen opens the public portal.',
@@ -410,6 +411,7 @@ table(d, ['Task', 'How'], [
     ['See service status and logs', 'pm2 list, then pm2 logs fieldops-api'],
     ['Check health', 'GET /api/v1/health and /api/v1/ready'],
     ['Sign someone out of all devices', 'POST /api/v1/auth/staff/{id}/revoke-sessions'],
+    ['Someone is locked out of web sign-in', 'After 5 wrong passwords in a row sign-in locks for 15 minutes and then reopens by itself (AUTH_MAX_FAILED_LOGINS, AUTH_LOCK_MINUTES). The audit log records LOGIN_LOCKED; repeated locks on one account may mean someone is guessing'],
     ['Force an app update', 'Raise MOBILE_MIN_VERSION_CODE and set MOBILE_UPDATE_URL'],
     ['Find who changed what', 'The audit_log table, kept in the same transaction as each change'],
     ['Update the software', 'Back up, git pull, run build-release.ps1 and migrations, then pm2 reload all'],

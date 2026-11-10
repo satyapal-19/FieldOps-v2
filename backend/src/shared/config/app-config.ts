@@ -125,6 +125,8 @@ export class AppConfig {
     otpTtlSeconds: number;
     otpMaxAttempts: number;
     otpMaxPerWindow: number;
+    maxFailedLogins: number;
+    loginLockMinutes: number;
     sms: {
       urlTemplate: string;
       method: 'GET' | 'POST';
@@ -145,6 +147,8 @@ export class AppConfig {
       otpTtlSeconds: c.get('OTP_TTL_SECONDS', { infer: true }),
       otpMaxAttempts: c.get('OTP_MAX_ATTEMPTS', { infer: true }),
       otpMaxPerWindow: c.get('OTP_MAX_PER_15_MIN', { infer: true }),
+      maxFailedLogins: c.get('AUTH_MAX_FAILED_LOGINS', { infer: true }),
+      loginLockMinutes: c.get('AUTH_LOCK_MINUTES', { infer: true }),
       sms: {
         urlTemplate: c.get('SMS_GATEWAY_URL', { infer: true }) ?? '',
         method: c.get('SMS_GATEWAY_METHOD', { infer: true }),

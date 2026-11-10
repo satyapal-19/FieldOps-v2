@@ -133,8 +133,8 @@ $prod = @{
     NODE_ENV = 'production'; PORT = '3200'; CORS_ORIGINS = 'http://localhost:3001'
     DB_TYPE = 'postgres'; DB_HOST = $dev['DB_HOST']; DB_PORT = $dev['DB_PORT']
     DB_USERNAME = $dev['DB_USERNAME']; DB_PASSWORD = $dev['DB_PASSWORD']; DB_NAME = $dev['DB_NAME']
-    JWT_ACCESS_SECRET = 'g0-check-access-secret-0123456789abcdef'
-    JWT_REFRESH_SECRET = 'g0-check-refresh-secret-0123456789abcdef'
+    JWT_ACCESS_SECRET = 'g0-check-access-secret-0123456789abcdef'  # secret-scan: allow (throwaway, start-up check only)
+    JWT_REFRESH_SECRET = 'g0-check-refresh-secret-0123456789abcdef'  # secret-scan: allow (throwaway, start-up check only)
     AUTH_TEST_LOGIN_ENABLED = 'false'
 }
 Run-Step 'API starts: production' { Check-Api 'prod' $prod 3200 } | Out-Null

@@ -148,6 +148,15 @@ describe('validateEnv', () => {
     ).toThrow(/SPOT_CHECK_DAILY_RATE/);
   });
 
+  it('locks after 5 wrong passwords for 15 minutes by default, within limits', () => {
+    const env = validateEnv({ ...base, NODE_ENV: 'development' });
+    expect(env.AUTH_MAX_FAILED_LOGINS).toBe(5);
+    expect(env.AUTH_LOCK_MINUTES).toBe(15);
+    expect(() =>
+      validateEnv({ ...base, NODE_ENV: 'development', AUTH_MAX_FAILED_LOGINS: '1' }),
+    ).toThrow(/AUTH_MAX_FAILED_LOGINS/);
+  });
+
   it('refuses the same access and refresh secret in production', () => {
     expect(() =>
       validateEnv({

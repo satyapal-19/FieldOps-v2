@@ -14,6 +14,18 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: No keys, passwords or env files in the repository
+        run: node scripts/secret-scan.mjs
+
   backend:
     name: Backend - lint, tests, migrations, OpenAPI
     runs-on: ubuntu-latest

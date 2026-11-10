@@ -60,6 +60,8 @@ async function run(): Promise<void> {
     shiftStart,
     shiftEnd,
     passwordHash: null,
+    failedLogins: 0,
+    lockedUntil: null,
     isActive: true,
     deactivatedAt: null,
     version: 1,

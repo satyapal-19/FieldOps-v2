@@ -30,6 +30,9 @@ OTP_SENDER=log
 OTP_TTL_SECONDS=300
 OTP_MAX_ATTEMPTS=5
 OTP_MAX_PER_15_MIN=3
+# Wrong passwords in a row before web sign-in locks, and for how long.
+AUTH_MAX_FAILED_LOGINS=5
+AUTH_LOCK_MINUTES=15
 # Requests per minute (per signed-in user, else per IP); sign-in endpoints per IP.
 RATE_LIMIT_PER_MINUTE=100000
 SIGN_IN_RATE_LIMIT_PER_MINUTE=100000

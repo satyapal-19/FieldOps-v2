@@ -12,6 +12,7 @@ import { CreateNotifications1793577600000 } from './1793577600000-create-notific
 import { UploadVoiceNotes1793577600100 } from './1793577600100-upload-voice-notes';
 import { CreateFaceTemplates1793664000000 } from './1793664000000-create-face-templates';
 import { AlertNotCheckedIn1793664000100 } from './1793664000100-alert-not-checked-in';
+import { StaffLoginLock1793750400000 } from './1793750400000-staff-login-lock';
 
 /** Every migration, oldest first. Add new migrations at the end. */
 export const MIGRATIONS = [
@@ -29,4 +30,5 @@ export const MIGRATIONS = [
   UploadVoiceNotes1793577600100,
   CreateFaceTemplates1793664000000,
   AlertNotCheckedIn1793664000100,
+  StaffLoginLock1793750400000,
 ];

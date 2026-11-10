@@ -71,4 +71,16 @@ export class StaffService {
   setPasswordHash(id: string, passwordHash: string, at: Date, tx?: EntityManager): Promise<void> {
     return this.staff.setPasswordHash(id, passwordHash, at, tx);
   }
+
+  addFailedLogin(id: string, tx?: EntityManager): Promise<number> {
+    return this.staff.addFailedLogin(id, tx);
+  }
+
+  lockLogin(id: string, until: Date, tx?: EntityManager): Promise<void> {
+    return this.staff.lockLogin(id, until, tx);
+  }
+
+  clearFailedLogins(id: string, tx?: EntityManager): Promise<void> {
+    return this.staff.clearFailedLogins(id, tx);
+  }
 }

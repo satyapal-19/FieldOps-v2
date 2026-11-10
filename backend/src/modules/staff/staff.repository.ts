@@ -145,7 +145,25 @@ export class StaffRepository {
     at: Date,
     tx?: EntityManager,
   ): Promise<void> {
-    await this.r(tx).update({ id }, { passwordHash, updatedAt: at });
+    await this.r(tx).update(
+      { id },
+      { passwordHash, failedLogins: 0, lockedUntil: null, updatedAt: at },
+    );
+  }
+
+  /** Atomically counts one more wrong password; returns the new count. */
+  async addFailedLogin(id: string, tx?: EntityManager): Promise<number> {
+    await this.r(tx).increment({ id }, 'failedLogins', 1);
+    const row = await this.r(tx).findOne({ where: { id }, select: { failedLogins: true } });
+    return row?.failedLogins ?? 0;
+  }
+
+  async lockLogin(id: string, until: Date, tx?: EntityManager): Promise<void> {
+    await this.r(tx).update({ id }, { failedLogins: 0, lockedUntil: until });
+  }
+
+  async clearFailedLogins(id: string, tx?: EntityManager): Promise<void> {
+    await this.r(tx).update({ id }, { failedLogins: 0, lockedUntil: null });
   }
 
   /** Applies changes only if the row still has `expectedVersion`. Returns rows updated (0 or 1). */

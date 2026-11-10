@@ -18,6 +18,7 @@ import { maskPhone, normalizeEmployeeCode, normalizePhone, StaffRuleError } from
 import { StaffService } from '../staff/staff.service';
 import {
   checkOtpUsable,
+  loginLockMinutesLeft,
   formatRefreshToken,
   generateOtp,
   hashSecret,
@@ -169,19 +170,29 @@ export class AuthService {
     const hash = staff?.passwordHash ?? (await this.dummyHash);
     const matches = await bcrypt.compare(password, hash);
 
+    // A locked account waits even with the right password, so guessing cannot continue.
+    if (staff) await this.refuseIfLocked(staff);
     if (!staff || !staff.passwordHash || !matches || !PASSWORD_LOGIN_ROLES.includes(staff.role)) {
-      if (staff) await this.auditFailure(staff.id, 'PASSWORD', 'bad credentials');
+      if (staff) {
+        await this.auditFailure(staff.id, 'PASSWORD', 'bad credentials');
+        await this.countWrongPassword(staff);
+      }
       throw new AppError(ErrorCode.AUTH_INVALID_CREDENTIALS);
     }
     if (!isActive(staff)) throw new AppError(ErrorCode.AUTH_ACCOUNT_INACTIVE);
 
-    return this.uow.run((tx) => this.startSession(tx, staff, 'PASSWORD', device));
+    return this.uow.run(async (tx) => {
+      if (staff.failedLogins > 0 || staff.lockedUntil) await this.staff.clearFailedLogins(staff.id, tx);
+      return this.startSession(tx, staff, 'PASSWORD', device);
+    });
   }
 
   async changePassword(user: AuthUser, currentPassword: string, newPassword: string): Promise<void> {
     const staff = await this.staff.findById(user.staffId);
     if (!staff) throw new AppError(ErrorCode.UNAUTHENTICATED);
+    await this.refuseIfLocked(staff);
     if (!staff.passwordHash || !(await bcrypt.compare(currentPassword, staff.passwordHash))) {
+      await this.countWrongPassword(staff);
       throw new AppError(ErrorCode.AUTH_INVALID_CREDENTIALS);
     }
     const problems = passwordProblems(newPassword, staff);
@@ -402,6 +413,32 @@ export class AuthService {
       refreshExpiresAt: session.expiresAt.toISOString(),
       staff: toStaffProfileDto(staff, { showPhone: true }),
     };
+  }
+
+  private async refuseIfLocked(staff: Staff): Promise<void> {
+    const retryAfterMinutes = loginLockMinutesLeft(staff.lockedUntil, this.clock.now());
+    if (retryAfterMinutes === 0) return;
+    await this.auditFailure(staff.id, 'PASSWORD', 'account locked');
+    throw new AppError(ErrorCode.AUTH_ACCOUNT_LOCKED, undefined, { retryAfterMinutes });
+  }
+
+  /** Counts a wrong password; the last one allowed locks the account for a while. */
+  private async countWrongPassword(staff: Staff): Promise<void> {
+    if (!staff.passwordHash) return; // nothing to guess, so nothing to protect
+    const { maxFailedLogins, loginLockMinutes } = this.config.auth;
+    await this.uow.run(async (tx) => {
+      const failures = await this.staff.addFailedLogin(staff.id, tx);
+      if (failures < maxFailedLogins) return;
+      const until = new Date(this.clock.now().getTime() + loginLockMinutes * 60_000);
+      await this.staff.lockLogin(staff.id, until, tx);
+      await this.audit.write(tx, {
+        action: 'LOGIN_LOCKED',
+        entityType: 'staff',
+        entityId: staff.id,
+        actorId: null,
+        details: { failures, until: until.toISOString() },
+      });
+    });
   }
 
   private async auditFailure(staffId: string, method: SignInMethod, reason: string): Promise<void> {

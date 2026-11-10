@@ -25,6 +25,7 @@ export enum ErrorCode {
   AUTH_OTP_DELIVERY_UNAVAILABLE = 'AUTH_OTP_DELIVERY_UNAVAILABLE',
   AUTH_SESSION_REVOKED = 'AUTH_SESSION_REVOKED',
   AUTH_ACCOUNT_INACTIVE = 'AUTH_ACCOUNT_INACTIVE',
+  AUTH_ACCOUNT_LOCKED = 'AUTH_ACCOUNT_LOCKED',
   AUTH_WEAK_PASSWORD = 'AUTH_WEAK_PASSWORD',
 
   // Staff and offices
@@ -119,6 +120,10 @@ export const ERROR_DEFINITIONS: Record<ErrorCode, ErrorDefinition> = {
     title: 'You were signed out; please sign in again',
   },
   [ErrorCode.AUTH_ACCOUNT_INACTIVE]: { status: 403, title: 'This account is deactivated' },
+  [ErrorCode.AUTH_ACCOUNT_LOCKED]: {
+    status: 429,
+    title: 'Too many wrong passwords; try again later',
+  },
   [ErrorCode.AUTH_WEAK_PASSWORD]: { status: 422, title: 'Choose a stronger password' },
 
   [ErrorCode.STAFF_IDENTITY_TAKEN]: {

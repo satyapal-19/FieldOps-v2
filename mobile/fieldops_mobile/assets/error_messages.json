@@ -81,6 +81,10 @@
       "en": "This account is deactivated",
       "mr": "हे खाते निष्क्रिय केले आहे"
     },
+    "AUTH_ACCOUNT_LOCKED": {
+      "en": "Too many wrong passwords; try again later",
+      "mr": "खूप वेळा चुकीचा पासवर्ड टाकला; थोड्या वेळाने पुन्हा प्रयत्न करा"
+    },
     "AUTH_WEAK_PASSWORD": {
       "en": "Choose a stronger password",
       "mr": "अधिक मजबूत पासवर्ड निवडा"

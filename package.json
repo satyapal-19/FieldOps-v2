@@ -7,7 +7,8 @@
     "db:down": "docker compose down",
     "api:export": "npm --prefix backend run build && npm --prefix backend run openapi:export",
     "api:clients": "node scripts/generate-api-clients.mjs",
-    "api:sync": "npm run api:export && npm run api:clients"
+    "api:sync": "npm run api:export && npm run api:clients",
+    "secrets:scan": "node scripts/secret-scan.mjs"
   },
   "devDependencies": {
     "@openapitools/openapi-generator-cli": "^2.15.3"
