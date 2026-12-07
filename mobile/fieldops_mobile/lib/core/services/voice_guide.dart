@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../api/api_failure.dart';
 import '../localization/app_translations.dart';
 import 'liveness_coach.dart';
+import 'spoken_text.dart';
 
 /// Speaks instructions aloud with the phone's own text-to-speech engine. Only
 /// fixed instruction text is spoken; nothing personal is passed to the engine.
@@ -56,7 +57,7 @@ class VoiceGuide extends GetxService {
       final voice = await _prepare();
       if (voice == null) return;
       final table = AppTranslations().keys[voice.textLanguage]!;
-      await _tts.speak(keys.map((k) => table[k] ?? k.tr).join(' '));
+      await _tts.speak(_shape(voice, [for (final k in keys) table[k] ?? k.tr]));
     } catch (e) {
       debugPrint('Voice: $e');
     }
@@ -72,7 +73,7 @@ class VoiceGuide extends GetxService {
       if (voice == null) return;
       final hasText = code != null && (voice.textLanguage == 'mr' || voice.textLanguage == 'en');
       if (hasText) {
-        await _tts.speak(ErrorMessages.text(code, voice.textLanguage));
+        await _tts.speak(_shape(voice, [ErrorMessages.text(code, voice.textLanguage)]));
       } else {
         await say(const ['voice_failed']);
       }
@@ -102,7 +103,42 @@ class VoiceGuide extends GetxService {
     return _voice!;
   }
 
+  static String _shape(VoiceChoice voice, List<String> parts) =>
+      speakable(parts, textLanguage: voice.textLanguage, ttsLanguage: voice.ttsLanguage);
+
+  bool _engineChecked = false;
+
+  /// Phones from some makers default to their own speech engine, whose Marathi and
+  /// Hindi voices sound robotic or skip letters. Google's engine, when installed,
+  /// has clear offline voices for all four app languages, so use it.
+  Future<void> _preferGoogleEngine() async {
+    if (_engineChecked || defaultTargetPlatform != TargetPlatform.android) return;
+    _engineChecked = true;
+    try {
+      final engines = await _tts.getEngines;
+      final current = await _tts.getDefaultEngine;
+      if (engines is List && engines.contains(googleTtsEngine) && current != googleTtsEngine) {
+        await _tts.setEngine(googleTtsEngine);
+      }
+    } catch (e) {
+      debugPrint('Voice engine: $e');
+    }
+  }
+
+  /// The clearest offline voice the engine has for [locale]; the engine's own
+  /// default for that language when it lists none.
+  Future<void> _useBestVoice(String locale) async {
+    try {
+      final voices = await _tts.getVoices;
+      final best = voices is List ? pickVoice(voices, locale) : null;
+      if (best != null) await _tts.setVoice(best);
+    } catch (e) {
+      debugPrint('Voice choice: $e');
+    }
+  }
+
   Future<VoiceChoice?> _load(String appLanguage) async {
+    await _preferGoogleEngine();
     const codes = ['mr-IN', 'hi-IN', 'kn-IN', 'en-IN', 'en-US'];
     final installed = <String>{}, available = <String>{};
     for (final code in codes) {
@@ -117,8 +153,11 @@ class VoiceGuide extends GetxService {
     );
     if (voice != null) {
       await _tts.setLanguage(voice.ttsLanguage);
-      // Slower than normal speech: noisy street, and not everyone reads the screen.
-      await _tts.setSpeechRate(0.42);
+      await _useBestVoice(voice.ttsLanguage);
+      // 0.5 is normal speed. A little slower for a noisy street, but not so slow
+      // that the voice drags its vowels and sounds robotic.
+      await _tts.setSpeechRate(0.45);
+      await _tts.setPitch(1.0);
       await _tts.setVolume(1.0);
     }
     return voice;

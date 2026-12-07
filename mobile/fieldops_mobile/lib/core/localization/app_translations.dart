@@ -183,7 +183,7 @@ class AppTranslations extends Translations {
     'minutes': 'मिनिटे',
     'leave_and_corrections': 'रजा व दुरुस्ती',
     'leave_type': 'रजेचा प्रकार',
-    'liveness_blink': 'डोळे मिचकवा',
+    'liveness_blink': 'डोळे मिचकावा',
     'liveness_smile': 'हसा',
     'liveness_turn_left': 'डोके डावीकडे वळवा',
     'liveness_turn_right': 'डोके उजवीकडे वळवा',
