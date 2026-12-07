@@ -23,7 +23,7 @@ void _smallPhone(WidgetTester tester) {
 
 void main() {
   group('PunchHero', () {
-    testWidgets('not checked in: one very large button that starts the punch', (tester) async {
+    testWidgets('not checked in: one easy-to-tap button that starts the punch', (tester) async {
       var tapped = 0;
       await tester.pumpWidget(_app(
         PunchHero(state: DutyState.notCheckedIn, onPunch: () => tapped++),
@@ -31,7 +31,8 @@ void main() {
       ));
       expect(find.text('Not checked in'), findsOneWidget);
       final button = find.byType(ElevatedButton);
-      expect(tester.getSize(button).height, greaterThanOrEqualTo(96));
+      // A comfortable touch target (Material minimum is 48), without a giant card.
+      expect(tester.getSize(button).height, inInclusiveRange(48, 64));
       await tester.tap(button);
       expect(tapped, 1);
     });

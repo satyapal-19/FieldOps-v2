@@ -36,9 +36,27 @@ class HomeScreen extends StatelessWidget {
               Obx(() {
                 auth.profile.value;
                 auth.homeWard.value;
-                return _Header(name: auth.displayName, ward: auth.wardName);
+                return _Header(
+                  name: auth.displayName,
+                  subtitle: [auth.wardName, auth.department].where((s) => s.isNotEmpty).join(' · '),
+                  role: 'role_${auth.staffRole}'.tr,
+                );
               }),
-              const SizedBox(height: 16),
+              Obx(() => outbox.pending.value == 0
+                  ? const SizedBox(height: 12)
+                  : Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Row(children: [
+                        const Icon(Icons.cloud_upload_outlined, size: 18, color: AppColors.warning),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text('pending_upload'.trParams({'n': '${outbox.pending.value}'}),
+                              style: const TextStyle(color: AppColors.warning, fontSize: 13)),
+                        ),
+                      ]),
+                    )),
+              Obx(() => _ShiftStrip(shift: att.shift.value)),
+              const SizedBox(height: 12),
               Obx(() {
                 final log = att.todayLog.value;
                 final t = DateFormat('HH:mm');
@@ -48,44 +66,41 @@ class HomeScreen extends StatelessWidget {
                   state: att.isCheckedOut
                       ? DutyState.dayComplete
                       : (att.isCheckedIn ? DutyState.onDuty : DutyState.notCheckedIn),
-                  shiftLabel: _shiftLabel(att.shift.value),
                   checkInTime: inAt == null ? null : t.format(inAt),
                   checkOutTime: outAt == null ? null : t.format(outAt),
-                  hours: att.hoursWorked,
+                  hours: inAt == null ? null : att.hoursWorked,
                   lateMinutes: (log?.isLate ?? false) ? log!.lateMinutes.toInt() : null,
                   failure: att.loadFailure.value?.message(AuthController.lang),
                   waiting: att.isLoading.value && log == null,
                   onPunch: () => Get.toNamed(att.isCheckedIn ? AppRoutes.checkOutFlow : AppRoutes.checkInFlow),
                 );
               }),
-              Obx(() => outbox.pending.value == 0
-                  ? const SizedBox.shrink()
-                  : Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: Row(children: [
-                        const Icon(Icons.cloud_upload_outlined, size: 20, color: AppColors.warning),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text('pending_upload'.trParams({'n': '${outbox.pending.value}'}),
-                              style: const TextStyle(color: AppColors.warning, fontSize: 14)),
-                        ),
-                      ]),
-                    )),
               const SizedBox(height: 16),
-              _ActionTile(
-                icon: Icons.history,
-                label: 'attendance_history'.tr,
-                onTap: () => Get.to(() => const AttendanceHistoryScreen()),
-              ),
-              _ActionTile(
-                icon: Icons.event_busy,
-                label: 'leave_and_corrections'.tr,
-                onTap: () => Get.to(() => const LeaveScreen()),
-              ),
-              _ActionTile(
-                icon: Icons.report_problem_outlined,
-                label: 'report_issue'.tr,
-                onTap: () => Get.to(() => const ReportIssueScreen()),
+              Text('quick_actions'.tr, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+              const SizedBox(height: 8),
+              GridView.count(
+                crossAxisCount: 3,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                mainAxisSpacing: 8,
+                crossAxisSpacing: 8,
+                children: [
+                  _Action(
+                    icon: Icons.history,
+                    label: 'attendance_history'.tr,
+                    onTap: () => Get.to(() => const AttendanceHistoryScreen()),
+                  ),
+                  _Action(
+                    icon: Icons.event_busy,
+                    label: 'leave_and_corrections'.tr,
+                    onTap: () => Get.to(() => const LeaveScreen()),
+                  ),
+                  _Action(
+                    icon: Icons.report_problem_outlined,
+                    label: 'report_issue'.tr,
+                    onTap: () => Get.to(() => const ReportIssueScreen()),
+                  ),
+                ],
               ),
             ],
           ),
@@ -93,61 +108,80 @@ class HomeScreen extends StatelessWidget {
       ),
     );
   }
-
-  static String _shiftLabel(EffectiveShiftDto? s) =>
-      s == null ? 'no_shift_today'.tr : '${'shift'.tr}: ${s.startTime} – ${s.endTime}';
 }
 
 class _Header extends StatelessWidget {
   final String name;
-  final String ward;
-  const _Header({required this.name, required this.ward});
+  final String subtitle;
+  final String role;
+  const _Header({required this.name, required this.subtitle, required this.role});
 
   @override
-  Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('${'greeting_prefix'.tr}, $name',
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-          if (ward.isNotEmpty)
-            Text(ward, style: const TextStyle(color: AppColors.subtle, fontSize: 15)),
-        ],
-      );
+  Widget build(BuildContext context) => Row(children: [
+        const CircleAvatar(
+          radius: 26,
+          backgroundColor: AppColors.primarySurface,
+          child: Icon(Icons.person, color: AppColors.primary),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            Text(role, style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),
+            if (subtitle.isNotEmpty)
+              Text(subtitle, style: const TextStyle(color: AppColors.subtle, fontSize: 12)),
+          ]),
+        ),
+      ]);
 }
 
-class _ActionTile extends StatelessWidget {
+class _ShiftStrip extends StatelessWidget {
+  final EffectiveShiftDto? shift;
+  const _ShiftStrip({required this.shift});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = shift;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.primarySurface,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(children: [
+        const Icon(Icons.schedule, color: AppColors.primary, size: 20),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(s == null ? 'no_shift_today'.tr : '${'shift'.tr}: ${s.startTime} – ${s.endTime}',
+              style: const TextStyle(fontWeight: FontWeight.w600)),
+        ),
+      ]),
+    );
+  }
+}
+
+class _Action extends StatelessWidget {
   final IconData icon;
   final String label;
   final VoidCallback onTap;
-  const _ActionTile({required this.icon, required this.label, required this.onTap});
+  const _Action({required this.icon, required this.label, required this.onTap});
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Material(
-          color: AppColors.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-            side: const BorderSide(color: AppColors.border),
+  Widget build(BuildContext context) => InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.border),
           ),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 64),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                child: Row(children: [
-                  Icon(icon, color: AppColors.primary, size: 30),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Text(label, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
-                  ),
-                  const Icon(Icons.chevron_right, color: AppColors.subtle),
-                ]),
-              ),
-            ),
-          ),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(icon, color: AppColors.primary, size: 28),
+            const SizedBox(height: 6),
+            Text(label, textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(fontSize: 11)),
+          ]),
         ),
       );
 }

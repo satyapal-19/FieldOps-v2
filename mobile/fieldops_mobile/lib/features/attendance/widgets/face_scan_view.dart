@@ -71,7 +71,7 @@ class FaceScanView extends StatelessWidget {
         Container(
           width: double.infinity,
           color: _problem ? AppColors.errorSurface : AppColors.surface,
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -81,19 +81,19 @@ class FaceScanView extends StatelessWidget {
                   key: ValueKey(text),
                   children: [
                     CircleAvatar(
-                      radius: 32,
+                      radius: 22,
                       backgroundColor: _problem ? AppColors.error : AppColors.primary,
-                      child: Icon(_icon, size: 38, color: Colors.white),
+                      child: Icon(_icon, size: 24, color: Colors.white),
                     ),
-                    const SizedBox(width: 16),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Text(
                         text,
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w800,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
                           color: _problem ? AppColors.error : AppColors.onSurface,
                         ),
                       ),
@@ -102,7 +102,7 @@ class FaceScanView extends StatelessWidget {
                 ),
               ),
               if (total > 1) ...[
-                const SizedBox(height: 14),
+                const SizedBox(height: 10),
                 _Progress(completed: completed, total: total),
               ],
             ],
@@ -177,7 +177,7 @@ class _Progress extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 6),
               child: Icon(
                 i < completed ? Icons.check_circle : Icons.circle_outlined,
-                size: 26,
+                size: 20,
                 color: i < completed ? AppColors.success : AppColors.subtle,
               ),
             ),
