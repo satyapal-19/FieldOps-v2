@@ -26,6 +26,16 @@ class TileSource {
 
   static const publicUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
+  /// Whether any of [points] (latitude, longitude) lies outside this pack, so the
+  /// map needs public OSM tiles there too (a trial ward outside SMKMC, say).
+  /// False for a non-pack source or a pack without bounds (it covers everything).
+  bool misses(Iterable<(double, double)> points) {
+    final b = bounds;
+    if (!isPack || b == null || b.length != 4) return false;
+    final [west, south, east, north] = b;
+    return points.any((p) => p.$1 < south || p.$1 > north || p.$2 < west || p.$2 > east);
+  }
+
   /// [packAvailable] is null when the server's manifest could not be read.
   static TileSource resolve({
     required String override,

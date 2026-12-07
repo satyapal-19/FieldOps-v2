@@ -75,8 +75,8 @@ class PunchHero extends StatelessWidget {
           ),
         const SizedBox(height: 12),
         Row(children: [
-          _Stat(label: 'check_in'.tr, value: checkInTime ?? '—'),
-          _Stat(label: 'check_out'.tr, value: checkOutTime ?? '—'),
+          _Stat(label: 'home_time_in'.tr, value: checkInTime ?? '—'),
+          _Stat(label: 'home_time_out'.tr, value: checkOutTime ?? '—'),
           _Stat(label: 'hours'.tr, value: hours ?? '—'),
         ]),
         if (lateMinutes != null)

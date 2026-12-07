@@ -41,6 +41,27 @@ void main() {
     expect(s.bounds, isNull);
   });
 
+  group('misses: points outside the pack need public tiles', () {
+    final pack = TileSource.resolve(
+      override: '',
+      apiBaseUrl: api,
+      packAvailable: true,
+      bounds: [74.5, 16.76, 74.72, 16.93],
+    );
+    for (final (label, source, points, expected) in [
+      ('Sangli ward inside the pack', pack, [(16.85, 74.58)], false),
+      ('demo ward at Chincholi Bhose', pack, [(17.70, 75.31)], true),
+      ('one corner outside is enough', pack, [(16.85, 74.58), (16.95, 74.6)], true),
+      ('no points', pack, <(double, double)>[], false),
+      ('pack without bounds covers everything',
+          TileSource.resolve(override: '', apiBaseUrl: api, packAvailable: true), [(17.7, 75.31)], false),
+      ('public OSM is never missing', TileSource.resolve(override: '', apiBaseUrl: api, packAvailable: false),
+          [(17.7, 75.31)], false),
+    ]) {
+      test(label, () => expect(source.misses(points), expected));
+    }
+  });
+
   for (final (label, available, base) in [
     ('no pack installed', false, api),
     ('manifest unreadable', null, api),

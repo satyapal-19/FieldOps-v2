@@ -181,6 +181,14 @@ class _BeatMapScreenState extends State<BeatMapScreen> {
   Widget build(BuildContext context) {
     final route = _route?.points.map((p) => LatLng(p.latitude.toDouble(), p.longitude.toDouble())).toList() ?? [];
     final wardName = _ward == null ? '' : (AuthController.lang == 'mr' ? _ward!.nameMr : _ward!.name);
+    // Public OSM under the pack only where the pack has no tiles (a ward or phone outside
+    // SMKMC, such as a trial ward). Online only: public tiles are never pre-downloaded.
+    final tiles = _tiles;
+    final needsPublic = tiles != null &&
+        tiles.misses([
+          for (final r in _rings) ...r.map((p) => (p.latitude, p.longitude)),
+          if (_me != null) (_me!.latitude, _me!.longitude),
+        ]);
     return Scaffold(
       appBar: AppBar(
         title: Text(wardName.isEmpty ? 'nav_map'.tr : wardName),
@@ -191,9 +199,20 @@ class _BeatMapScreenState extends State<BeatMapScreen> {
       body: Stack(children: [
         FlutterMap(
           mapController: _map,
-          options: const MapOptions(initialCenter: _fallbackCentre, initialZoom: 14),
+          options: const MapOptions(
+            initialCenter: _fallbackCentre,
+            initialZoom: 14,
+            // North stays up: a turned map confuses field staff and hides the compass reset.
+            interactionOptions: InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
+          ),
           children: [
-            if (_tiles case final t?)
+            if (needsPublic)
+              TileLayer(
+                urlTemplate: TileSource.publicUrl,
+                userAgentPackageName: 'com.smkmc.fieldops_mobile',
+                evictErrorTileStrategy: EvictErrorTileStrategy.notVisible,
+              ),
+            if (tiles case final t?)
               TileLayer(
                 urlTemplate: t.url,
                 userAgentPackageName: 'com.smkmc.fieldops_mobile',
@@ -233,10 +252,11 @@ class _BeatMapScreenState extends State<BeatMapScreen> {
         ),
         if (_loading) const LinearProgressIndicator(),
         if (_route != null)
+          // At the top, so it never covers the OpenStreetMap attribution at the bottom.
           Positioned(
             left: 12,
             right: 12,
-            bottom: 24,
+            top: 12,
             child: Card(
               child: Padding(
                 padding: const EdgeInsets.all(12),
