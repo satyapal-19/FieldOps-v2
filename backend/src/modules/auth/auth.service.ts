@@ -94,7 +94,7 @@ export class AuthService {
       return answer;
     }
 
-    const code = generateOtp();
+    const code = settings.otpFixedCode ?? generateOtp();
     await this.uow.run(async (tx) => {
       await this.repo.closeOpenOtps(phone, now, tx);
       await this.repo.insertOtp(

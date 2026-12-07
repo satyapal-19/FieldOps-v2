@@ -213,6 +213,16 @@ describe('validateEnv', () => {
       expect(validateEnv(prod).OTP_SENDER).toBe('disabled');
     });
 
+    it('accepts a 6-digit fixed OTP, also in production, and refuses anything else', () => {
+      expect(validateEnv({ ...prod, OTP_FIXED_CODE: '123456' }).OTP_FIXED_CODE).toBe('123456');
+      expect(validateEnv(prod).OTP_FIXED_CODE).toBeUndefined();
+      for (const bad of ['12345', '1234567', '12345a']) {
+        expect(() => validateEnv({ ...prod, OTP_FIXED_CODE: bad })).toThrow(
+          /OTP_FIXED_CODE must be 6 digits/,
+        );
+      }
+    });
+
     it('refuses OTP_SENDER=log in production', () => {
       expect(() => validateEnv({ ...prod, OTP_SENDER: 'log' })).toThrow(
         /OTP_SENDER=log is not allowed/,

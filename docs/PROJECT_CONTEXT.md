@@ -72,6 +72,7 @@ sustain 50 punches/s, p95 < 500 ms, zero duplicates · ~17M ping rows at 90 days
 | Capacity | 4 vCPU, 8–16 GB RAM |
 | Internet from server | May be restricted; nothing core needs it; FCM best-effort + in-app polling |
 | SMS / WhatsApp | None approved; adapters ship off, enabled by config |
+| Trial sign-in without SMS | Until SMKC's SMS gateway is connected, `OTP_FIXED_CODE` (6 digits, off by default) makes every OTP that code and sends nothing. Allowed in production by the team's choice (10 Nov 2026) for trials only; the API warns at every start, and it must be removed before real use (anyone who knows a staff phone number can sign in). Trial servers load demo staff, ward, tasks and holidays with `npm run db:seed:demo` (`--allow-production` needed on a production configuration) |
 | Map tiles | Own offline OSM tile pack served by our backend |
 | Backups | Scripts + schedule in the administrator manual |
 | TLS | Certificate supplied by SMKC; tested with self-signed |

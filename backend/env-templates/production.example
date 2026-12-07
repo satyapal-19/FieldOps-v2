@@ -34,6 +34,9 @@ OTP_SENDER=disabled
 OTP_TTL_SECONDS=300
 OTP_MAX_ATTEMPTS=5
 OTP_MAX_PER_15_MIN=3
+# Trials before the SMS gateway exists: every OTP is this 6-digit code and nothing is sent.
+# Anyone who knows a staff phone number can then sign in as them. Remove it before real use.
+# OTP_FIXED_CODE=123456
 # Wrong passwords in a row before web sign-in locks, and for how long.
 AUTH_MAX_FAILED_LOGINS=5
 AUTH_LOCK_MINUTES=15

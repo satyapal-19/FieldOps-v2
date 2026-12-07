@@ -31,6 +31,7 @@ export interface Env {
   OTP_TTL_SECONDS: number;
   OTP_MAX_ATTEMPTS: number;
   OTP_MAX_PER_15_MIN: number;
+  OTP_FIXED_CODE?: string;
   AUTH_MAX_FAILED_LOGINS: number;
   AUTH_LOCK_MINUTES: number;
   SMS_GATEWAY_URL?: string;
@@ -168,6 +169,13 @@ const schema = Joi.object<Env>({
   OTP_TTL_SECONDS: Joi.number().integer().min(60).max(900).default(300),
   OTP_MAX_ATTEMPTS: Joi.number().integer().min(1).max(10).default(5),
   OTP_MAX_PER_15_MIN: Joi.number().integer().min(1).max(20).default(3),
+  // Every OTP is this code and nothing is sent: for trials before the SMS gateway exists.
+  // Allowed in production by the team's choice (10 Nov 2026); the API warns at every start.
+  // Anyone who knows a staff phone number can sign in as that person while it is set.
+  OTP_FIXED_CODE: Joi.string()
+    .pattern(/^\d{6}$/)
+    .optional()
+    .messages({ 'string.pattern.base': 'OTP_FIXED_CODE must be 6 digits' }),
   AUTH_MAX_FAILED_LOGINS: Joi.number().integer().min(3).max(20).default(5),
   AUTH_LOCK_MINUTES: Joi.number().integer().min(1).max(1440).default(15),
   // Not validated as a URI: the {placeholders} are not legal URI characters until filled.

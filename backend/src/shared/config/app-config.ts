@@ -125,6 +125,8 @@ export class AppConfig {
     otpTtlSeconds: number;
     otpMaxAttempts: number;
     otpMaxPerWindow: number;
+    /** Every OTP is this code and nothing is sent (OTP_FIXED_CODE), or null. */
+    otpFixedCode: string | null;
     maxFailedLogins: number;
     loginLockMinutes: number;
     sms: {
@@ -147,6 +149,7 @@ export class AppConfig {
       otpTtlSeconds: c.get('OTP_TTL_SECONDS', { infer: true }),
       otpMaxAttempts: c.get('OTP_MAX_ATTEMPTS', { infer: true }),
       otpMaxPerWindow: c.get('OTP_MAX_PER_15_MIN', { infer: true }),
+      otpFixedCode: c.get('OTP_FIXED_CODE', { infer: true }) ?? null,
       maxFailedLogins: c.get('AUTH_MAX_FAILED_LOGINS', { infer: true }),
       loginLockMinutes: c.get('AUTH_LOCK_MINUTES', { infer: true }),
       sms: {

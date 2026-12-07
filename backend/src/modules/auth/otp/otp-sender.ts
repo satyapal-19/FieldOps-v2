@@ -30,6 +30,28 @@ export class LogOtpSender extends OtpSender {
   }
 }
 
+/**
+ * OTP_FIXED_CODE is set: every code is that fixed code and nothing is sent. For trials before
+ * SMKC's SMS gateway is connected. Anyone who knows a staff phone number can sign in as them,
+ * so the API says so loudly at every start.
+ */
+export class FixedOtpSender extends OtpSender {
+  readonly name = 'fixed';
+  private readonly logger = new Logger('OtpSender');
+
+  constructor() {
+    super();
+    this.logger.warn(
+      'OTP_FIXED_CODE is set: every sign-in code is the same fixed code and no SMS is sent. ' +
+        'Anyone who knows a staff phone number can sign in. Remove it before real use.',
+    );
+  }
+
+  async send(): Promise<void> {
+    // Nothing to deliver: the staff member already knows the fixed code.
+  }
+}
+
 export class DisabledOtpSender extends OtpSender {
   readonly name = 'disabled';
 
