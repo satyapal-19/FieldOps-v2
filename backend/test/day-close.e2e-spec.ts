@@ -7,7 +7,7 @@
 import { randomUUID } from 'node:crypto';
 import { AttendanceJobsService } from '../src/modules/attendance/attendance-jobs.service';
 import { AttendanceLog } from '../src/modules/attendance/entities/attendance-log.entity';
-import type { Staff } from '../src/modules/staff/entities/staff.entity';
+import { Staff } from '../src/modules/staff/entities/staff.entity';
 import { Role, type StaffRole } from '../src/shared/auth/roles';
 import { Clock, FixedClock } from '../src/shared/clock/clock';
 import { bearerFor, createTestApp, insertOffice, insertWard, seedStaff, TestApp } from './helpers';
@@ -62,6 +62,7 @@ describe('day close (e2e)', () => {
       ['WK3', Role.WORKER, w1, 'IN1', null],
       ['WK4', Role.WORKER, w1, 'IN1', null],
       ['WK5', Role.WORKER, w1, 'IN1', null], // not placed on DAY: not expected
+      ['WK6', Role.WORKER, w1, 'IN1', null], // placed on DAY, then deactivated: not expected
       ['OF1', Role.OFFICE_STAFF, null, 'ADM', office],
       ['OF2', Role.OFFICE_STAFF, null, 'ADM', office], // joins on DAY: not absent before
     ];
@@ -78,7 +79,7 @@ describe('day close (e2e)', () => {
     }
     for (const body of [
       { date: DAY, staffId: s.IN1.id, wardId: w1 },
-      ...['WK1', 'WK2', 'WK3', 'WK4'].map((k) => ({
+      ...['WK1', 'WK2', 'WK3', 'WK4', 'WK6'].map((k) => ({
         date: DAY,
         staffId: s[k].id,
         inspectorId: s.IN1.id,
@@ -86,6 +87,8 @@ describe('day close (e2e)', () => {
     ]) {
       await http.post('/api/v1/assignments').set('Authorization', tok.WI1).send(body).expect(201);
     }
+    // WK6 left the job after being placed; the placement stays in the plan.
+    await t.dataSource.getRepository(Staff).update({ id: s.WK6.id }, { isActive: false });
     // WK2 asked for DAY off beforehand, and the inspector approved.
     const leave = await http
       .post('/api/v1/leave')
@@ -114,6 +117,7 @@ describe('day close (e2e)', () => {
     expect(await statusOf('OF1')).toBe('ABSENT'); // Monday, no check-in
     expect(await statusOf('OF1', '2026-11-01')).toBe('HOLIDAY_OFF'); // Sunday
     expect(await statusOf('WK5')).toBeNull(); // not placed that day
+    expect(await statusOf('WK6')).toBeNull(); // deactivated after being placed
     expect(await statusOf('WI1')).toBe('ABSENT'); // ward inspectors have no assignment row
     expect(await statusOf('OF2')).toBe('ABSENT'); // joined that morning
     expect(await statusOf('OF2', '2026-11-01')).toBeNull(); // not yet on the rolls

@@ -328,8 +328,11 @@ export class AttendanceJobsService {
     unplaced: { officeIds: string[]; wardInspectors: Staff[] },
   ): Promise<Map<string, { wardId: string | null; assignmentId: string | null }>> {
     const expected = new Map<string, { wardId: string | null; assignmentId: string | null }>();
-    for (const p of await this.rosters.approvedPlacements(date)) {
-      expected.set(p.staffId, { wardId: p.wardId, assignmentId: p.assignmentId });
+    const placements = await this.rosters.approvedPlacements(date);
+    // A placement planned before someone was deactivated (left the job) does not make them due.
+    const active = await this.staff.findActiveIds(placements.map((p) => p.staffId));
+    for (const p of placements) {
+      if (active.has(p.staffId)) expected.set(p.staffId, { wardId: p.wardId, assignmentId: p.assignmentId });
     }
     for (const s of unplaced.wardInspectors) {
       if (!expected.has(s.id)) expected.set(s.id, { wardId: s.homeWardId!, assignmentId: null });
