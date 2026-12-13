@@ -99,6 +99,12 @@ export const STAFF_ROUTES: readonly StaffRoute[] = [
     label: { en: 'Staff', mr: 'कर्मचारी' },
     menu: true,
   },
+  {
+    path: '/places',
+    roles: ['ADMIN'],
+    label: { en: 'Wards and offices', mr: 'प्रभाग व कार्यालये' },
+    menu: true,
+  },
 ];
 
 /** Pages anyone may open without signing in. */
