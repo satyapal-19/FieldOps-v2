@@ -3,7 +3,7 @@
 # Windows PowerShell 5.1 on Windows Server 2012 R2 or later; no modules beyond the built-in ones.
 
 $script:EventSource = 'FieldOps-Backup'
-$script:SecretsDir = 'C:\fieldops\secrets'
+$script:SecretsDir = 'C:\fieldops\secrets'  # secret-scan: allow (a folder path, not a secret)
 
 function Write-BackupLog([string]$LogFile, [string]$Message) {
   $line = '{0}  {1}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $Message
