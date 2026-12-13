@@ -31,8 +31,8 @@ $ErrorActionPreference = 'Stop'
 
 function Set-AdminOnlyAcl([string]$Path) {
   # Remove inherited rights; only SYSTEM and Administrators keep full control.
-  & icacls $Path /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null
-  if ($LASTEXITCODE -ne 0) { throw "icacls failed on $Path" }
+  $code = Invoke-Native { icacls $Path /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' }
+  if ($code -ne 0) { throw "icacls failed on $Path (exit code $code)" }
 }
 
 foreach ($dir in $BackupDir, $DumpDir, $script:SecretsDir) {
@@ -43,7 +43,7 @@ Set-AdminOnlyAcl $script:SecretsDir
 # The Oracle service account must write dumps into the directory object's folder.
 $oracleService = Get-CimInstance Win32_Service -Filter "Name LIKE 'OracleService%'" | Select-Object -First 1
 if ($oracleService -and $oracleService.StartName -and $oracleService.StartName -ne 'LocalSystem') {
-  & icacls $DumpDir /grant "$($oracleService.StartName):(OI)(CI)M" | Out-Null
+  Invoke-Native { icacls $DumpDir /grant "$($oracleService.StartName):(OI)(CI)M" } | Out-Null
 }
 
 if ($SaveSecrets) {

@@ -55,8 +55,7 @@ dumpfile=$verifyName.dmp
 logfile=$verifyName.log
 sqlfile=$verifyName.sql
 "@ | Out-File -Encoding ascii $par
-    & impdp "parfile=$par" 2>&1 | Out-Null
-    $exit = $LASTEXITCODE
+    $exit = Invoke-Native { impdp "parfile=$par" }
     Remove-Item $par -Force -ErrorAction SilentlyContinue
     $par = $null
     $copied += (Join-Path $DumpDir "$verifyName.log"), (Join-Path $DumpDir "$verifyName.sql")
@@ -88,8 +87,7 @@ sqlfile=$verifyName.sql
       $sevenZip = @("$env:ProgramFiles\7-Zip\7z.exe", "${env:ProgramFiles(x86)}\7-Zip\7z.exe") | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
       if (-not $passphrase -or -not $sevenZip) { $problems += 'cannot test the encrypted copy: 7-Zip or the passphrase is missing' }
       else {
-        & $sevenZip t "-p$passphrase" $archive | Out-Null
-        if ($LASTEXITCODE -ne 0) { $problems += "the encrypted copy $archive is damaged" }
+        if ((Invoke-Native { & $sevenZip t "-p$passphrase" $archive }) -ne 0) { $problems += "the encrypted copy $archive is damaged" }
       }
     } elseif (Test-Path $copy) {
       $problems += Test-Checksums $copy | ForEach-Object { "second copy: $_" }
@@ -102,7 +100,7 @@ sqlfile=$verifyName.sql
   Write-BackupLog $log "Backup $stamp is intact and restorable"
   Write-BackupEvent "FieldOps backup $stamp verified: intact and restorable." 'Information' 1010
 } catch {
-  $message = "Backup check FAILED: $($_.Exception.Message)"
+  $message = "Backup check FAILED: $(Format-BackupError $_)"
   Write-BackupLog $log $message
   Write-BackupEvent $message 'Error' 1011
   exit 1

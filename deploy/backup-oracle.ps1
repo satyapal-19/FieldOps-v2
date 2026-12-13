@@ -62,8 +62,7 @@ schemas=$Schema
 flashback_time=systimestamp
 reuse_dumpfiles=no
 "@ | Out-File -Encoding ascii $par
-  & expdp "parfile=$par" 2>&1 | Out-Null
-  $exit = $LASTEXITCODE
+  $exit = Invoke-Native { expdp "parfile=$par" }
   Remove-Item $par -Force -ErrorAction SilentlyContinue
   $par = $null
 
@@ -112,10 +111,10 @@ reuse_dumpfiles=no
     if ($passphrase -and $sevenZip) {
       # AES-256 with encrypted file names; 7-Zip tests the archive (all CRCs) after writing.
       $archive = Join-Path $OffsiteDir "fieldops-$stamp.7z"
-      & $sevenZip a -t7z -mhe=on "-p$passphrase" -mx=5 $archive (Join-Path $target '*') | Out-Null
-      if ($LASTEXITCODE -ne 0) { throw "7-Zip could not write $archive" }
-      & $sevenZip t "-p$passphrase" $archive | Out-Null
-      if ($LASTEXITCODE -ne 0) { throw "7-Zip test of $archive failed" }
+      $code = Invoke-Native { & $sevenZip a -t7z -mhe=on "-p$passphrase" -mx=5 $archive (Join-Path $target '*') }
+      if ($code -ne 0) { throw "7-Zip could not write $archive (exit code $code)" }
+      $code = Invoke-Native { & $sevenZip t "-p$passphrase" $archive }
+      if ($code -ne 0) { throw "7-Zip test of $archive failed (exit code $code)" }
       Copy-Item (Join-Path $target 'SHA256SUMS.txt') (Join-Path $OffsiteDir "fieldops-$stamp.SHA256SUMS.txt")
       Write-BackupLog $log "Encrypted copy written and tested: $archive"
       # Keep the same number of encrypted copies as local backups.
@@ -129,8 +128,8 @@ reuse_dumpfiles=no
     } else {
       if ($passphrase -and -not $sevenZip) { Write-BackupLog $log 'WARNING: an archive passphrase is saved but 7-Zip is not installed; copying without encryption.' }
       $copy = Join-Path $OffsiteDir $stamp
-      & robocopy $target $copy /E /R:2 /W:10 /NP /NFL /NDL | Out-Null
-      if ($LASTEXITCODE -ge 8) { throw "robocopy to $copy failed (exit code $LASTEXITCODE)" }
+      $code = Invoke-Native { robocopy $target $copy /E /R:2 /W:10 /NP /NFL /NDL }
+      if ($code -ge 8) { throw "robocopy to $copy failed (exit code $code)" }
       $problems = Test-Checksums $copy
       if ($problems) { throw "The copy in $copy does not match: $($problems -join '; ')" }
       Write-BackupLog $log "Copy written and checked: $copy"
@@ -157,7 +156,7 @@ reuse_dumpfiles=no
   Write-BackupLog $log "Backup $stamp finished"
   Write-BackupEvent "FieldOps backup $stamp finished ($sizeMb MB)." 'Information' 1000
 } catch {
-  $message = "Backup $stamp FAILED: $($_.Exception.Message)"
+  $message = "Backup $stamp FAILED: $(Format-BackupError $_)"
   Write-BackupLog $log $message
   Write-BackupEvent $message 'Error' 1001
   # A failed run leaves its folder for inspection; retention removes it after a day.

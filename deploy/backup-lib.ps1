@@ -48,6 +48,33 @@ function Get-BackupSecret([string]$Name, [string]$EnvFallback) {
   return $null
 }
 
+# Runs a native tool (expdp, impdp, 7z, robocopy, icacls) and returns its exit code.
+# Windows PowerShell 5.1 turns any stderr line of a native command into an error record, and
+# under $ErrorActionPreference = 'Stop' that aborts the script. Data Pump writes its banner to
+# stderr, so the scripts would fail with an empty message before the export even starts. Here the
+# preference is 'Continue' for the call only; the exit code and the tool's log decide success.
+# -Show keeps the tool's output on the console (restore, run by hand); otherwise it is discarded.
+function Invoke-Native([scriptblock]$Command, [switch]$Show) {
+  $previous = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  try {
+    if ($Show) { & $Command 2>&1 | ForEach-Object { Write-Host "$_" } }
+    else { & $Command *> $null }
+    return $LASTEXITCODE
+  } finally {
+    $ErrorActionPreference = $previous
+  }
+}
+
+# The text of a caught error, never empty (some errors carry no message).
+function Format-BackupError($ErrorRecord) {
+  $message = $ErrorRecord.Exception.Message
+  if (-not $message -or -not $message.Trim()) { $message = "$($ErrorRecord.Exception.GetType().Name) with no message" }
+  $where = $ErrorRecord.InvocationInfo.ScriptLineNumber
+  if ($where) { $message += " (line $where)" }
+  return $message
+}
+
 function Get-FileSha256([string]$Path) {
   return (Get-FileHash -Algorithm SHA256 -Path $Path).Hash.ToLowerInvariant()
 }

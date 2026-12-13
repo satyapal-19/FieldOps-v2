@@ -65,8 +65,7 @@ remap_schema=${SourceSchema}:$TargetSchema
 table_exists_action=$(if ($ReplaceExisting) { 'replace' } else { 'skip' })
 exclude=user
 "@ | Out-File -Encoding ascii $par
-  & impdp "parfile=$par"
-  $exit = $LASTEXITCODE
+  $exit = Invoke-Native -Show { impdp "parfile=$par" }
 } finally {
   Remove-Item $par -Force -ErrorAction SilentlyContinue
   Remove-Item $dumpCopy -Force -ErrorAction SilentlyContinue
