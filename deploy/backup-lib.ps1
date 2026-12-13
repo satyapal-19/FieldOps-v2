@@ -1,0 +1,111 @@
+# Shared helpers for the FieldOps backup, verify and restore scripts. Dot-source it:
+#   . (Join-Path $PSScriptRoot 'backup-lib.ps1')
+# Windows PowerShell 5.1 on Windows Server 2012 R2 or later; no modules beyond the built-in ones.
+
+$script:EventSource = 'FieldOps-Backup'
+$script:SecretsDir = 'C:\fieldops\secrets'
+
+function Write-BackupLog([string]$LogFile, [string]$Message) {
+  $line = '{0}  {1}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $Message
+  Write-Output $line
+  if ($LogFile) { Add-Content -Path $LogFile -Value $line -Encoding UTF8 }
+}
+
+# Writes to the Windows Application log, so the server's monitoring (or a scheduled
+# "on event" task that emails the administrator) sees failures. Silent if the source
+# was never registered (install-backup-tasks.ps1 registers it as administrator).
+function Write-BackupEvent([string]$Message, [ValidateSet('Information', 'Warning', 'Error')][string]$Type = 'Information', [int]$Id = 1000) {
+  try {
+    if ([System.Diagnostics.EventLog]::SourceExists($script:EventSource)) {
+      Write-EventLog -LogName Application -Source $script:EventSource -EntryType $Type -EventId $Id -Message $Message
+    }
+  } catch { }
+}
+
+Add-Type -AssemblyName System.Security
+
+# Secrets saved by install-backup-tasks.ps1 -SaveSecrets: encrypted with Windows DPAPI for
+# this machine (useless if copied elsewhere) in a folder only SYSTEM and Administrators can open.
+function Save-BackupSecret([string]$Name, [System.Security.SecureString]$Value) {
+  New-Item -ItemType Directory -Force $script:SecretsDir | Out-Null
+  $plain = [System.Net.NetworkCredential]::new('', $Value).Password
+  $bytes = [System.Text.Encoding]::UTF8.GetBytes($plain)
+  $protected = [System.Security.Cryptography.ProtectedData]::Protect($bytes, $null, 'LocalMachine')
+  [System.IO.File]::WriteAllBytes((Join-Path $script:SecretsDir "$Name.bin"), $protected)
+}
+
+# Returns the saved secret, or the environment variable $EnvFallback (older installs), or $null.
+function Get-BackupSecret([string]$Name, [string]$EnvFallback) {
+  $file = Join-Path $script:SecretsDir "$Name.bin"
+  if (Test-Path $file) {
+    $bytes = [System.Security.Cryptography.ProtectedData]::Unprotect([System.IO.File]::ReadAllBytes($file), $null, 'LocalMachine')
+    return [System.Text.Encoding]::UTF8.GetString($bytes)
+  }
+  if ($EnvFallback) {
+    $value = [Environment]::GetEnvironmentVariable($EnvFallback)
+    if ($value) { return $value }
+  }
+  return $null
+}
+
+function Get-FileSha256([string]$Path) {
+  return (Get-FileHash -Algorithm SHA256 -Path $Path).Hash.ToLowerInvariant()
+}
+
+# SHA256SUMS.txt in the backup folder: "<hash>  <relative path>" per file (sha256sum format,
+# so it can also be checked on Linux with `sha256sum -c`).
+function Write-Checksums([string]$Folder) {
+  $sums = Join-Path $Folder 'SHA256SUMS.txt'
+  $lines = Get-ChildItem -Path $Folder -File -Recurse |
+    Where-Object { $_.Name -ne 'SHA256SUMS.txt' } |
+    Sort-Object FullName |
+    ForEach-Object {
+      $relative = $_.FullName.Substring($Folder.TrimEnd('\').Length + 1).Replace('\', '/')
+      '{0}  {1}' -f (Get-FileSha256 $_.FullName), $relative
+    }
+  Set-Content -Path $sums -Value $lines -Encoding ASCII
+  return $sums
+}
+
+# Re-hashes every file listed in SHA256SUMS.txt. Returns the list of problems (empty = intact).
+function Test-Checksums([string]$Folder) {
+  $sums = Join-Path $Folder 'SHA256SUMS.txt'
+  if (-not (Test-Path $sums)) { return @("SHA256SUMS.txt is missing in $Folder") }
+  $problems = @()
+  foreach ($line in Get-Content $sums) {
+    if (-not $line.Trim()) { continue }
+    $hash, $relative = $line -split '  ', 2
+    $file = Join-Path $Folder ($relative.Replace('/', '\'))
+    if (-not (Test-Path $file)) { $problems += "missing: $relative"; continue }
+    if ((Get-FileSha256 $file) -ne $hash) { $problems += "changed or damaged: $relative" }
+  }
+  return $problems
+}
+
+# Only folders this script made (named yyyyMMdd-HHmm) are ever considered for deletion.
+function Get-BackupFolders([string]$BackupDir) {
+  if (-not (Test-Path $BackupDir)) { return @() }
+  return Get-ChildItem -Path $BackupDir -Directory |
+    Where-Object { $_.Name -match '^\d{8}-\d{4}$' } |
+    Sort-Object Name -Descending
+}
+
+# Grandfather-father-son retention: the newest $Daily backups, the newest backup of each of
+# the last $Weekly weeks and of each of the last $Monthly months. Returns the folders to delete.
+# A backup without a valid checksum file (a failed run) is never what keeps a week or month.
+function Select-ExpiredBackups([System.IO.DirectoryInfo[]]$Folders, [int]$Daily, [int]$Weekly, [int]$Monthly) {
+  $keep = @{}
+  $complete = $Folders | Where-Object { Test-Path (Join-Path $_.FullName 'SHA256SUMS.txt') }
+  $complete | Select-Object -First $Daily | ForEach-Object { $keep[$_.Name] = $true }
+  $culture = [System.Globalization.CultureInfo]::InvariantCulture
+  $weeks = @{}; $months = @{}
+  foreach ($f in $complete) {
+    $date = [datetime]::ParseExact($f.Name.Substring(0, 8), 'yyyyMMdd', $culture)
+    $week = '{0}-{1}' -f $date.Year, $culture.Calendar.GetWeekOfYear($date, 'FirstFourDayWeek', 'Monday')
+    $month = $date.ToString('yyyy-MM')
+    if (-not $weeks.ContainsKey($week) -and $weeks.Count -lt $Weekly) { $weeks[$week] = $true; $keep[$f.Name] = $true }
+    if (-not $months.ContainsKey($month) -and $months.Count -lt $Monthly) { $months[$month] = $true; $keep[$f.Name] = $true }
+  }
+  # Incomplete folders older than a day are leftovers of failed runs.
+  return $Folders | Where-Object { -not $keep.ContainsKey($_.Name) -and $_.LastWriteTime -lt (Get-Date).AddDays(-1) }
+}
