@@ -48,6 +48,10 @@ doc/HealthApi.md
 doc/HealthDto.md
 doc/HolidayDto.md
 doc/HolidaysApi.md
+doc/ImportStaffDto.md
+doc/ImportStaffResultDto.md
+doc/ImportStaffRowDto.md
+doc/ImportStaffRowResultDto.md
 doc/InboxDto.md
 doc/LeaveApi.md
 doc/LeavePageDto.md
@@ -211,6 +215,10 @@ lib/src/model/generate_assignments_dto.dart
 lib/src/model/generate_assignments_result_dto.dart
 lib/src/model/health_dto.dart
 lib/src/model/holiday_dto.dart
+lib/src/model/import_staff_dto.dart
+lib/src/model/import_staff_result_dto.dart
+lib/src/model/import_staff_row_dto.dart
+lib/src/model/import_staff_row_result_dto.dart
 lib/src/model/inbox_dto.dart
 lib/src/model/leave_page_dto.dart
 lib/src/model/leave_request_dto.dart
@@ -293,3 +301,7 @@ lib/src/model/ward_dto.dart
 lib/src/model/ward_page_dto.dart
 lib/src/serializers.dart
 pubspec.yaml
+test/import_staff_dto_test.dart
+test/import_staff_result_dto_test.dart
+test/import_staff_row_dto_test.dart
+test/import_staff_row_result_dto_test.dart

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -19,6 +19,8 @@ import { ProblemDetailsDto } from '../../shared/errors/problem-details.dto';
 import { StaffProfileDto } from '../staff/dto/staff-profile.dto';
 import {
   CreateStaffDto,
+  ImportStaffDto,
+  ImportStaffResultDto,
   ListStaffQueryDto,
   StaffPageDto,
   UpdateStaffDto,
@@ -68,6 +70,21 @@ export class StaffAdminController {
   })
   create(@CurrentUser() user: AuthUser, @Body() dto: CreateStaffDto): Promise<StaffProfileDto> {
     return this.staffAdmin.create(user, dto);
+  }
+
+  @Post('import')
+  @Roles(Role.ADMIN)
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Create staff from a spreadsheet (ADMIN, up to 500 rows per request)',
+    description:
+      'Codes instead of ids (wardCode, officeCode, reportsToCode). Each row is created on its own ' +
+      'with every rule of POST /staff; managers first. Rows already on file come back as EXISTS, ' +
+      'so the same file can be sent again after fixing the failed rows.',
+  })
+  @ApiOkResponse({ type: ImportStaffResultDto })
+  importStaff(@CurrentUser() user: AuthUser, @Body() dto: ImportStaffDto): Promise<ImportStaffResultDto> {
+    return this.staffAdmin.importStaff(user, dto);
   }
 
   @Patch(':id')

@@ -73,6 +73,11 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(HealthDto.serializer)
       ..add(HolidayDto.serializer)
       ..add(HolidayDtoHolidayTypeEnum.serializer)
+      ..add(ImportStaffDto.serializer)
+      ..add(ImportStaffResultDto.serializer)
+      ..add(ImportStaffRowDto.serializer)
+      ..add(ImportStaffRowResultDto.serializer)
+      ..add(ImportStaffRowResultDtoStatusEnum.serializer)
       ..add(InboxDto.serializer)
       ..add(LeavePageDto.serializer)
       ..add(LeaveRequestDto.serializer)
@@ -209,6 +214,13 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(FaceEnrolmentDto)]),
           () => ListBuilder<FaceEnrolmentDto>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(ImportStaffRowDto)]),
+          () => ListBuilder<ImportStaffRowDto>())
+      ..addBuilderFactory(
+          const FullType(
+              BuiltList, const [const FullType(ImportStaffRowResultDto)]),
+          () => ListBuilder<ImportStaffRowResultDto>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(LeaveRequestDto)]),
           () => ListBuilder<LeaveRequestDto>())

@@ -20,9 +20,13 @@ import {
   StaffRuleError,
 } from '../staff/staff.policy';
 import { StaffService, type StaffChanges } from '../staff/staff.service';
+import { planStaffImport } from './staff-import.policy';
 import { WardsService } from '../wards/wards.service';
 import type {
   CreateStaffDto,
+  ImportStaffDto,
+  ImportStaffResultDto,
+  ImportStaffRowResultDto,
   ListStaffQueryDto,
   StaffPageDto,
   UpdateStaffDto,
@@ -94,6 +98,78 @@ export class StaffAdminService {
       pageSize: query.pageSize,
       total,
     };
+  }
+
+  /**
+   * Creates staff from a spreadsheet, one row at a time through [create], so every rule
+   * applies and each row commits on its own. Rows whose employee code is already on file
+   * are left unchanged (EXISTS), so a file can be sent again after fixing failed rows.
+   */
+  async importStaff(actor: AuthUser, dto: ImportStaffDto): Promise<ImportStaffResultDto> {
+    const wardIds = new Map<string, string>();
+    for (let page = 1; ; page++) {
+      const batch = await this.wards.list(page, 100);
+      batch.items.forEach((w) => wardIds.set(w.code.toUpperCase(), w.id));
+      if (page * 100 >= batch.total) break;
+    }
+    const officeIds = new Map((await this.offices.list()).map((o) => [o.code.toUpperCase(), o.id]));
+    const { planned, rejected } = planStaffImport(dto.rows, { wardIds, officeIds });
+
+    const results: ImportStaffRowResultDto[] = rejected.map((r) => ({
+      row: r.row,
+      employeeCode: r.employeeCode,
+      status: 'FAILED',
+      code: ErrorCode.VALIDATION_FAILED,
+      reason: r.reason,
+    }));
+    const idByCode = new Map<string, string>();
+    for (const p of planned) {
+      const existing = await this.staff.findByEmployeeCode(p.employeeCode);
+      if (existing) {
+        idByCode.set(p.employeeCode, existing.id);
+        results.push({ row: p.row, employeeCode: p.employeeCode, status: 'EXISTS', staffId: existing.id });
+        continue;
+      }
+      try {
+        let reportsToId: string | undefined;
+        if (p.reportsToCode) {
+          reportsToId =
+            idByCode.get(p.reportsToCode) ?? (await this.staff.findByEmployeeCode(p.reportsToCode))?.id;
+          if (!reportsToId) {
+            throw new AppError(ErrorCode.RULE_VIOLATION, `No staff member with code ${p.reportsToCode} to report to`);
+          }
+        }
+        const created = await this.create(actor, {
+          employeeCode: p.employeeCode,
+          fullName: p.fullName,
+          fullNameMr: p.fullNameMr,
+          phone: p.phone,
+          role: p.role,
+          homeWardId: p.homeWardId,
+          officeId: p.officeId,
+          reportsToId,
+          department: p.department,
+          shiftStart: p.shiftStart,
+          shiftEnd: p.shiftEnd,
+          initialPassword: p.initialPassword,
+        });
+        idByCode.set(p.employeeCode, created.id);
+        results.push({ row: p.row, employeeCode: p.employeeCode, status: 'CREATED', staffId: created.id });
+      } catch (error) {
+        if (!(error instanceof AppError)) throw error;
+        const problems = error.details?.problems;
+        results.push({
+          row: p.row,
+          employeeCode: p.employeeCode,
+          status: 'FAILED',
+          code: error.code,
+          reason: Array.isArray(problems) ? `${error.message}: ${problems.join('; ')}` : error.message,
+        });
+      }
+    }
+    results.sort((a, b) => a.row - b.row);
+    const count = (status: ImportStaffRowResultDto['status']) => results.filter((r) => r.status === status).length;
+    return { created: count('CREATED'), existing: count('EXISTS'), failed: count('FAILED'), results };
   }
 
   async get(actor: AuthUser, id: string): Promise<StaffProfileDto> {

@@ -230,6 +230,26 @@ export interface paths {
         patch: operations["StaffAdminController_update"];
         trace?: never;
     };
+    "/api/v1/staff/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create staff from a spreadsheet (ADMIN, up to 500 rows per request)
+         * @description Codes instead of ids (wardCode, officeCode, reportsToCode). Each row is created on its own with every rule of POST /staff; managers first. Rows already on file come back as EXISTS, so the same file can be sent again after fixing the failed rows.
+         */
+        post: operations["StaffAdminController_importStaff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/wards": {
         parameters: {
             query?: never;
@@ -1728,6 +1748,71 @@ export interface components {
             shiftEnd: string;
             /** @description Only for ADMIN, WARD_INSPECTOR and OFFICE_STAFF (web sign-in). 10-72 characters. */
             initialPassword?: string;
+        };
+        ImportStaffRowDto: {
+            /** @example SMK-W-0042 */
+            employeeCode: string;
+            /** @example Sunil Patil */
+            fullName: string;
+            /** @example सुनील पाटील */
+            fullNameMr?: string;
+            /** @example 9812345678 */
+            phone: string;
+            /**
+             * @description ADMIN, WARD_INSPECTOR, INSPECTOR, WORKER or OFFICE_STAFF
+             * @example WORKER
+             */
+            role: string;
+            /**
+             * @description Required for WARD_INSPECTOR, INSPECTOR, WORKER
+             * @example W01
+             */
+            wardCode?: string;
+            /**
+             * @description Required for OFFICE_STAFF
+             * @example HQ
+             */
+            officeCode?: string;
+            /**
+             * @description Line manager's employee code: an existing person or one earlier in this import
+             * @example SMK-I-0007
+             */
+            reportsToCode?: string;
+            /** @example Sanitation */
+            department?: string;
+            /** @example 06:00 */
+            shiftStart?: string;
+            /** @example 14:00 */
+            shiftEnd?: string;
+            /** @description Web roles only (ADMIN, WARD_INSPECTOR, OFFICE_STAFF). Delete the file after importing. */
+            initialPassword?: string;
+        };
+        ImportStaffDto: {
+            /** @description Up to 500 rows per request, in file order */
+            rows: components["schemas"]["ImportStaffRowDto"][];
+        };
+        ImportStaffRowResultDto: {
+            /** @description 1-based data row in the request (header not counted) */
+            row: number;
+            employeeCode: string;
+            /**
+             * @description EXISTS: that employee code is already on file (left unchanged)
+             * @enum {string}
+             */
+            status: "CREATED" | "EXISTS" | "FAILED";
+            /** @description Error code when FAILED */
+            code?: string;
+            /** @description Why the row failed (English) */
+            reason?: string;
+            /** Format: uuid */
+            staffId?: string;
+        };
+        ImportStaffResultDto: {
+            created: number;
+            existing: number;
+            failed: number;
+            /** @description One entry per row, in row order */
+            results: components["schemas"]["ImportStaffRowResultDto"][];
         };
         UpdateStaffDto: {
             /**
@@ -3906,6 +3991,54 @@ export interface operations {
             };
             /** @description RULE_VIOLATION */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    StaffAdminController_importStaff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportStaffDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportStaffResultDto"];
+                };
+            };
+            /** @description Validation failed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

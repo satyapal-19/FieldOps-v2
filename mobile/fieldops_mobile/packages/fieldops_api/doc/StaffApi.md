@@ -11,6 +11,7 @@ Method | HTTP request | Description
 ------------- | ------------- | -------------
 [**staffAdminControllerCreate**](StaffApi.md#staffadmincontrollercreate) | **POST** /api/v1/staff | Create a staff member (ADMIN)
 [**staffAdminControllerGet**](StaffApi.md#staffadmincontrollerget) | **GET** /api/v1/staff/{id} | Get one staff member (yourself, or someone in your scope)
+[**staffAdminControllerImportStaff**](StaffApi.md#staffadmincontrollerimportstaff) | **POST** /api/v1/staff/import | Create staff from a spreadsheet (ADMIN, up to 500 rows per request)
 [**staffAdminControllerList**](StaffApi.md#staffadmincontrollerlist) | **GET** /api/v1/staff | List staff in your scope (paged, by employee code)
 [**staffAdminControllerUpdate**](StaffApi.md#staffadmincontrollerupdate) | **PATCH** /api/v1/staff/{id} | Update or deactivate a staff member (ADMIN, optimistic locking via expectedVersion)
 
@@ -93,6 +94,49 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **staffAdminControllerImportStaff**
+> ImportStaffResultDto staffAdminControllerImportStaff(importStaffDto)
+
+Create staff from a spreadsheet (ADMIN, up to 500 rows per request)
+
+Codes instead of ids (wardCode, officeCode, reportsToCode). Each row is created on its own with every rule of POST /staff; managers first. Rows already on file come back as EXISTS, so the same file can be sent again after fixing the failed rows.
+
+### Example
+```dart
+import 'package:fieldops_api/api.dart';
+
+final api = FieldopsApi().getStaffApi();
+final ImportStaffDto importStaffDto = ; // ImportStaffDto | 
+
+try {
+    final response = api.staffAdminControllerImportStaff(importStaffDto);
+    print(response);
+} catch on DioException (e) {
+    print('Exception when calling StaffApi->staffAdminControllerImportStaff: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **importStaffDto** | [**ImportStaffDto**](ImportStaffDto.md)|  | 
+
+### Return type
+
+[**ImportStaffResultDto**](ImportStaffResultDto.md)
+
+### Authorization
+
+[bearer](../README.md#bearer)
+
+### HTTP request headers
+
+ - **Content-Type**: application/json
  - **Accept**: application/json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)

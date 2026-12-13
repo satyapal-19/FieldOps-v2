@@ -16,6 +16,7 @@ import { PageHeader } from '@/shared/ui/page-header';
 import { Pager } from '@/shared/ui/pager';
 import { FaceEnrolment } from './face-enrolment';
 import { StaffForm } from './staff-form';
+import { StaffImport } from './staff-import';
 
 type Staff = Schemas['StaffProfileDto'];
 type Role = Staff['role'];
@@ -35,6 +36,7 @@ export function StaffPage() {
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<Staff | 'new' | null>(null);
   const [enrolling, setEnrolling] = useState<Staff | null>(null);
+  const [importing, setImporting] = useState(false);
 
   const list = useQuery({
     queryKey: ['staff', 'list', { q, staffRole, wardId, active, page }],
@@ -111,9 +113,14 @@ export function StaffPage() {
         subtitle={list.data ? L(`${list.data.total} people`, `${list.data.total} व्यक्ती`) : undefined}
         actions={
           isAdmin ? (
-            <button type="button" className="btn-primary" onClick={() => setEditing('new')}>
-              {L('Add staff', 'कर्मचारी जोडा')}
-            </button>
+            <div className="flex gap-2">
+              <button type="button" className="btn-secondary" onClick={() => setImporting(true)}>
+                {L('Import from file', 'फाइलमधून आयात')}
+              </button>
+              <button type="button" className="btn-primary" onClick={() => setEditing('new')}>
+                {L('Add staff', 'कर्मचारी जोडा')}
+              </button>
+            </div>
           ) : null
         }
       />
@@ -179,6 +186,9 @@ export function StaffPage() {
             onDone={() => setEditing(null)}
           />
         ) : null}
+      </Dialog>
+      <Dialog open={importing} wide title={L('Import staff from a file', 'फाइलमधून कर्मचारी आयात')} onClose={() => setImporting(false)}>
+        {importing ? <StaffImport onDone={() => setImporting(false)} /> : null}
       </Dialog>
       <Dialog
         open={enrolling !== null}

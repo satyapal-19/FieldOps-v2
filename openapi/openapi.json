@@ -1012,6 +1012,74 @@
         ]
       }
     },
+    "/api/v1/staff/import": {
+      "post": {
+        "description": "Codes instead of ids (wardCode, officeCode, reportsToCode). Each row is created on its own with every rule of POST /staff; managers first. Rows already on file come back as EXISTS, so the same file can be sent again after fixing the failed rows.",
+        "operationId": "StaffAdminController_importStaff",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportStaffDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportStaffResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create staff from a spreadsheet (ADMIN, up to 500 rows per request)",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
     "/api/v1/wards": {
       "get": {
         "operationId": "WardsController_list",
@@ -8963,6 +9031,150 @@
           "fullName",
           "phone",
           "role"
+        ]
+      },
+      "ImportStaffRowDto": {
+        "type": "object",
+        "properties": {
+          "employeeCode": {
+            "type": "string",
+            "example": "SMK-W-0042"
+          },
+          "fullName": {
+            "type": "string",
+            "example": "Sunil Patil"
+          },
+          "fullNameMr": {
+            "type": "string",
+            "example": "सुनील पाटील"
+          },
+          "phone": {
+            "type": "string",
+            "example": "9812345678"
+          },
+          "role": {
+            "type": "string",
+            "example": "WORKER",
+            "description": "ADMIN, WARD_INSPECTOR, INSPECTOR, WORKER or OFFICE_STAFF"
+          },
+          "wardCode": {
+            "type": "string",
+            "example": "W01",
+            "description": "Required for WARD_INSPECTOR, INSPECTOR, WORKER"
+          },
+          "officeCode": {
+            "type": "string",
+            "example": "HQ",
+            "description": "Required for OFFICE_STAFF"
+          },
+          "reportsToCode": {
+            "type": "string",
+            "example": "SMK-I-0007",
+            "description": "Line manager's employee code: an existing person or one earlier in this import"
+          },
+          "department": {
+            "type": "string",
+            "example": "Sanitation"
+          },
+          "shiftStart": {
+            "type": "string",
+            "example": "06:00"
+          },
+          "shiftEnd": {
+            "type": "string",
+            "example": "14:00"
+          },
+          "initialPassword": {
+            "type": "string",
+            "description": "Web roles only (ADMIN, WARD_INSPECTOR, OFFICE_STAFF). Delete the file after importing.",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "employeeCode",
+          "fullName",
+          "phone",
+          "role"
+        ]
+      },
+      "ImportStaffDto": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "description": "Up to 500 rows per request, in file order",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportStaffRowDto"
+            }
+          }
+        },
+        "required": [
+          "rows"
+        ]
+      },
+      "ImportStaffRowResultDto": {
+        "type": "object",
+        "properties": {
+          "row": {
+            "type": "number",
+            "description": "1-based data row in the request (header not counted)"
+          },
+          "employeeCode": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "CREATED",
+              "EXISTS",
+              "FAILED"
+            ],
+            "description": "EXISTS: that employee code is already on file (left unchanged)"
+          },
+          "code": {
+            "type": "string",
+            "description": "Error code when FAILED"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why the row failed (English)"
+          },
+          "staffId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "row",
+          "employeeCode",
+          "status"
+        ]
+      },
+      "ImportStaffResultDto": {
+        "type": "object",
+        "properties": {
+          "created": {
+            "type": "number"
+          },
+          "existing": {
+            "type": "number"
+          },
+          "failed": {
+            "type": "number"
+          },
+          "results": {
+            "description": "One entry per row, in row order",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportStaffRowResultDto"
+            }
+          }
+        },
+        "required": [
+          "created",
+          "existing",
+          "failed",
+          "results"
         ]
       },
       "UpdateStaffDto": {

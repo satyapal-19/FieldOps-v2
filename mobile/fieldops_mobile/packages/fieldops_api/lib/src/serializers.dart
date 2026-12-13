@@ -53,6 +53,10 @@ import 'package:fieldops_api/src/model/generate_assignments_dto.dart';
 import 'package:fieldops_api/src/model/generate_assignments_result_dto.dart';
 import 'package:fieldops_api/src/model/health_dto.dart';
 import 'package:fieldops_api/src/model/holiday_dto.dart';
+import 'package:fieldops_api/src/model/import_staff_dto.dart';
+import 'package:fieldops_api/src/model/import_staff_result_dto.dart';
+import 'package:fieldops_api/src/model/import_staff_row_dto.dart';
+import 'package:fieldops_api/src/model/import_staff_row_result_dto.dart';
 import 'package:fieldops_api/src/model/inbox_dto.dart';
 import 'package:fieldops_api/src/model/leave_page_dto.dart';
 import 'package:fieldops_api/src/model/leave_request_dto.dart';
@@ -176,6 +180,10 @@ part 'serializers.g.dart';
   GenerateAssignmentsResultDto,
   HealthDto,
   HolidayDto,
+  ImportStaffDto,
+  ImportStaffResultDto,
+  ImportStaffRowDto,
+  ImportStaffRowResultDto,
   InboxDto,
   LeavePageDto,
   LeaveRequestDto,

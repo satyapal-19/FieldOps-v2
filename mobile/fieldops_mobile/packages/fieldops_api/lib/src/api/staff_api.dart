@@ -10,6 +10,8 @@ import 'package:dio/dio.dart';
 
 import 'package:fieldops_api/src/api_util.dart';
 import 'package:fieldops_api/src/model/create_staff_dto.dart';
+import 'package:fieldops_api/src/model/import_staff_dto.dart';
+import 'package:fieldops_api/src/model/import_staff_result_dto.dart';
 import 'package:fieldops_api/src/model/problem_details_dto.dart';
 import 'package:fieldops_api/src/model/staff_page_dto.dart';
 import 'package:fieldops_api/src/model/staff_profile_dto.dart';
@@ -194,6 +196,107 @@ class StaffApi {
     }
 
     return Response<StaffProfileDto>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Create staff from a spreadsheet (ADMIN, up to 500 rows per request)
+  /// Codes instead of ids (wardCode, officeCode, reportsToCode). Each row is created on its own with every rule of POST /staff; managers first. Rows already on file come back as EXISTS, so the same file can be sent again after fixing the failed rows.
+  ///
+  /// Parameters:
+  /// * [importStaffDto] 
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [ImportStaffResultDto] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<ImportStaffResultDto>> staffAdminControllerImportStaff({ 
+    required ImportStaffDto importStaffDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/staff/import';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'bearer',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(ImportStaffDto);
+      _bodyData = _serializers.serialize(importStaffDto, specifiedType: _type);
+
+    } catch(error, stackTrace) {
+      throw DioException(
+         requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    ImportStaffResultDto? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null ? null : _serializers.deserialize(
+        rawResponse,
+        specifiedType: const FullType(ImportStaffResultDto),
+      ) as ImportStaffResultDto;
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ImportStaffResultDto>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

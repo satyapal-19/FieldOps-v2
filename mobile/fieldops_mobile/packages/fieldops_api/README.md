@@ -152,6 +152,7 @@ Class | Method | HTTP request | Description
 [*SpotChecksApi*](doc/SpotChecksApi.md) | [**spotChecksControllerSnooze**](doc/SpotChecksApi.md#spotcheckscontrollersnooze) | **POST** /api/v1/spot-checks/{id}/snooze | Ask for 10 more minutes, once
 [*StaffApi*](doc/StaffApi.md) | [**staffAdminControllerCreate**](doc/StaffApi.md#staffadmincontrollercreate) | **POST** /api/v1/staff | Create a staff member (ADMIN)
 [*StaffApi*](doc/StaffApi.md) | [**staffAdminControllerGet**](doc/StaffApi.md#staffadmincontrollerget) | **GET** /api/v1/staff/{id} | Get one staff member (yourself, or someone in your scope)
+[*StaffApi*](doc/StaffApi.md) | [**staffAdminControllerImportStaff**](doc/StaffApi.md#staffadmincontrollerimportstaff) | **POST** /api/v1/staff/import | Create staff from a spreadsheet (ADMIN, up to 500 rows per request)
 [*StaffApi*](doc/StaffApi.md) | [**staffAdminControllerList**](doc/StaffApi.md#staffadmincontrollerlist) | **GET** /api/v1/staff | List staff in your scope (paged, by employee code)
 [*StaffApi*](doc/StaffApi.md) | [**staffAdminControllerUpdate**](doc/StaffApi.md#staffadmincontrollerupdate) | **PATCH** /api/v1/staff/{id} | Update or deactivate a staff member (ADMIN, optimistic locking via expectedVersion)
 [*TasksApi*](doc/TasksApi.md) | [**tasksControllerAssigneeUpdate**](doc/TasksApi.md#taskscontrollerassigneeupdate) | **POST** /api/v1/tasks/{id}/updates | START or SUBMIT your task from the phone (retry-safe with clientUuid)
@@ -213,6 +214,10 @@ Class | Method | HTTP request | Description
  - [GenerateAssignmentsResultDto](doc/GenerateAssignmentsResultDto.md)
  - [HealthDto](doc/HealthDto.md)
  - [HolidayDto](doc/HolidayDto.md)
+ - [ImportStaffDto](doc/ImportStaffDto.md)
+ - [ImportStaffResultDto](doc/ImportStaffResultDto.md)
+ - [ImportStaffRowDto](doc/ImportStaffRowDto.md)
+ - [ImportStaffRowResultDto](doc/ImportStaffRowResultDto.md)
  - [InboxDto](doc/InboxDto.md)
  - [LeavePageDto](doc/LeavePageDto.md)
  - [LeaveRequestDto](doc/LeaveRequestDto.md)
