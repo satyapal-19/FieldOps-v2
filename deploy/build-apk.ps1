@@ -1,0 +1,61 @@
+# Builds the field-staff Android app for SMKC phones.
+#
+#   .\build-apk.ps1 -ApiBaseUrl https://fieldops.smkc.gov.in -VersionCode 2 -VersionName 1.0.1
+#
+# Signing: create the release key ONCE and keep it (and its passwords) safe, backed up away
+# from the build PC. If it is lost, installed apps can never be updated in place.
+#   keytool -genkeypair -v -keystore C:\fieldops-signing\fieldops-release.jks -keyalg RSA `
+#     -keysize 4096 -validity 10000 -alias fieldops
+# then write mobile\fieldops_mobile\android\key.properties (git-ignored):
+#   storeFile=C:/fieldops-signing/fieldops-release.jks
+#   storePassword=<store password>
+#   keyAlias=fieldops
+#   keyPassword=<key password>
+#
+# After installing the new APK on the server's download page, raise MOBILE_LATEST_VERSION_CODE
+# (and MOBILE_MIN_VERSION_CODE to force the update) in the API's .env.production.
+param(
+  [Parameter(Mandatory = $true)][string]$ApiBaseUrl,
+  [Parameter(Mandatory = $true)][int]$VersionCode,
+  [string]$VersionName = '1.0.0',
+  # Optional own tile server; by default the app uses the API's offline tile pack.
+  [string]$TileUrl = '',
+  # Only for a test phone: build without the release key.
+  [switch]$AllowDebugKey
+)
+$ErrorActionPreference = 'Stop'
+$repo = Split-Path $PSScriptRoot -Parent
+$app = Join-Path $repo 'mobile\fieldops_mobile'
+
+if ($ApiBaseUrl -notmatch '^https://' -and -not $AllowDebugKey) {
+  throw 'ApiBaseUrl must be https:// for staff phones (tokens and selfies travel over it).'
+}
+$ApiBaseUrl = $ApiBaseUrl.TrimEnd('/')
+if (-not (Test-Path (Join-Path $app 'android\key.properties')) -and -not $AllowDebugKey) {
+  throw 'android\key.properties is missing: create the release key first (see the top of this script), or pass -AllowDebugKey for a test phone.'
+}
+
+$defines = @("--dart-define=API_BASE_URL=$ApiBaseUrl", "--dart-define=APP_VERSION_CODE=$VersionCode")
+if ($TileUrl) { $defines += "--dart-define=TILE_URL=$TileUrl" }
+
+Push-Location $app
+try {
+  & flutter pub get
+  if ($LASTEXITCODE -ne 0) { throw 'flutter pub get failed' }
+  & flutter build apk --release --build-number=$VersionCode --build-name=$VersionName @defines
+  if ($LASTEXITCODE -ne 0) { throw 'flutter build apk failed' }
+} finally {
+  Pop-Location
+}
+
+$out = Join-Path $PSScriptRoot 'out'
+New-Item -ItemType Directory -Force $out | Out-Null
+$apk = Join-Path $out "fieldops-$VersionName-$VersionCode.apk"
+Copy-Item (Join-Path $app 'build\app\outputs\flutter-apk\app-release.apk') $apk -Force
+$hash = (Get-FileHash -Algorithm SHA256 $apk).Hash.ToLowerInvariant()
+Set-Content -Path "$apk.sha256" -Value "$hash  $(Split-Path $apk -Leaf)" -Encoding ASCII
+
+Write-Output "Built $apk"
+Write-Output "SHA-256 $hash"
+if ($AllowDebugKey) { Write-Warning 'Signed with the DEBUG key: for test phones only.' }
+Write-Output "Next: publish the APK, then set MOBILE_LATEST_VERSION_CODE=$VersionCode in .env.production."
