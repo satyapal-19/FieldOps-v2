@@ -197,6 +197,17 @@ bullets(d, [
     'After 15 minutes, the job_locks table shows one row per job, each with status OK.',
     'A worker can check in on the phone inside their ward.',
 ])
+h2(d, '9. Set up backups')
+para(d, 'Before any real data goes in, set up the nightly backup and the weekly check (deliverable 13, Backups):')
+code(d, """
+# As Administrator; the second copy goes to another disk or a network share:
+powershell -ExecutionPolicy Bypass -File deploy\\install-backup-tasks.ps1 -SaveSecrets -OffsiteDir \\\\<nas>\\fieldops-backups
+""")
+h2(d, '10. Remove the demo data and trial settings')
+bullets(d, [
+    'npm run db:remove-demo shows the demo and test staff, wards and office; npm run db:remove-demo -- --apply deactivates them.',
+    'Remove OTP_FIXED_CODE from backend\\.env.production once SMKC\'s SMS gateway is set up (OTP_SENDER=sms_http), then pm2 restart fieldops-api.',
+])
 h1(d, 'Rehearsal results, 8 November 2026')
 para(d, 'Run on a Windows 11 laptop (12 logical CPUs) with Oracle XE 21c on the same machine.')
 table(d, ['Check', 'Result'], [
@@ -261,6 +272,7 @@ h2(d, 'Sign in')
 steps(d, [
     'Open the FieldOps app and enter your mobile number.',
     'Tap Send OTP and enter the code you receive.',
+    'No code? Wait for the Resend OTP button (60 seconds). Each new code replaces the old one, and only 3 codes can be sent in 15 minutes.',
 ])
 h2(d, 'Check in and check out')
 steps(d, [
@@ -286,6 +298,7 @@ bullets(d, [
     'Leave: apply for leave and see your requests.',
     'Messages: your team for the day, ward and corporation notices, and messages to your supervisor, including photos and voice notes.',
     'My presence code: show this to your inspector if they mark you. It changes every 30 seconds.',
+    'Voice: the app speaks every step of the face check in Marathi, Hindi, English or Kannada. For the clearest voice, install the Marathi and Hindi voices once: Settings, Text-to-speech output, Speech Services by Google, Install voice data. The speaker button turns the voice off.',
 ])
 h1(d, 'Inspector')
 bullets(d, [
@@ -314,6 +327,7 @@ h2(d, 'साइन इन')
 steps(d, [
     'FieldOps ॲप उघडा आणि तुमचा मोबाइल क्रमांक टाका.',
     'OTP पाठवा वर टॅप करा आणि मिळालेला कोड टाका.',
+    'कोड आला नाही? OTP पुन्हा पाठवा बटण सुरू होईपर्यंत (६० सेकंद) थांबा. प्रत्येक नवा कोड जुना रद्द करतो आणि १५ मिनिटांत फक्त ३ कोड पाठवता येतात.',
 ])
 h2(d, 'चेक-इन आणि चेक-आउट')
 steps(d, [
@@ -339,6 +353,7 @@ bullets(d, [
     'रजा: रजेसाठी अर्ज करा आणि तुमचे अर्ज पाहा.',
     'संदेश: आजची टीम, प्रभाग व महानगरपालिका सूचना आणि वरिष्ठांना संदेश, फोटो व व्हॉइस नोटसह.',
     'माझा उपस्थिती कोड: निरीक्षक तुमची हजेरी लावत असताना हा कोड दाखवा. तो दर ३० सेकंदांनी बदलतो.',
+    'आवाज: चेहरा तपासणीची प्रत्येक पायरी ॲप मराठी, हिंदी, इंग्रजी किंवा कन्नडमध्ये बोलून सांगते. स्पष्ट आवाजासाठी एकदा मराठी व हिंदी आवाज डाउनलोड करा: सेटिंग्ज, टेक्स्ट-टू-स्पीच, Speech Services by Google, Install voice data. स्पीकर बटणाने आवाज बंद करता येतो.',
 ])
 h1(d, 'निरीक्षक')
 bullets(d, [
@@ -367,9 +382,9 @@ save(d, 'FieldOps_Deliverable_12_User_Manual_English_Marathi_2026-11-08.docx')
 d = new_doc('Deliverable 13: Administrator manual', 'Running FieldOps day to day.')
 h1(d, 'Setting up the organisation')
 steps(d, [
-    'Wards: load official boundaries as GeoJSON (Polygon or MultiPolygon) with PATCH /api/v1/wards/{id}. Sample boundaries are approximate; remove the test ward 1919 before going live if it was seeded.',
-    'Offices and holidays: add them on the dashboard.',
-    'Staff: on the Staff page, add people in order from the top, because each person reports to the rank above: Admin, Ward Inspector, Inspector, Worker. Office staff report to Admin.',
+    'Wards: on the Wards and offices page, Load boundaries from GeoJSON takes SMKMC\'s prabhag file (a FeatureCollection, one feature per ward with properties code, name, name_mr and zone) and creates or updates every ward at once. One ward can also be added or edited with its own GeoJSON file. The pilot boundaries are approximate.',
+    'Offices: on the same page, with the premises as a GeoJSON polygon and the allowed distance around it. Holidays: on the Calendar page.',
+    'Staff: on the Staff page, Import from file creates many people from a CSV file (Excel: Save as CSV UTF-8). Download the template there; each row has employeeCode, fullName, fullNameMr, phone, role, wardCode or officeCode, reportsToCode (the manager\'s employee code), department, shift times and, for web roles only, initialPassword. Managers are created before their staff whatever the row order. Rows with problems are listed with the reason and can be downloaded, fixed and uploaded again: people already created are skipped. Delete the file afterwards if it held passwords. Single people can be added with Add staff.',
     'Shifts: set each person\'s shift times on their record, and use a shift override for a single day.',
     'Rosters: create standing rosters of worker and inspector, then generate the day\'s placements on the planning page. Nobody can check in without an approved placement.',
     'Faces: on the Staff page, tap Enrol and add 3 to 5 clear photos of the person alone. Get written consent first. Only the computed face data is stored.',
@@ -397,16 +412,31 @@ table(d, ['Job', 'When', 'What it does'], [
 ], [4, 3, 9.5])
 para(d, 'The job_locks table shows each job\'s last run and status. A failed run is retried at the next slot.')
 h1(d, 'Backups')
-para(d, 'deploy\\backup-oracle.ps1 exports the schema with Data Pump and zips uploaded files. It keeps 14 days by default. As a DBA, create the directory object once, then schedule the script nightly under an account that has FIELDOPS_DB_PASSWORD in its environment:')
+para(d, 'Backups run by themselves once installed. Every night deploy\\backup-oracle.ps1 exports the database at one consistent point in time (Data Pump with flashback_time, while the app keeps running), zips the uploaded photos and voice notes, and records a SHA-256 checksum of every file. Every Sunday deploy\\verify-backup.ps1 checks those checksums and has Oracle read the whole dump back without importing it, so a damaged or unreadable backup is found before it is needed.')
+table(d, ['What', 'How'], [
+    ['Schedule', 'FieldOps backup, daily 03:15 (after the app\'s own night jobs); FieldOps backup check, Sundays 05:00. Both run as SYSTEM in Task Scheduler'],
+    ['Kept', 'The last 14 daily, 8 weekly and 12 monthly backups; a failed night never removes older backups'],
+    ['Second copy', 'Copied to -OffsiteDir (another disk or a network share) and checked again there. With 7-Zip installed and a passphrase saved, the copy is encrypted (AES-256, file names hidden)'],
+    ['Protection', 'Backup and secrets folders open only to SYSTEM and Administrators; the database password is stored with Windows DPAPI for this machine, never in a script; put the backup disk on BitLocker'],
+    ['Alerts', 'Windows Application log, source FieldOps-Backup: 1000 backup done, 1001 backup failed, 1002 disk nearly full, 1010 check passed, 1011 check failed. Attach an e-mail or SMS action to 1001, 1002 and 1011 in Task Scheduler or the monitoring tool'],
+    ['Logs', 'backup.log, verify.log and restore.log in the backup folder; last-success.txt names the newest good backup'],
+], [3.5, 13])
+para(d, 'Install once, as Administrator. A DBA first creates the Oracle directory object (the script prints the two SQL lines):')
 code(d, """
-CREATE DIRECTORY fieldops_backup AS 'D:\\fieldops-backups\\dumps';
-GRANT READ, WRITE ON DIRECTORY fieldops_backup TO fieldops_app;
+CREATE OR REPLACE DIRECTORY FIELDOPS_BACKUP AS 'D:\\fieldops-backups\\dumps';
+GRANT READ, WRITE ON DIRECTORY FIELDOPS_BACKUP TO FIELDOPS_APP;
+
+powershell -ExecutionPolicy Bypass -File deploy\\install-backup-tasks.ps1 -SaveSecrets ^
+  -ConnectString <host>:1521/<service> -OffsiteDir \\\\<nas>\\fieldops-backups
+Start-ScheduledTask 'FieldOps backup'      # first backup now; then read backup.log
 """)
+para(d, 'Write the 7-Zip passphrase down and keep it in a safe away from the server: without it the encrypted copies cannot be opened. If the database runs on another server, pass -DumpDir as the network path of the directory object\'s folder.')
+h2(d, 'Restoring')
+para(d, 'restore-oracle.ps1 checks the checksums first and refuses a damaged backup. By default it restores into a separate schema that a DBA creates (for example FIELDOPS_RESTORE), so the live data is untouched while you check the restored copy; then point DB_USERNAME at it or copy rows back. Uploads are unpacked next to the live folder, never over it.')
 code(d, """
-schtasks /Create /TN "FieldOps backup" /SC DAILY /ST 03:00 /RU <account> /RP ^
-  /TR "powershell -ExecutionPolicy Bypass -File C:\\fieldops\\deploy\\backup-oracle.ps1"
+.\\restore-oracle.ps1 -Backup 20261213-0315 -TargetSchema FIELDOPS_RESTORE -DbaUser system -RestoreUploads
 """)
-para(d, 'To restore: stop the services, then use impdp with the dump file and unzip uploads.zip back to backend\\storage\\uploads. This script and the restore have not been run yet, so test both before relying on them, and keep a copy off the server.')
+para(d, 'Replacing the live tables needs -ReplaceExisting with the API stopped, and asks you to type the schema name. Practise a restore into a scratch schema once a quarter. These scripts have been checked for syntax and their checksum and retention logic tested, but they have not yet run against an Oracle database: run the first backup, check and restore on the SMKC server before go-live.')
 h1(d, 'Everyday operation')
 table(d, ['Task', 'How'], [
     ['See service status and logs', 'pm2 list, then pm2 logs fieldops-api'],
@@ -414,6 +444,9 @@ table(d, ['Task', 'How'], [
     ['Sign someone out of all devices', 'POST /api/v1/auth/staff/{id}/revoke-sessions'],
     ['Someone is locked out of web sign-in', 'After 5 wrong passwords in a row sign-in locks for 15 minutes and then reopens by itself (AUTH_MAX_FAILED_LOGINS, AUTH_LOCK_MINUTES). The audit log records LOGIN_LOCKED; repeated locks on one account may mean someone is guessing'],
     ['Force an app update', 'Raise MOBILE_MIN_VERSION_CODE and set MOBILE_UPDATE_URL'],
+    ['Trials before the SMS gateway', 'OTP_FIXED_CODE=<6 digits> makes every sign-in code that number and sends nothing. Anyone who knows a staff phone number can then sign in as them, so use it only for trials and remove it before real use'],
+    ['Someone left', 'Untick Active on their staff record: they are signed out everywhere and no longer expected at work, even if placements were already planned'],
+    ['Take out the demo data', 'npm run db:remove-demo (preview), then npm run db:remove-demo -- --apply (deactivates demo and test staff, wards and office)'],
     ['Find who changed what', 'The audit_log table, kept in the same transaction as each change'],
     ['Update the software', 'Back up, git pull, run build-release.ps1 and migrations, then pm2 reload all'],
 ], [6.5, 10])
@@ -470,7 +503,11 @@ flutter test
 flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000 --dart-define=APP_VERSION_CODE=1
 flutter build apk --release --dart-define=API_BASE_URL=https://<site name> --dart-define=APP_VERSION_CODE=1
 """)
-para(d, 'To test on a real phone over USB, run adb reverse tcp:3000 tcp:3000 and use API_BASE_URL=http://localhost:3000 in a debug build. Release builds allow HTTPS only. A release needs SMKC\'s signing key; none is stored in the repository.')
+para(d, 'To test on a real phone over USB, run adb reverse tcp:3000 tcp:3000 and use API_BASE_URL=http://localhost:3000 in a debug build.')
+para(d, 'Release builds for staff phones go through deploy\\build-apk.ps1, which needs an https:// address and the release key. Create the key once with keytool (see the top of the script) and describe it in mobile\\fieldops_mobile\\android\\key.properties, which git ignores. Keep the key and its passwords backed up away from the build PC: if they are lost, installed apps cannot be updated. The script writes deploy\\out\\fieldops-<version>.apk with its SHA-256.')
+code(d, """
+powershell -ExecutionPolicy Bypass -File deploy\\build-apk.ps1 -ApiBaseUrl https://<site name> -VersionCode 2 -VersionName 1.0.1
+""")
 h1(d, 'API clients')
 para(d, 'The web types and Dart client are generated from the API. After changing an endpoint, run these at the repository root. Never edit the generated folders.')
 code(d, """
@@ -584,6 +621,8 @@ table(d, ['Role', 'Employee code', 'Sign in'], [
 ], [4, 4, 8.5])
 para(d, 'API testers can use POST /api/v1/auth/test-login with an employee code in development and test. The production server refuses to start with it on. Passwords are not listed here on purpose: you set them when seeding.')
 para(d, 'Phone numbers are on the Staff page of the dashboard. Without an enrolled face, a check-in answers FACE_NOT_ENROLLED, so enrol one first.')
+h1(d, 'Demo data for trials')
+para(d, 'npm run db:seed:demo -- --phone <10-digit number> --name "Name" --password <web password> adds a demo ward (D1919), 20 demo prabhags (D01-D20), a demo office, ten demo staff in every role (DEMO-ADM, DEMO-WI, DEMO-OS, DEMO-IN1, DEMO-IN2, DEMO-WK1 to DEMO-WK5, phones 9999999901-910) and one main worker on the given phone, with a week of placements, tasks and two holidays. The web roles sign in with the given password. On a trial server without SMS, set OTP_FIXED_CODE so app sign-in works. Take it out with npm run db:remove-demo -- --apply.')
 h1(d, 'Field test data')
 para(d, 'npm run db:seed:pilot -- --name "Name" --phone <number> --photo <file.jpg> adds an approximate grid of 20 prabhags and test ward 1919 with one tester. Do not load it into production.')
 save(d, 'FieldOps_Deliverable_18_Test_Credentials_and_Sample_Data_2026-11-08.docx')
