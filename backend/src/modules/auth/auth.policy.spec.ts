@@ -3,6 +3,7 @@ import {
   formatRefreshToken,
   generateOtp,
   hashSecret,
+  loginLockMinutesLeft,
   newRefreshSecret,
   parseRefreshToken,
   passwordProblems,
@@ -13,6 +14,19 @@ import {
 const SID = '3f2a9c1e-5b7d-4e8a-9c21-7d4e5f6a8b90';
 
 describe('auth.policy', () => {
+  describe('loginLockMinutesLeft', () => {
+    const now = new Date('2026-11-09T06:00:00Z');
+    it.each([
+      ['never locked', null, 0],
+      ['lock ended earlier', new Date('2026-11-09T05:59:00Z'), 0],
+      ['lock ends this instant', now, 0],
+      ['one second left rounds up', new Date('2026-11-09T06:00:01Z'), 1],
+      ['exactly fifteen minutes', new Date('2026-11-09T06:15:00Z'), 15],
+    ])('%s', (_name, lockedUntil, minutes) => {
+      expect(loginLockMinutesLeft(lockedUntil, now)).toBe(minutes);
+    });
+  });
+
   it('generates 6-digit codes', () => {
     for (let i = 0; i < 200; i++) expect(generateOtp()).toMatch(/^\d{6}$/);
   });

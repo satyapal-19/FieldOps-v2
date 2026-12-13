@@ -3,7 +3,7 @@
  */
 import { AuditLog } from '../src/shared/audit/audit-log.entity';
 import { Role } from '../src/shared/auth/roles';
-import type { Staff } from '../src/modules/staff/entities/staff.entity';
+import { Staff } from '../src/modules/staff/entities/staff.entity';
 import { bearerFor, createTestApp, seedStaff, SQUARE_BOUNDARY, TestApp } from './helpers';
 
 const ADMIN_PASSWORD = 'Sangli2026Miraj';
@@ -146,6 +146,40 @@ describe('Auth and roles (e2e)', () => {
       const b = await http.post('/api/v1/auth/login').send({ identifier: 'NOBODY-1', password: 'nope' }).expect(401);
       expect(a.body.code).toBe('AUTH_INVALID_CREDENTIALS');
       expect(b.body.code).toBe('AUTH_INVALID_CREDENTIALS');
+    });
+
+    it('locks after repeated wrong passwords, even for the right one, then recovers', async () => {
+      const staff = await seedStaff(t.dataSource, {
+        role: Role.ADMIN,
+        employeeCode: 'AUTH-LOCK',
+        password: ADMIN_PASSWORD,
+      });
+      const login = (password: string) =>
+        http.post('/api/v1/auth/login').send({ identifier: 'AUTH-LOCK', password });
+
+      // A good sign-in resets the count: four wrong, one right, four wrong stays unlocked.
+      for (let i = 0; i < 4; i += 1) await login('nope').expect(401);
+      await login(ADMIN_PASSWORD).expect(200);
+      for (let i = 0; i < 4; i += 1) await login('nope').expect(401);
+      await login('nope').expect(401); // the fifth in a row locks
+
+      const locked = await login(ADMIN_PASSWORD).expect(429);
+      expect(locked.body.code).toBe('AUTH_ACCOUNT_LOCKED');
+      expect(locked.body.details.retryAfterMinutes).toBeGreaterThan(0);
+
+      const audit = await t.dataSource
+        .getRepository(AuditLog)
+        .findOneBy({ action: 'LOGIN_LOCKED', entityId: staff.id });
+      expect(audit).not.toBeNull();
+
+      // When the lock has run out the right password works, and clears the lock.
+      const rows = t.dataSource.getRepository(Staff);
+      await rows.update({ id: staff.id }, { lockedUntil: new Date(Date.now() - 1000) });
+      await login(ADMIN_PASSWORD).expect(200);
+      expect(await rows.findOneBy({ id: staff.id })).toMatchObject({
+        failedLogins: 0,
+        lockedUntil: null,
+      });
     });
   });
 

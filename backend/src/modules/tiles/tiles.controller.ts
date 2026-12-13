@@ -1,5 +1,6 @@
 import { Controller, Get, Header, Param, ParseIntPipe, StreamableFile } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiProduces, ApiProperty, ApiTags } from '@nestjs/swagger';
+import { SkipThrottle } from '@nestjs/throttler';
 import { readFile } from 'node:fs/promises';
 import { isAbsolute, join, resolve } from 'node:path';
 import { Public } from '../../shared/auth/decorators';
@@ -72,6 +73,9 @@ export class TilesController {
   }
 
   @Public()
+  // Static public files: one map view loads dozens and a phone saves its area for offline use
+  // (several hundred), so the per-minute request limit would leave holes in the map.
+  @SkipThrottle()
   @Get(':z/:x/:y.png')
   @Header('Cache-Control', 'public, max-age=604800')
   @ApiProduces('image/png')

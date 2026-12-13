@@ -123,6 +123,11 @@ describe('validateEnv', () => {
     expect(env.MOBILE_LATEST_VERSION_CODE).toBe(3);
     expect(env.UPLOAD_MAX_BYTES).toBe(2_000_000);
     expect(env.UPLOAD_DIR).toBe('storage/uploads');
+    expect(env.FACE_MODEL_DIR).toBe('storage/models');
+    expect(env.ATTENDANCE_LATE_GRACE_MINUTES).toBe(15);
+    expect(env.ATTENDANCE_HALF_DAY_AFTER_PERCENT).toBe(50);
+    expect(env.FACE_MAX_PARALLEL).toBe(2);
+    expect(env.FACE_THREADS).toBe(2);
     expect(() =>
       validateEnv({
         ...base,
@@ -141,6 +146,15 @@ describe('validateEnv', () => {
     expect(() =>
       validateEnv({ ...base, NODE_ENV: 'development', SPOT_CHECK_DAILY_RATE: '2' }),
     ).toThrow(/SPOT_CHECK_DAILY_RATE/);
+  });
+
+  it('locks after 5 wrong passwords for 15 minutes by default, within limits', () => {
+    const env = validateEnv({ ...base, NODE_ENV: 'development' });
+    expect(env.AUTH_MAX_FAILED_LOGINS).toBe(5);
+    expect(env.AUTH_LOCK_MINUTES).toBe(15);
+    expect(() =>
+      validateEnv({ ...base, NODE_ENV: 'development', AUTH_MAX_FAILED_LOGINS: '1' }),
+    ).toThrow(/AUTH_MAX_FAILED_LOGINS/);
   });
 
   it('refuses the same access and refresh secret in production', () => {
@@ -197,6 +211,16 @@ describe('validateEnv', () => {
     it('logs codes in development and is disabled by default in production', () => {
       expect(validateEnv({ ...base, NODE_ENV: 'development' }).OTP_SENDER).toBe('log');
       expect(validateEnv(prod).OTP_SENDER).toBe('disabled');
+    });
+
+    it('accepts a 6-digit fixed OTP, also in production, and refuses anything else', () => {
+      expect(validateEnv({ ...prod, OTP_FIXED_CODE: '123456' }).OTP_FIXED_CODE).toBe('123456');
+      expect(validateEnv(prod).OTP_FIXED_CODE).toBeUndefined();
+      for (const bad of ['12345', '1234567', '12345a']) {
+        expect(() => validateEnv({ ...prod, OTP_FIXED_CODE: bad })).toThrow(
+          /OTP_FIXED_CODE must be 6 digits/,
+        );
+      }
     });
 
     it('refuses OTP_SENDER=log in production', () => {

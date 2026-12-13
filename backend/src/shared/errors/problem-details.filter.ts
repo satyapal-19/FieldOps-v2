@@ -1,6 +1,6 @@
 import { ArgumentsHost, Catch, ExceptionFilter, Logger } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import { readRequestId } from '../logging/request-id';
+import { readRequestId, resolveRequestId } from '../logging/request-id';
 import { toProblemDetails } from './problem-details';
 
 /** Global filter: every error leaves the API in one shape, with the request ID. */
@@ -12,7 +12,8 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     const http = host.switchToHttp();
     const request = http.getRequest<Request>();
     const response = http.getResponse<Response>();
-    const requestId = readRequestId(request);
+    // A request the body parser rejected never reached the logger that normally assigns the ID.
+    const requestId = readRequestId(request) || resolveRequestId(request, response);
     const body = toProblemDetails(exception, requestId);
 
     if (body.status >= 500) {

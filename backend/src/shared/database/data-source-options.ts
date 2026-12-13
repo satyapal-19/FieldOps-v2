@@ -10,6 +10,10 @@ import { OracleSafeNamingStrategy } from './oracle-safe-naming.strategy';
  * and tests. Entities and migrations are listed explicitly (no globs), which works the
  * same on Windows and Linux.
  */
+interface OracleSession {
+  execute(sql: string): Promise<unknown>;
+}
+
 export function buildDataSourceOptions(settings: DatabaseSettings): DataSourceOptions {
   const common = {
     entities: ENTITIES,
@@ -30,7 +34,15 @@ export function buildDataSourceOptions(settings: DatabaseSettings): DataSourceOp
       username: settings.username,
       password: settings.password,
       serviceName: settings.serviceName,
-      extra: { poolMax: settings.poolMax },
+      extra: {
+        poolMax: settings.poolMax,
+        // DATE columns hold IST calendar days and queries bind them as 'YYYY-MM-DD' strings, so
+        // every session reads that format (Oracle's default depends on the server's language).
+        // The pool waits for the callback; it does not await a returned promise.
+        sessionCallback: (connection: OracleSession, _tag: string, done: (error?: unknown) => void): void => {
+          connection.execute(`ALTER SESSION SET NLS_DATE_FORMAT = 'YYYY-MM-DD'`).then(() => done(), done);
+        },
+      },
     };
   }
 

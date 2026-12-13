@@ -1,20 +1,30 @@
+import 'dart:io';
+
 import 'package:fieldops_api/fieldops_api.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../../../core/api/api_service.dart';
+import '../../../core/api/env.dart';
 import '../../../core/controllers/auth_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/notify.dart';
 import '../../attendance/attendance_rules.dart';
 import '../geojson.dart';
+import '../pack_tile_provider.dart';
+import '../tile_area.dart';
+import '../tile_source.dart';
+import '../tile_store.dart';
 
 /// My ward for today, where I am, and the route the server recorded for my
-/// current shift (`GET /staff/{me}/route`). OpenStreetMap tiles; the tile
-/// server is set with `--dart-define=TILE_URL=...` (own tile pack later).
+/// current shift (`GET /staff/{me}/route`). OpenStreetMap tiles from our own
+/// server's offline pack when it has one (see [TileSource]). The phone keeps the
+/// city overview and its wards in detail, so the map works without a network; the
+/// shell builds this screen at startup, so that happens without opening the map.
 class BeatMapScreen extends StatefulWidget {
   const BeatMapScreen({super.key});
 
@@ -23,10 +33,7 @@ class BeatMapScreen extends StatefulWidget {
 }
 
 class _BeatMapScreenState extends State<BeatMapScreen> {
-  static const _tileUrl = String.fromEnvironment(
-    'TILE_URL',
-    defaultValue: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-  );
+  static const _tileOverride = String.fromEnvironment('TILE_URL');
   // Sangli city centre, only until the first fix or ward arrives.
   static const _fallbackCentre = LatLng(16.8524, 74.5815);
 
@@ -36,11 +43,91 @@ class _BeatMapScreenState extends State<BeatMapScreen> {
   RouteDto? _route;
   Position? _me;
   bool _loading = false;
+  TileSource? _tiles; // null until known, so no tile goes to the wrong server first
+  TilePackInfo? _pack;
+  TileStore? _store;
+  PackTileProvider? _provider;
 
   @override
   void initState() {
     super.initState();
+    _loadTiles();
     _load();
+  }
+
+  Future<void> _loadTiles() async {
+    final api = Get.find<ApiService>();
+    TileStore? store;
+    TilePackInfo? pack;
+    bool? available;
+    try {
+      final dir = await getApplicationSupportDirectory();
+      store = TileStore(
+        Directory('${dir.path}/map_tiles'),
+        (t) => api.tileBytes(t.z, t.x, t.y),
+      );
+      pack = await store.savedPack();
+      available = pack == null ? null : true; // Until the server says otherwise.
+    } catch (_) {
+      store = null; // No storage: the map still works online.
+    }
+    try {
+      final m = (await api.tiles.tilesControllerManifest()).data;
+      available = m?.available;
+      final info = m == null ? null : TilePackInfo.fromJson(m.available ? _manifestJson(m) : null);
+      if (info != null) {
+        pack = info;
+        await store?.usePack(info);
+      }
+    } catch (_) {
+      // No network: use the pack saved on this phone, if any.
+    }
+    final source = TileSource.resolve(
+      override: _tileOverride,
+      apiBaseUrl: Env.apiBaseUrl,
+      packAvailable: available,
+      minZoom: pack?.minZoom,
+      maxZoom: pack?.maxZoom,
+      bounds: pack?.bounds,
+    );
+    if (!mounted) return;
+    setState(() {
+      _tiles = source;
+      _pack = source.isPack ? pack : null;
+      _store = store;
+      _provider = source.isPack && store != null ? PackTileProvider(store) : null;
+    });
+    _keepForOffline();
+  }
+
+  static Map<String, Object?> _manifestJson(TileManifestDto m) => {
+        'minZoom': m.minZoom,
+        'maxZoom': m.maxZoom,
+        'bounds': m.bounds?.toList(),
+        'builtAt': m.builtAt,
+      };
+
+  /// Saves the overview and today's ward and home ward; silent, and only what is missing.
+  void _keepForOffline() {
+    final (store, pack) = (_store, _pack);
+    if (store == null || pack == null) return;
+    final boxes = [
+      for (final b in [_ward?.boundary, _auth.homeWard.value?.boundary])
+        if (b != null) _boxOf(outerRings(b.toMap().map((k, v) => MapEntry(k, v?.value)))),
+    ].whereType<List<double>>().toList();
+    store.prefetch(planOfflineTiles(
+      packBounds: pack.bounds,
+      minZoom: pack.minZoom,
+      maxZoom: pack.maxZoom,
+      wardBoxes: boxes,
+    ));
+  }
+
+  static List<double>? _boxOf(List<List<LatLng>> rings) {
+    final points = rings.expand((r) => r).toList();
+    if (points.isEmpty) return null;
+    final b = LatLngBounds.fromPoints(points);
+    return [b.west, b.south, b.east, b.north];
   }
 
   Future<void> _load() async {
@@ -72,6 +159,7 @@ class _BeatMapScreenState extends State<BeatMapScreen> {
     }
     if (!mounted) return;
     setState(() => _loading = false);
+    _keepForOffline();
     final rings = _rings;
     if (rings.isNotEmpty && rings.first.length > 2) {
       _map.fitCamera(CameraFit.bounds(
@@ -93,6 +181,14 @@ class _BeatMapScreenState extends State<BeatMapScreen> {
   Widget build(BuildContext context) {
     final route = _route?.points.map((p) => LatLng(p.latitude.toDouble(), p.longitude.toDouble())).toList() ?? [];
     final wardName = _ward == null ? '' : (AuthController.lang == 'mr' ? _ward!.nameMr : _ward!.name);
+    // Public OSM under the pack only where the pack has no tiles (a ward or phone outside
+    // SMKMC, such as a trial ward). Online only: public tiles are never pre-downloaded.
+    final tiles = _tiles;
+    final needsPublic = tiles != null &&
+        tiles.misses([
+          for (final r in _rings) ...r.map((p) => (p.latitude, p.longitude)),
+          if (_me != null) (_me!.latitude, _me!.longitude),
+        ]);
     return Scaffold(
       appBar: AppBar(
         title: Text(wardName.isEmpty ? 'nav_map'.tr : wardName),
@@ -103,9 +199,32 @@ class _BeatMapScreenState extends State<BeatMapScreen> {
       body: Stack(children: [
         FlutterMap(
           mapController: _map,
-          options: const MapOptions(initialCenter: _fallbackCentre, initialZoom: 14),
+          options: const MapOptions(
+            initialCenter: _fallbackCentre,
+            initialZoom: 14,
+            // North stays up: a turned map confuses field staff and hides the compass reset.
+            interactionOptions: InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
+          ),
           children: [
-            TileLayer(urlTemplate: _tileUrl, userAgentPackageName: 'com.smkmc.fieldops_mobile'),
+            if (needsPublic)
+              TileLayer(
+                urlTemplate: TileSource.publicUrl,
+                userAgentPackageName: 'com.smkmc.fieldops_mobile',
+                evictErrorTileStrategy: EvictErrorTileStrategy.notVisible,
+              ),
+            if (tiles case final t?)
+              TileLayer(
+                urlTemplate: t.url,
+                userAgentPackageName: 'com.smkmc.fieldops_mobile',
+                tileProvider: _provider,
+                evictErrorTileStrategy: EvictErrorTileStrategy.notVisible,
+                minNativeZoom: t.minZoom ?? 0,
+                maxNativeZoom: t.maxZoom ?? 19,
+                tileBounds: switch (t.bounds) {
+                  [final w, final s, final e, final n] => LatLngBounds(LatLng(s, w), LatLng(n, e)),
+                  _ => null,
+                },
+              ),
             PolygonLayer(polygons: [
               for (final r in _rings)
                 Polygon(
@@ -133,10 +252,11 @@ class _BeatMapScreenState extends State<BeatMapScreen> {
         ),
         if (_loading) const LinearProgressIndicator(),
         if (_route != null)
+          // At the top, so it never covers the OpenStreetMap attribution at the bottom.
           Positioned(
             left: 12,
             right: 12,
-            bottom: 24,
+            top: 12,
             child: Card(
               child: Padding(
                 padding: const EdgeInsets.all(12),

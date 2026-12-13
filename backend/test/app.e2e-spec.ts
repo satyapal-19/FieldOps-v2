@@ -21,6 +21,26 @@ describe('FieldOps API (e2e)', () => {
     await t?.app.close();
   });
 
+  describe('requests the body parser rejects', () => {
+    it('answers 413 for a body over the limit', async () => {
+      const res = await http
+        .post('/api/v1/auth/otp/request')
+        .send({ phone: 'x'.repeat(200_000) })
+        .expect(413);
+      expect(res.body.code).toBe('PAYLOAD_TOO_LARGE');
+      expect(res.body.requestId).toBeTruthy();
+    });
+
+    it('answers 400 for malformed JSON', async () => {
+      const res = await http
+        .post('/api/v1/auth/otp/request')
+        .set('Content-Type', 'application/json')
+        .send('{"phone":')
+        .expect(400);
+      expect(res.body.code).toBe('VALIDATION_FAILED');
+    });
+  });
+
   describe('health', () => {
     it('GET /api/v1/health answers and returns a request ID', async () => {
       const res = await http.get('/api/v1/health').expect(200);

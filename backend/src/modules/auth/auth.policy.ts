@@ -51,6 +51,13 @@ export function checkOtpUsable(otp: OtpState, now: Date, maxAttempts: number): O
   return 'usable';
 }
 
+/** Whole minutes left on a sign-in lock (rounded up), or 0 when the account is not locked. */
+export function loginLockMinutesLeft(lockedUntil: Date | null, now: Date): number {
+  if (!lockedUntil) return 0;
+  const ms = lockedUntil.getTime() - now.getTime();
+  return ms > 0 ? Math.ceil(ms / 60_000) : 0;
+}
+
 /** How many sessions to revoke (oldest first) so a new one fits under the limit. */
 export function sessionsToEvict(activeCount: number, maxSessions: number): number {
   return Math.max(0, activeCount - maxSessions + 1);

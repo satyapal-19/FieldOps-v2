@@ -125,6 +125,10 @@ export class AppConfig {
     otpTtlSeconds: number;
     otpMaxAttempts: number;
     otpMaxPerWindow: number;
+    /** Every OTP is this code and nothing is sent (OTP_FIXED_CODE), or null. */
+    otpFixedCode: string | null;
+    maxFailedLogins: number;
+    loginLockMinutes: number;
     sms: {
       urlTemplate: string;
       method: 'GET' | 'POST';
@@ -145,6 +149,9 @@ export class AppConfig {
       otpTtlSeconds: c.get('OTP_TTL_SECONDS', { infer: true }),
       otpMaxAttempts: c.get('OTP_MAX_ATTEMPTS', { infer: true }),
       otpMaxPerWindow: c.get('OTP_MAX_PER_15_MIN', { infer: true }),
+      otpFixedCode: c.get('OTP_FIXED_CODE', { infer: true }) ?? null,
+      maxFailedLogins: c.get('AUTH_MAX_FAILED_LOGINS', { infer: true }),
+      loginLockMinutes: c.get('AUTH_LOCK_MINUTES', { infer: true }),
       sms: {
         urlTemplate: c.get('SMS_GATEWAY_URL', { infer: true }) ?? '',
         method: c.get('SMS_GATEWAY_METHOD', { infer: true }),
@@ -172,6 +179,13 @@ export class AppConfig {
     return /^\d+$/.test(raw) ? Number(raw) : raw;
   }
 
+  get attendanceTiming(): { lateGraceMinutes: number; halfDayAfterPercent: number } {
+    return {
+      lateGraceMinutes: this.config.get('ATTENDANCE_LATE_GRACE_MINUTES', { infer: true }),
+      halfDayAfterPercent: this.config.get('ATTENDANCE_HALF_DAY_AFTER_PERCENT', { infer: true }),
+    };
+  }
+
   get faceProvider(): FaceProvider {
     return this.config.get('FACE_PROVIDER', { infer: true });
   }
@@ -180,6 +194,15 @@ export class AppConfig {
     return {
       matchThreshold: this.config.get('FACE_MATCH_THRESHOLD', { infer: true }),
       livenessThreshold: this.config.get('FACE_LIVENESS_THRESHOLD', { infer: true }),
+    };
+  }
+
+  /** The local face models: their folder and how much CPU analyses may take. */
+  get face(): { modelDir: string; maxParallel: number; threadsPerModel: number } {
+    return {
+      modelDir: this.config.get('FACE_MODEL_DIR', { infer: true }),
+      maxParallel: this.config.get('FACE_MAX_PARALLEL', { infer: true }),
+      threadsPerModel: this.config.get('FACE_THREADS', { infer: true }),
     };
   }
 

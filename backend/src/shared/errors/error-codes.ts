@@ -25,6 +25,7 @@ export enum ErrorCode {
   AUTH_OTP_DELIVERY_UNAVAILABLE = 'AUTH_OTP_DELIVERY_UNAVAILABLE',
   AUTH_SESSION_REVOKED = 'AUTH_SESSION_REVOKED',
   AUTH_ACCOUNT_INACTIVE = 'AUTH_ACCOUNT_INACTIVE',
+  AUTH_ACCOUNT_LOCKED = 'AUTH_ACCOUNT_LOCKED',
   AUTH_WEAK_PASSWORD = 'AUTH_WEAK_PASSWORD',
 
   // Staff and offices
@@ -65,6 +66,8 @@ export enum ErrorCode {
   // Face verification
   FACE_PROVIDER_UNAVAILABLE = 'FACE_PROVIDER_UNAVAILABLE',
   FACE_NOT_ENROLLED = 'FACE_NOT_ENROLLED',
+  FACE_ENROL_PHOTO_UNUSABLE = 'FACE_ENROL_PHOTO_UNUSABLE',
+  FACE_ENROL_LIMIT_REACHED = 'FACE_ENROL_LIMIT_REACHED',
   AADHAAR_CAPTURE_FAILED = 'AADHAAR_CAPTURE_FAILED',
   AADHAAR_IDENTITY_MISSING = 'AADHAAR_IDENTITY_MISSING',
 }
@@ -117,6 +120,10 @@ export const ERROR_DEFINITIONS: Record<ErrorCode, ErrorDefinition> = {
     title: 'You were signed out; please sign in again',
   },
   [ErrorCode.AUTH_ACCOUNT_INACTIVE]: { status: 403, title: 'This account is deactivated' },
+  [ErrorCode.AUTH_ACCOUNT_LOCKED]: {
+    status: 429,
+    title: 'Too many wrong passwords; try again later',
+  },
   [ErrorCode.AUTH_WEAK_PASSWORD]: { status: 422, title: 'Choose a stronger password' },
 
   [ErrorCode.STAFF_IDENTITY_TAKEN]: {
@@ -198,6 +205,14 @@ export const ERROR_DEFINITIONS: Record<ErrorCode, ErrorDefinition> = {
   [ErrorCode.FACE_NOT_ENROLLED]: {
     status: 422,
     title: 'No enrolled face for this person; ask an administrator to enrol you',
+  },
+  [ErrorCode.FACE_ENROL_PHOTO_UNUSABLE]: {
+    status: 422,
+    title: 'The photo must show exactly one clear face',
+  },
+  [ErrorCode.FACE_ENROL_LIMIT_REACHED]: {
+    status: 409,
+    title: 'This person already has the most enrolment photos allowed; clear them first',
   },
   [ErrorCode.AADHAAR_CAPTURE_FAILED]: {
     status: 422,

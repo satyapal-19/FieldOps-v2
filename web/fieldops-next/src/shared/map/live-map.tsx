@@ -1,10 +1,9 @@
 'use client';
 
 import 'leaflet/dist/leaflet.css';
-import type { LatLngBoundsExpression, LatLngTuple } from 'leaflet';
+import L, { type LatLngTuple } from 'leaflet';
 import { useEffect, useMemo } from 'react';
-import { CircleMarker, MapContainer, Polygon, Popup, TileLayer, Tooltip, useMap } from 'react-leaflet';
-import { TILE_ATTRIBUTION, TILE_URL } from './tiles';
+import { textContent, useLeafletMap } from './use-leaflet-map';
 
 export interface LiveMarker {
   id: string;
@@ -24,51 +23,58 @@ export interface WardShape {
 
 const SANGLI: LatLngTuple = [16.8524, 74.5815];
 
-function FitOnce({ bounds }: { bounds: LatLngBoundsExpression | null }) {
-  const map = useMap();
-  // Fit when the set of wards changes, not on every 30-second refresh of the markers.
-  useEffect(() => {
-    if (bounds) map.fitBounds(bounds, { padding: [24, 24], maxZoom: 16 });
-  }, [map, bounds]);
-  return null;
+function popupOf(m: LiveMarker): HTMLElement {
+  const box = document.createElement('div');
+  const title = document.createElement('strong');
+  title.textContent = m.label;
+  box.append(title, document.createElement('br'), textContent(m.detail));
+  if (m.href) {
+    const link = document.createElement('a');
+    link.href = m.href;
+    link.textContent = 'Route ›';
+    box.append(document.createElement('br'), link);
+  }
+  return box;
 }
 
 /** Field staff on duty over ward boundaries on OpenStreetMap. Browser only (Leaflet needs window). */
 export default function LiveMap({ markers, wards }: { markers: readonly LiveMarker[]; wards: readonly WardShape[] }) {
+  const { element, map } = useLeafletMap(SANGLI, 13);
   const bounds = useMemo(() => {
-    const pts: LatLngTuple[] = wards.flatMap((w) => w.ring);
-    return pts.length > 0 ? (pts as LatLngBoundsExpression) : null;
+    const points = wards.flatMap((w) => w.ring);
+    return points.length > 0 ? L.latLngBounds(points) : null;
   }, [wards]);
-  return (
-    <MapContainer center={SANGLI} zoom={13} scrollWheelZoom className="h-[520px] w-full rounded-lg border border-slate-200">
-      <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} />
-      <FitOnce bounds={bounds} />
-      {wards.map((w) => (
-        <Polygon key={w.id} positions={w.ring} pathOptions={{ color: '#2E5597', weight: 2, fillOpacity: 0.04 }}>
-          <Tooltip sticky>{w.label}</Tooltip>
-        </Polygon>
-      ))}
-      {markers.map((m) => (
-        <CircleMarker
-          key={m.id}
-          center={[m.latitude, m.longitude]}
-          radius={7}
-          pathOptions={{ color: '#ffffff', weight: 2, fillColor: m.color, fillOpacity: 0.95 }}
-        >
-          <Tooltip>{m.label}</Tooltip>
-          <Popup>
-            <strong>{m.label}</strong>
-            <br />
-            {m.detail}
-            {m.href ? (
-              <>
-                <br />
-                <a href={m.href}>Route ›</a>
-              </>
-            ) : null}
-          </Popup>
-        </CircleMarker>
-      ))}
-    </MapContainer>
-  );
+
+  // Fit when the set of wards changes, not on every 30-second refresh of the markers.
+  useEffect(() => {
+    if (map && bounds) map.fitBounds(bounds, { padding: [24, 24], maxZoom: 16 });
+  }, [map, bounds]);
+
+  useEffect(() => {
+    if (!map) return;
+    const layer = L.layerGroup(
+      wards.map((w) =>
+        L.polygon(w.ring, { color: '#2E5597', weight: 2, fillOpacity: 0.04 }).bindTooltip(textContent(w.label), { sticky: true }),
+      ),
+    ).addTo(map);
+    return () => {
+      layer.remove();
+    };
+  }, [map, wards]);
+
+  useEffect(() => {
+    if (!map) return;
+    const layer = L.layerGroup(
+      markers.map((m) =>
+        L.circleMarker([m.latitude, m.longitude], { radius: 7, color: '#ffffff', weight: 2, fillColor: m.color, fillOpacity: 0.95 })
+          .bindTooltip(textContent(m.label))
+          .bindPopup(popupOf(m)),
+      ),
+    ).addTo(map);
+    return () => {
+      layer.remove();
+    };
+  }, [map, markers]);
+
+  return <div ref={element} className="h-[520px] w-full rounded-lg border border-slate-200" />;
 }

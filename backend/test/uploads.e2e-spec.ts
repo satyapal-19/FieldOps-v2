@@ -7,10 +7,15 @@ import type { Staff } from '../src/modules/staff/entities/staff.entity';
 import { Upload } from '../src/modules/uploads/entities/upload.entity';
 import { UploadsService } from '../src/modules/uploads/uploads.service';
 import { Role, type StaffRole } from '../src/shared/auth/roles';
-import { bearerFor, createTestApp, insertWard, seedStaff, TestApp } from './helpers';
-
-const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01]);
-const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00]);
+import {
+  bearerFor,
+  createTestApp,
+  insertWard,
+  seedStaff,
+  TestApp,
+  TEST_JPEG as JPEG,
+  TEST_PNG as PNG,
+} from './helpers';
 
 describe('uploads and app config (e2e)', () => {
   let t: TestApp;
@@ -86,6 +91,36 @@ describe('uploads and app config (e2e)', () => {
       .field('kind', 'TASK_PHOTO')
       .expect(400);
     await http.post('/api/v1/uploads').attach('file', JPEG, 'a.jpg').expect(401);
+  });
+
+  it('refuses a file that only starts like a JPEG', async () => {
+    const fake = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]);
+    const res = await upload('WK1', fake).expect(400);
+    expect(res.body).toMatchObject({ code: 'VALIDATION_FAILED', details: { field: 'file' } });
+    await upload(
+      'WK1',
+      Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.from('<script>alert(1)</script>')]),
+    ).expect(400);
+  });
+
+  it('stores only the image: no metadata, nothing after it, and serves it inert', async () => {
+    const comment = Buffer.from('GPS 16.85,74.58');
+    const com = Buffer.concat([Buffer.from([0xff, 0xfe, 0x00, comment.length + 2]), comment]);
+    const dirty = Buffer.concat([
+      JPEG.subarray(0, 2),
+      com,
+      JPEG.subarray(2),
+      Buffer.from('<html><script>alert(1)</script></html>'),
+    ]);
+    const { body } = await upload('WK1', dirty).expect(201);
+    expect(body.sizeBytes).toBe(JPEG.length);
+    const res = await http
+      .get(`/api/v1/uploads/${body.id}`)
+      .set('Authorization', tok.WK1)
+      .expect(200);
+    expect(Buffer.from(res.body).equals(JPEG)).toBe(true);
+    expect(res.headers['x-content-type-options']).toBe('nosniff');
+    expect(res.headers['content-security-policy']).toContain('sandbox');
   });
 
   it('refuses a photo over UPLOAD_MAX_BYTES', async () => {

@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   HttpCode,
   Param,
   ParseUUIDPipe,
@@ -21,6 +22,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { MEDIA_CSP } from '../uploads/uploads.policy';
 import type { AuthUser } from '../../shared/auth/auth-user';
 import { CurrentUser, Roles } from '../../shared/auth/decorators';
 import { STAFF_ROLES } from '../../shared/auth/roles';
@@ -99,6 +101,7 @@ export class ChatController {
 
   @Get('messages/:id/media')
   @Roles(...STAFF_ROLES)
+  @Header('Content-Security-Policy', MEDIA_CSP)
   @ApiProduces('audio/mp4', 'audio/ogg', 'audio/amr', 'image/jpeg', 'image/png')
   @ApiOperation({ summary: "A message's voice note or photo, for the conversation's members" })
   @ApiOkResponse({ schema: { type: 'string', format: 'binary' } })

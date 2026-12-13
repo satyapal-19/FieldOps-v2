@@ -31,6 +31,7 @@ import { STAFF_ROLES } from '../../shared/auth/roles';
 import { ProblemDetailsDto } from '../../shared/errors/problem-details.dto';
 import { UploadDto, UploadFieldsDto } from './dto/upload.dto';
 import { UPLOAD_KINDS } from './entities/upload.entity';
+import { MEDIA_CSP } from './uploads.policy';
 import { UploadsService } from './uploads.service';
 
 /** Hard ceiling for multer (UPLOAD_MAX_BYTES, checked in the service, is at most this). */
@@ -81,6 +82,7 @@ export class UploadsController {
   @Get(':id')
   @Roles(...STAFF_ROLES)
   @Header('Cache-Control', 'private, max-age=86400')
+  @Header('Content-Security-Policy', MEDIA_CSP)
   @ApiProduces('image/jpeg', 'image/png')
   @ApiOperation({ summary: 'A photo, for its uploader and the people who review their work' })
   @ApiOkResponse({ schema: { type: 'string', format: 'binary' } })

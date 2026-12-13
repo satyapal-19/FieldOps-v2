@@ -4,6 +4,9 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/controllers/auth_controller.dart';
 import '../../../core/controllers/locale_controller.dart';
+import '../../chat/conversations_screen.dart';
+import '../../copresence/my_presence_code_screen.dart';
+import '../../copresence/team_screen.dart';
 import 'attendance_history_screen.dart';
 import 'leave_screen.dart';
 
@@ -137,6 +140,26 @@ class MoreScreen extends StatelessWidget {
                     label: 'attendance_history'.tr,
                     labelEn: 'View check-in & check-out logs',
                     onTap: () => Get.to(() => const AttendanceHistoryScreen()),
+                  ),
+                  if (auth.staffRole == 'WORKER')
+                    _MenuTile(
+                      icon: Icons.qr_code_2,
+                      label: 'presence_code_title'.tr,
+                      labelEn: 'Show this to your inspector for a proxy punch',
+                      onTap: () => Get.to(() => const MyPresenceCodeScreen()),
+                    ),
+                  if (auth.staffRole == 'INSPECTOR')
+                    _MenuTile(
+                      icon: Icons.groups_outlined,
+                      label: 'my_team'.tr,
+                      labelEn: "Today's team and proxy punches",
+                      onTap: () => Get.to(() => const TeamScreen()),
+                    ),
+                  _MenuTile(
+                    icon: Icons.chat_bubble_outline,
+                    label: 'chat'.tr,
+                    labelEn: 'Squad, ward and direct messages',
+                    onTap: () => Get.to(() => const ConversationsScreen()),
                   ),
                   const SizedBox(height: 16),
 

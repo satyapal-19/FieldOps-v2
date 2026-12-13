@@ -154,6 +154,8 @@ export class StaffAdminService {
       shiftStart,
       shiftEnd,
       passwordHash: dto.initialPassword ? await this.auth.hashPassword(dto.initialPassword) : null,
+      failedLogins: 0,
+      lockedUntil: null,
       isActive: true,
       deactivatedAt: null,
       version: 1,

@@ -44,6 +44,9 @@ export function detectMedia(kind: UploadKind, bytes: Uint8Array): MediaType | nu
   return kind === 'VOICE_NOTE' ? detectAudio(bytes) : detectImage(bytes);
 }
 
+/** Sent with stored files: even a file opened directly in a browser cannot run anything. */
+export const MEDIA_CSP = "default-src 'none'; sandbox";
+
 /** Voice notes are kept 90 days (decision in the v4 review), then deleted with their file. */
 export const VOICE_NOTE_RETENTION_DAYS = 90;
 

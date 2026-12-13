@@ -11,7 +11,13 @@ import { AuthRepository } from './auth.repository';
 import { AuthService } from './auth.service';
 import { AuthOtp } from './entities/auth-otp.entity';
 import { AuthSession } from './entities/auth-session.entity';
-import { DisabledOtpSender, HttpSmsOtpSender, LogOtpSender, OtpSender } from './otp/otp-sender';
+import {
+  DisabledOtpSender,
+  FixedOtpSender,
+  HttpSmsOtpSender,
+  LogOtpSender,
+  OtpSender,
+} from './otp/otp-sender';
 import { rateLimitOptions, UserThrottlerGuard } from './rate-limit';
 import { RolesGuard } from './roles.guard';
 
@@ -42,6 +48,7 @@ import { RolesGuard } from './roles.guard';
       inject: [AppConfig],
       useFactory: (config: AppConfig): OtpSender => {
         const auth = config.auth;
+        if (auth.otpFixedCode) return new FixedOtpSender();
         if (auth.otpSender === 'log') return new LogOtpSender();
         if (auth.otpSender === 'sms_http') return new HttpSmsOtpSender(auth.sms);
         return new DisabledOtpSender();

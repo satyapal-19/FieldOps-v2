@@ -58,6 +58,14 @@ export class Staff {
   @Column({ name: 'password_hash', type: varcharType(), length: 100, nullable: true })
   passwordHash: string | null;
 
+  /** Wrong passwords in a row; reset by a good sign-in or when the account locks. */
+  @Column({ name: 'failed_logins', ...intColumn(), default: 0 })
+  failedLogins: number;
+
+  /** No password sign-in before this time (UTC). */
+  @Column({ name: 'locked_until', type: timestampType(), nullable: true })
+  lockedUntil: Date | null;
+
   @Column({ name: 'is_active', ...booleanColumn(), default: 1 })
   isActive: boolean;
 
