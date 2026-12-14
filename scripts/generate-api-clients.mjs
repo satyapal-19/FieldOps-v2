@@ -47,7 +47,9 @@ if (doDart) {
       `-o "${out}"`,
       // Package name and description live in a config file: the CLI wrapper re-splits arguments with spaces.
       `-c "${join('scripts', 'dart-client.config.json')}"`,
-      '--global-property=skipFormModel=true',
+      // No test stubs: they are listed in .openapi-generator/FILES only on the run that creates them,
+      // so CI's second run would see a difference.
+      '--global-property=skipFormModel=true,modelTests=false,apiTests=false',
     ].join(' '),
     root,
   );
