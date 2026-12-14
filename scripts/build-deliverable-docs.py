@@ -246,7 +246,7 @@ bullets(d, [
     'IIS on Windows Server: it was rehearsed on Windows 11 with a self-signed certificate, tested from the same machine and its LAN address only.',
     'Windows Server 2012 itself, Oracle 12.1 itself, and Node 18.',
     'A 4 vCPU server of the assumed size.',
-    'A restore from backup (see deliverable 13).',
+    'Backup and restore on the SMKC server with Oracle 12c. A full drill passed on Oracle XE 21c on 14 December 2026 (see deliverable 13).',
 ])
 h1(d, 'Assumptions to check, because SMKC could not be contacted')
 table(d, ['Unknown', 'Assumed'], [
@@ -449,7 +449,15 @@ bullets(d, [
     'An export prints nothing for several minutes. Do not stop it: the export carries on inside Oracle. The next backup leaves out its job table, and its unfinished files are removed after a day.',
 ])
 h2(d, 'Tested so far')
-para(d, 'On Oracle XE 21c on a development PC (13 and 14 December 2026, test schema): the nightly backup, the second copy and the weekly check passed. The restore into a separate schema brought back the tables, indexes and constraints, but ended with the ORA-31685 error above because the test account was not a DBA, so a fully clean restore has not been shown yet. The scheduled tasks, the encrypted copy and Oracle 12c have not been tested. Run a backup, a check and a restore on the SMKC server before go-live.')
+para(d, 'Full drill on Oracle XE 21c on a development PC, 14 December 2026: the backup, the second copy, the weekly check and a restore into a separate schema all passed. The restored copy matched the source exactly (32 tables, 503 rows, 115 indexes, 442 constraints), and the API started on it and reported ready. The backup took about 3 minutes, the check 30 seconds and the restore a minute and a half; real data will take longer.')
+para(d, 'Not tested yet, so do this on the SMKC server before go-live:')
+bullets(d, [
+    'Oracle 12c and Windows Server.',
+    'A realistic amount of data. 23 of the 32 tables were empty in the drill, including attendance, locations, face templates and chat.',
+    'install-backup-tasks.ps1 and the two scheduled tasks.',
+    'The second copy on a network share, and the encrypted 7-Zip copy.',
+    'Replacing live tables with -ReplaceExisting.',
+])
 h1(d, 'Everyday operation')
 table(d, ['Task', 'How'], [
     ['See service status and logs', 'pm2 list, then pm2 logs fieldops-api'],
