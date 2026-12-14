@@ -129,6 +129,15 @@ function Test-Checksums([string]$Folder) {
   return $problems
 }
 
+# Dumps and logs of interrupted runs, which no finished run ever moved out of the directory
+# object's folder. Other tools may use that folder (DATA_PUMP_DIR), so only names these scripts
+# write are matched, and only once older than a day (an export may still be running inside Oracle).
+function Get-OrphanDumps([string]$DumpDir) {
+  if (-not (Test-Path $DumpDir)) { return @() }
+  return Get-ChildItem -Path $DumpDir -File |
+    Where-Object { $_.Name -match '^(fieldops|verify|restore)-\d{8}-\d{4}\.(dmp|log|sql)$' -and $_.LastWriteTime -lt (Get-Date).AddDays(-1) }
+}
+
 # Only folders this script made (named yyyyMMdd-HHmm) are ever considered for deletion.
 function Get-BackupFolders([string]$BackupDir) {
   if (-not (Test-Path $BackupDir)) { return @() }

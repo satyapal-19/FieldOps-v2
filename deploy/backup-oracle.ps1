@@ -50,6 +50,8 @@ try {
   New-Item -ItemType Directory -Force $target | Out-Null
   $started = Get-Date
 
+  # SYS_EXPORT_% are Data Pump's own job tables: an interrupted run keeps exporting inside Oracle
+  # and leaves one in the schema, which must not end up in the backup.
   # The parameter file holds the password for the length of one command, in the account's
   # own temp folder (not in the backup), and is deleted straight after.
   $par = Join-Path $env:TEMP "fieldops-expdp-$stamp.par"
@@ -61,6 +63,7 @@ logfile=fieldops-$stamp.log
 schemas=$Schema
 flashback_time=systimestamp
 reuse_dumpfiles=no
+exclude=table:"LIKE 'SYS_EXPORT_%'"
 "@ | Out-File -Encoding ascii $par
   # Data Pump's own console output, kept: when it writes no log, the ORA- error is only here.
   $console = Join-Path $target 'expdp-console.txt'
@@ -148,6 +151,11 @@ reuse_dumpfiles=no
   Select-ExpiredBackups (Get-BackupFolders $BackupDir) $KeepDaily $KeepWeekly $KeepMonthly | ForEach-Object {
     Remove-Item $_.FullName -Recurse -Force
     Write-BackupLog $log "Removed old backup $($_.Name)"
+  }
+
+  Get-OrphanDumps $DumpDir | ForEach-Object {
+    Remove-Item $_.FullName -Force
+    Write-BackupLog $log "Removed $($_.Name), left in $DumpDir by an interrupted run"
   }
 
   $drive = (Get-Item $BackupDir).PSDrive

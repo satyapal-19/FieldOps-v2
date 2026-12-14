@@ -52,9 +52,8 @@ if ($DbaPasswordEnv) {
 }
 if ($password -match '"') { throw 'The password must not contain a double quote.' }
 
-# A dump made by the schema's own account holds no USER object, and Data Pump refuses to
-# exclude an object type that is not there (ORA-39168). One made by a DBA does hold it, and
-# the target user already exists, so it is excluded only then.
+# A dump made by a DBA holds the USER object; the target user already exists, so it is skipped.
+# One made by the schema's own account (the nightly backup) has none, so nothing is excluded.
 $expLog = Join-Path $folder.FullName "fieldops-$stamp.log"
 $hasUser = (Test-Path $expLog) -and ((Get-Content $expLog -Raw) -match 'SCHEMA_EXPORT/USER\b')
 

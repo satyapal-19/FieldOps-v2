@@ -446,7 +446,7 @@ h2(d, 'If a backup fails')
 bullets(d, [
     'backup.log and the event log name the first Oracle error. Data Pump\'s full output is in expdp-console.txt in that night\'s backup folder (verify-impdp-console.txt and restore-<backup>-console.txt for the check and the restore).',
     'ORA-39070 or ORA-29283: the Oracle service cannot use the directory object\'s folder. Point the directory object, and -DumpDir, at the folder of DATA_PUMP_DIR (select directory_path from dba_directories).',
-    'An export prints nothing for several minutes. Do not stop it: the export carries on inside Oracle and leaves its job table in the schema.',
+    'An export prints nothing for several minutes. Do not stop it: the export carries on inside Oracle. The next backup leaves out its job table, and its unfinished files are removed after a day.',
 ])
 h2(d, 'Tested so far')
 para(d, 'On Oracle XE 21c on a development PC (13 and 14 December 2026, test schema): the nightly backup, the second copy and the weekly check passed. The restore into a separate schema brought back the tables, indexes and constraints, but ended with the ORA-31685 error above because the test account was not a DBA, so a fully clean restore has not been shown yet. The scheduled tasks, the encrypted copy and Oracle 12c have not been tested. Run a backup, a check and a restore on the SMKC server before go-live.')
