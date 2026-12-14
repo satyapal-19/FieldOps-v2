@@ -48,6 +48,16 @@ export class AppConfig {
     return this.config.get('AUTH_TEST_LOGIN_ENABLED', { infer: true });
   }
 
+  /** Hours a supervisor has to answer a correction request before it goes to the next senior. */
+  get regularizationReviewHours(): number {
+    return this.config.get('REGULARIZATION_REVIEW_HOURS', { infer: true });
+  }
+
+  /** Whether a silent phone is only listed ('info') or alerts its supervisors ('alert'). */
+  get silentGapAlerts(): 'info' | 'alert' {
+    return this.config.get('SILENT_GAP_ALERTS', { infer: true });
+  }
+
   /** Who answers privacy questions; printed in the public privacy notice. */
   get privacyContact(): { name: string | null; phone: string | null; email: string | null } {
     return {

@@ -14,6 +14,7 @@ import { CreateFaceTemplates1793664000000 } from './1793664000000-create-face-te
 import { AlertNotCheckedIn1793664000100 } from './1793664000100-alert-not-checked-in';
 import { StaffLoginLock1793750400000 } from './1793750400000-staff-login-lock';
 import { CreatePrivacyConsents1797206400000 } from './1797206400000-create-privacy-consents';
+import { AppealTimeLimit1797292800000 } from './1797292800000-appeal-time-limit';
 
 /** Every migration, oldest first. Add new migrations at the end. */
 export const MIGRATIONS = [
@@ -33,4 +34,5 @@ export const MIGRATIONS = [
   AlertNotCheckedIn1793664000100,
   StaffLoginLock1793750400000,
   CreatePrivacyConsents1797206400000,
+  AppealTimeLimit1797292800000,
 ];

@@ -4,6 +4,8 @@ import {
   Between,
   Brackets,
   EntityManager,
+  IsNull,
+  LessThanOrEqual,
   ObjectLiteral,
   Repository,
   SelectQueryBuilder,
@@ -18,6 +20,10 @@ export interface RequestFilter {
   /** Inclusive IST date window on the request's day(s). */
   from?: string;
   to?: string;
+  /** Leave this person's own requests out. */
+  notStaffId?: string;
+  /** Pending requests created at or before this instant. */
+  pendingSince?: Date;
 }
 
 export type ReviewChanges = {
@@ -105,12 +111,16 @@ export class LeaveRepository {
   async findApprovedRegularizations(
     from: string,
     to: string,
-  ): Promise<{ staffId: string; attendanceDate: string }[]> {
+  ): Promise<{ staffId: string; attendanceDate: string; reviewedAt: Date | null }[]> {
     const rows = await this.regs.find({
       where: { status: 'APPROVED', attendanceDate: Between(from, to) },
-      select: { staffId: true, attendanceDate: true },
+      select: { staffId: true, attendanceDate: true, reviewedAt: true },
     });
-    return rows.map((r) => ({ staffId: r.staffId, attendanceDate: r.attendanceDate }));
+    return rows.map(({ staffId, attendanceDate, reviewedAt }) => ({
+      staffId,
+      attendanceDate,
+      reviewedAt,
+    }));
   }
 
   /** Everyone on approved leave on an IST date. */
@@ -196,12 +206,40 @@ export class LeaveRepository {
     if (filter.status) qb.andWhere('r.status = :status', { status: filter.status });
     if (filter.from) qb.andWhere('r.attendanceDate >= :from', { from: filter.from });
     if (filter.to) qb.andWhere('r.attendanceDate <= :to', { to: filter.to });
+    if (filter.notStaffId)
+      qb.andWhere('r.staffId <> :notStaffId', { notStaffId: filter.notStaffId });
+    if (filter.pendingSince) {
+      qb.andWhere('r.status = :pending', { pending: 'PENDING' });
+      qb.andWhere('r.createdAt <= :since', { since: filter.pendingSince });
+    }
+    // Work to do: the longest waiting first. Otherwise the latest days first.
+    if (filter.status === 'PENDING' || filter.pendingSince) {
+      return qb.orderBy('r.createdAt', 'ASC').skip(skip).take(take).getManyAndCount();
+    }
     return qb
       .orderBy('r.attendanceDate', 'DESC')
       .addOrderBy('r.createdAt', 'DESC')
       .skip(skip)
       .take(take)
       .getManyAndCount();
+  }
+
+  /** Pending requests past the time limit that were not passed up yet, oldest first. */
+  findToEscalate(createdBy: Date, limit: number): Promise<RegularizationRequest[]> {
+    return this.regs.find({
+      where: { status: 'PENDING', escalatedAt: IsNull(), createdAt: LessThanOrEqual(createdBy) },
+      order: { createdAt: 'ASC' },
+      take: limit,
+    });
+  }
+
+  /** Marks it passed up. The version stays: a reviewer with the request open can still answer. */
+  async markEscalated(id: string, at: Date, tx: EntityManager): Promise<number> {
+    const result = await this.rr(tx).update(
+      { id, status: 'PENDING', escalatedAt: IsNull() },
+      { escalatedAt: at },
+    );
+    return result.affected ?? 0;
   }
 
   async insertRegularization(row: RegularizationRequest, tx?: EntityManager): Promise<void> {

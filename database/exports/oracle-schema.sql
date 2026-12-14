@@ -438,13 +438,14 @@ CREATE TABLE "regularization_requests"
 	"version" NUMBER(10,0) DEFAULT 1 NOT NULL ENABLE, 
 	"created_at" TIMESTAMP (6) NOT NULL ENABLE, 
 	"updated_at" TIMESTAMP (6) NOT NULL ENABLE, 
-	 CONSTRAINT "ck_regularize_reason" CHECK ("reason_type" IN ('BATTERY_DEAD', 'APP_CRASH', 'FIELD_RESCUE_DUTY', 'OUT_OF_NETWORK', 'OTHER')) ENABLE, 
+	"escalated_at" TIMESTAMP (6), 
 	 CONSTRAINT "ck_regularize_status" CHECK ("status" IN ('PENDING', 'APPROVED', 'REJECTED', 'CANCELLED')) ENABLE, 
 	 CONSTRAINT "ck_regularize_reviewed" CHECK ("status" IN ('PENDING', 'CANCELLED') OR "reviewed_by_id" IS NOT NULL) ENABLE, 
 	 CONSTRAINT "PK_a21cb61429458320cfa4868998c" PRIMARY KEY ("id")
   USING INDEX  ENABLE, 
 	 CONSTRAINT "uq_regularize_client_uuid" UNIQUE ("client_uuid")
-  USING INDEX  ENABLE
+  USING INDEX  ENABLE, 
+	 CONSTRAINT "ck_regularize_reason" CHECK ("reason_type" IN ('BATTERY_DEAD', 'APP_CRASH', 'FIELD_RESCUE_DUTY', 'OUT_OF_NETWORK', 'OTHER', 'FACE_NOT_MATCHED', 'GPS_FAILED')) ENABLE
    ) ;
 
 CREATE TABLE "route_summaries" 

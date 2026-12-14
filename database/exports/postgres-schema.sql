@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict eMSKH0h25dq5rknDJgx4Bhsf7rGdWxKosXGpwUDsqCikqnyD8dauDiXn6yZdomz
+\restrict qRfDX9DX7wfF7FcZtVZOYFpE5qNMKykJXIW12Qd1rSYN14JmbwpxbGLdadRbakH
 
 -- Dumped from database version 18.6
 -- Dumped by pg_dump version 18.6
@@ -523,7 +523,8 @@ CREATE TABLE public.regularization_requests (
     version integer DEFAULT 1 NOT NULL,
     created_at timestamp without time zone NOT NULL,
     updated_at timestamp without time zone NOT NULL,
-    CONSTRAINT ck_regularize_reason CHECK (((reason_type)::text = ANY ((ARRAY['BATTERY_DEAD'::character varying, 'APP_CRASH'::character varying, 'FIELD_RESCUE_DUTY'::character varying, 'OUT_OF_NETWORK'::character varying, 'OTHER'::character varying])::text[]))),
+    escalated_at timestamp without time zone,
+    CONSTRAINT ck_regularize_reason CHECK (((reason_type)::text = ANY ((ARRAY['BATTERY_DEAD'::character varying, 'APP_CRASH'::character varying, 'FIELD_RESCUE_DUTY'::character varying, 'OUT_OF_NETWORK'::character varying, 'OTHER'::character varying, 'FACE_NOT_MATCHED'::character varying, 'GPS_FAILED'::character varying])::text[]))),
     CONSTRAINT ck_regularize_reviewed CHECK ((((status)::text = ANY ((ARRAY['PENDING'::character varying, 'CANCELLED'::character varying])::text[])) OR (reviewed_by_id IS NOT NULL))),
     CONSTRAINT ck_regularize_status CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'APPROVED'::character varying, 'REJECTED'::character varying, 'CANCELLED'::character varying])::text[])))
 );
@@ -2166,5 +2167,5 @@ ALTER TABLE ONLY public.ward_daily_summaries
 -- PostgreSQL database dump complete
 --
 
-\unrestrict eMSKH0h25dq5rknDJgx4Bhsf7rGdWxKosXGpwUDsqCikqnyD8dauDiXn6yZdomz
+\unrestrict qRfDX9DX7wfF7FcZtVZOYFpE5qNMKykJXIW12Qd1rSYN14JmbwpxbGLdadRbakH
 

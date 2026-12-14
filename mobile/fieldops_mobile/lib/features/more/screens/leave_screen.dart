@@ -8,6 +8,7 @@ import '../../../core/api/api_service.dart';
 import '../../../core/controllers/auth_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/notify.dart';
+import '../../appeals/appeal_rules.dart';
 
 /// Leave requests and attendance corrections (regularization) for myself.
 class LeaveScreen extends StatefulWidget {
@@ -65,7 +66,7 @@ class _LeaveScreenState extends State<LeaveScreen> {
 
   Future<void> _submit() async {
     final text = _reason.text.trim();
-    if (_correction && text.isEmpty) {
+    if (_correction && text.length < AppealRules.minExplanation) {
       Notify.warn('explanation_required'.tr);
       return;
     }
@@ -214,8 +215,14 @@ class _LeaveScreenState extends State<LeaveScreen> {
               ..._fixes.map((r) => Card(
                     child: ListTile(
                       title: Text('fix_${r.reasonType.name}'.tr),
-                      subtitle: Text(
-                          '${_df.format(DateTime.parse(r.attendanceDate))} · ${'request_${r.status.name}'.tr}'),
+                      subtitle: Text([
+                        '${_df.format(DateTime.parse(r.attendanceDate))} · ${'request_${r.status.name}'.tr}',
+                        if (r.status == RegularizationRequestDtoStatusEnum.PENDING)
+                          (r.escalatedAt != null
+                                  ? 'appeal_passed_up'.tr
+                                  : '${'appeal_due'.tr}: ${DateFormat('dd MMM HH:mm').format(r.dueAt.toLocal())}'),
+                        if (r.reviewNote != null) r.reviewNote!,
+                      ].join('\n')),
                     ),
                   )),
           ],

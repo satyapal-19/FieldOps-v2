@@ -45,6 +45,8 @@ export interface Env {
   TRUST_PROXY: string;
   JOBS_ENABLED: boolean;
   PING_RETENTION_DAYS: number;
+  REGULARIZATION_REVIEW_HOURS: number;
+  SILENT_GAP_ALERTS: 'info' | 'alert';
   PRIVACY_CONTACT_NAME?: string;
   PRIVACY_CONTACT_PHONE?: string;
   PRIVACY_CONTACT_EMAIL?: string;
@@ -234,6 +236,11 @@ const schema = Joi.object<Env>({
   }),
   // Raw location pings are purged after this many days (SMKC policy); route summaries stay.
   PING_RETENTION_DAYS: Joi.number().integer().min(7).max(365).default(90),
+  // A correction request nobody answered for this long goes to the next senior.
+  REGULARIZATION_REVIEW_HOURS: Joi.number().integer().min(1).max(168).default(24),
+  // Phones that go silent: 'info' lists them quietly (battery savers cause most of them),
+  // 'alert' tells supervisors. Keep 'info' until the pilot has measured the false alarms.
+  SILENT_GAP_ALERTS: Joi.string().valid('info', 'alert').default('info'),
   // Who answers privacy questions (DPDP Act 2023): printed in the public privacy notice.
   PRIVACY_CONTACT_NAME: Joi.string().allow('').max(100).optional(),
   PRIVACY_CONTACT_PHONE: Joi.string().allow('').max(20).optional(),

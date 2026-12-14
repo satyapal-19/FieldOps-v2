@@ -83,6 +83,13 @@ class OutboxService extends GetxService {
         ref: taskId,
       );
 
+  /// An attendance correction asked for without a network.
+  Future<void> addAppeal(CreateRegularizationDto appeal) => _add(
+        OutboxKind.appeal,
+        appeal.clientUuid!,
+        _api.encode(CreateRegularizationDto.serializer, appeal),
+      );
+
   /// Where task photos wait until they are uploaded.
   static Future<Directory> photoDir() async {
     final dir = Directory(p.join((await getApplicationSupportDirectory()).path, 'outbox_photos'));
@@ -150,6 +157,12 @@ class OutboxService extends GetxService {
         case OutboxKind.taskUpdate:
           final item = items.single;
           await _sendTaskUpdate(item);
+          return SendOutcome(done: {item.clientUuid});
+        case OutboxKind.appeal:
+          final item = items.single;
+          await _api.leave.leaveControllerRequestRegularization(
+            createRegularizationDto: _decode(CreateRegularizationDto.serializer, item.payload),
+          );
           return SendOutcome(done: {item.clientUuid});
       }
     } catch (e) {

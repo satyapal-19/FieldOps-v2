@@ -12,6 +12,9 @@ enum OutboxKind {
 
   /// `POST /tasks/{ref}/updates`, one at a time in the order recorded.
   taskUpdate,
+
+  /// `POST /regularizations`: an appeal after a failed check-in, one at a time.
+  appeal,
 }
 
 class OutboxItem {
@@ -88,6 +91,7 @@ class OutboxPolicy {
         OutboxKind.ping => 200,
         OutboxKind.tamper => 50,
         OutboxKind.taskUpdate => 1,
+        OutboxKind.appeal => 1,
       };
 
   /// Rows kept per kind while offline: 10-min pings for ~3 weeks of shifts.
@@ -95,6 +99,7 @@ class OutboxPolicy {
         OutboxKind.ping => 5000,
         OutboxKind.tamper => 500,
         OutboxKind.taskUpdate => 1000,
+        OutboxKind.appeal => 50,
       };
 
   /// 30 s, 60 s, 2 min … capped at 30 min, plus up to 20 % jitter so 4,000

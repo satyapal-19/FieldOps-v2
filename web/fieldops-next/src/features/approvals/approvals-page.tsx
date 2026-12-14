@@ -29,11 +29,12 @@ type Request = (Leave & { kind: 'leave' }) | (Regularization & { kind: 'regulari
 const PAGE_SIZE = 50;
 
 /** Leave and attendance-correction requests the caller reviews (their reports), with decisions. */
-export function ApprovalsPage() {
+export function ApprovalsPage({ show: start }: { show: 'leave' | 'corrections' | 'overdue' }) {
   const { t, pick, lang } = useLocale();
   const queryClient = useQueryClient();
   const me = useMe();
-  const [kind, setKind] = useState<Kind>('leave');
+  const [kind, setKind] = useState<Kind>(start === 'leave' ? 'leave' : 'regularization');
+  const [overdueOnly, setOverdueOnly] = useState(start === 'overdue');
   const [status, setStatus] = useState<Status | ''>('PENDING');
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState<Request | null>(null);
@@ -41,7 +42,7 @@ export function ApprovalsPage() {
   const L = (en: string, mr: string) => pick({ en, mr });
 
   const list = useQuery({
-    queryKey: [kind, 'list', { status, page }],
+    queryKey: [kind, 'list', { status, page, overdueOnly }],
     placeholderData: keepPreviousData,
     queryFn: async (): Promise<{ items: Request[]; total: number }> => {
       const query = { status: status || undefined, page, pageSize: PAGE_SIZE };
@@ -49,7 +50,9 @@ export function ApprovalsPage() {
         const r = await unwrap(api.GET('/api/v1/leave', { params: { query } }));
         return { total: r.total, items: r.items.map((x) => ({ ...x, kind: 'leave' as const })) };
       }
-      const r = await unwrap(api.GET('/api/v1/regularizations', { params: { query } }));
+      const r = await unwrap(
+        api.GET('/api/v1/regularizations', { params: { query: { ...query, overdue: overdueOnly || undefined } } }),
+      );
       return { total: r.total, items: r.items.map((x) => ({ ...x, kind: 'regularization' as const })) };
     },
   });
@@ -102,6 +105,23 @@ export function ApprovalsPage() {
       cell: (r) => <span className="line-clamp-2 max-w-xs">{(r.kind === 'leave' ? r.reason : r.explanation) ?? '—'}</span>,
     },
     { key: 'asked', header: L('Asked on', 'विनंती दिनांक'), cell: (r) => <span className="whitespace-nowrap">{istDateTime(r.createdAt, lang)}</span> },
+    ...(kind === 'regularization'
+      ? [
+          {
+            key: 'due',
+            header: L('Answer due', 'उत्तराची मुदत'),
+            cell: (r: Request) =>
+              r.kind === 'regularization' && r.status === 'PENDING' ? (
+                <span className={`whitespace-nowrap ${r.isOverdue ? 'font-medium text-red-700' : ''}`}>
+                  {istDateTime(r.dueAt, lang)}
+                  {r.isOverdue ? ` · ${L('overdue', 'मुदत संपली')}` : ''}
+                </span>
+              ) : (
+                '—'
+              ),
+          },
+        ]
+      : []),
     {
       key: 'status',
       header: t('status'),
@@ -142,12 +162,27 @@ export function ApprovalsPage() {
             value={status}
             onChange={(e) => {
               setStatus(e.target.value as Status | '');
+              if (e.target.value !== 'PENDING') setOverdueOnly(false);
               setPage(1);
             }}
             placeholder={t('all')}
             options={enumOptions(REQUEST_STATUS_TEXT, pick)}
           />
         </Field>
+        {kind === 'regularization' ? (
+          <label className="flex items-end gap-2 pb-2 text-sm">
+            <input
+              type="checkbox"
+              checked={overdueOnly}
+              onChange={(e) => {
+                setOverdueOnly(e.target.checked);
+                if (e.target.checked) setStatus('PENDING');
+                setPage(1);
+              }}
+            />
+            {L('Only those past the time limit', 'फक्त मुदत संपलेल्या')}
+          </label>
+        ) : null}
       </FilterBar>
       {list.isError ? <ErrorBanner error={list.error} onRetry={() => list.refetch()} /> : null}
       <DataTable

@@ -446,7 +446,8 @@ export function pingOnShift(
   return logs.some((l) => {
     if (!l.checkinAt || at < l.checkinAt.getTime() - PING_CLOCK_SKEW_MS) return false;
     if (!l.checkoutAt) return true;
-    const end = l.checkoutType === 'AUTO' ? l.updatedAt : l.checkoutAt;
+    const bySystem = l.checkoutType !== null && l.checkoutType !== 'MANUAL';
+    const end = bySystem ? l.updatedAt : l.checkoutAt;
     return at <= end.getTime() + PING_CLOCK_SKEW_MS;
   });
 }

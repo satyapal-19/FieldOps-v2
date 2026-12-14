@@ -45,6 +45,12 @@ final BuiltSet<RegularizationRequestDtoStatusEnum>
 ]);
 
 const RegularizationRequestDtoReasonTypeEnum
+    _$regularizationRequestDtoReasonTypeEnum_FACE_NOT_MATCHED =
+    const RegularizationRequestDtoReasonTypeEnum._('FACE_NOT_MATCHED');
+const RegularizationRequestDtoReasonTypeEnum
+    _$regularizationRequestDtoReasonTypeEnum_GPS_FAILED =
+    const RegularizationRequestDtoReasonTypeEnum._('GPS_FAILED');
+const RegularizationRequestDtoReasonTypeEnum
     _$regularizationRequestDtoReasonTypeEnum_BATTERY_DEAD =
     const RegularizationRequestDtoReasonTypeEnum._('BATTERY_DEAD');
 const RegularizationRequestDtoReasonTypeEnum
@@ -63,6 +69,10 @@ const RegularizationRequestDtoReasonTypeEnum
 RegularizationRequestDtoReasonTypeEnum
     _$regularizationRequestDtoReasonTypeEnumValueOf(String name) {
   switch (name) {
+    case 'FACE_NOT_MATCHED':
+      return _$regularizationRequestDtoReasonTypeEnum_FACE_NOT_MATCHED;
+    case 'GPS_FAILED':
+      return _$regularizationRequestDtoReasonTypeEnum_GPS_FAILED;
     case 'BATTERY_DEAD':
       return _$regularizationRequestDtoReasonTypeEnum_BATTERY_DEAD;
     case 'APP_CRASH':
@@ -81,6 +91,8 @@ RegularizationRequestDtoReasonTypeEnum
 final BuiltSet<RegularizationRequestDtoReasonTypeEnum>
     _$regularizationRequestDtoReasonTypeEnumValues = BuiltSet<
         RegularizationRequestDtoReasonTypeEnum>(const <RegularizationRequestDtoReasonTypeEnum>[
+  _$regularizationRequestDtoReasonTypeEnum_FACE_NOT_MATCHED,
+  _$regularizationRequestDtoReasonTypeEnum_GPS_FAILED,
   _$regularizationRequestDtoReasonTypeEnum_BATTERY_DEAD,
   _$regularizationRequestDtoReasonTypeEnum_APP_CRASH,
   _$regularizationRequestDtoReasonTypeEnum_FIELD_RESCUE_DUTY,
@@ -132,6 +144,8 @@ class _$RegularizationRequestDtoStatusEnumSerializer
 class _$RegularizationRequestDtoReasonTypeEnumSerializer
     implements PrimitiveSerializer<RegularizationRequestDtoReasonTypeEnum> {
   static const Map<String, Object> _toWire = const <String, Object>{
+    'FACE_NOT_MATCHED': 'FACE_NOT_MATCHED',
+    'GPS_FAILED': 'GPS_FAILED',
     'BATTERY_DEAD': 'BATTERY_DEAD',
     'APP_CRASH': 'APP_CRASH',
     'FIELD_RESCUE_DUTY': 'FIELD_RESCUE_DUTY',
@@ -139,6 +153,8 @@ class _$RegularizationRequestDtoReasonTypeEnumSerializer
     'OTHER': 'OTHER',
   };
   static const Map<Object, String> _fromWire = const <Object, String>{
+    'FACE_NOT_MATCHED': 'FACE_NOT_MATCHED',
+    'GPS_FAILED': 'GPS_FAILED',
     'BATTERY_DEAD': 'BATTERY_DEAD',
     'APP_CRASH': 'APP_CRASH',
     'FIELD_RESCUE_DUTY': 'FIELD_RESCUE_DUTY',
@@ -190,6 +206,12 @@ class _$RegularizationRequestDto extends RegularizationRequestDto {
   final RegularizationRequestDtoReasonTypeEnum reasonType;
   @override
   final String explanation;
+  @override
+  final DateTime dueAt;
+  @override
+  final bool isOverdue;
+  @override
+  final DateTime? escalatedAt;
 
   factory _$RegularizationRequestDto(
           [void Function(RegularizationRequestDtoBuilder)? updates]) =>
@@ -206,7 +228,10 @@ class _$RegularizationRequestDto extends RegularizationRequestDto {
       required this.createdAt,
       required this.attendanceDate,
       required this.reasonType,
-      required this.explanation})
+      required this.explanation,
+      required this.dueAt,
+      required this.isOverdue,
+      this.escalatedAt})
       : super._();
   @override
   RegularizationRequestDto rebuild(
@@ -231,7 +256,10 @@ class _$RegularizationRequestDto extends RegularizationRequestDto {
         createdAt == other.createdAt &&
         attendanceDate == other.attendanceDate &&
         reasonType == other.reasonType &&
-        explanation == other.explanation;
+        explanation == other.explanation &&
+        dueAt == other.dueAt &&
+        isOverdue == other.isOverdue &&
+        escalatedAt == other.escalatedAt;
   }
 
   @override
@@ -248,6 +276,9 @@ class _$RegularizationRequestDto extends RegularizationRequestDto {
     _$hash = $jc(_$hash, attendanceDate.hashCode);
     _$hash = $jc(_$hash, reasonType.hashCode);
     _$hash = $jc(_$hash, explanation.hashCode);
+    _$hash = $jc(_$hash, dueAt.hashCode);
+    _$hash = $jc(_$hash, isOverdue.hashCode);
+    _$hash = $jc(_$hash, escalatedAt.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -265,7 +296,10 @@ class _$RegularizationRequestDto extends RegularizationRequestDto {
           ..add('createdAt', createdAt)
           ..add('attendanceDate', attendanceDate)
           ..add('reasonType', reasonType)
-          ..add('explanation', explanation))
+          ..add('explanation', explanation)
+          ..add('dueAt', dueAt)
+          ..add('isOverdue', isOverdue)
+          ..add('escalatedAt', escalatedAt))
         .toString();
   }
 }
@@ -322,6 +356,18 @@ class RegularizationRequestDtoBuilder
   String? get explanation => _$this._explanation;
   set explanation(String? explanation) => _$this._explanation = explanation;
 
+  DateTime? _dueAt;
+  DateTime? get dueAt => _$this._dueAt;
+  set dueAt(DateTime? dueAt) => _$this._dueAt = dueAt;
+
+  bool? _isOverdue;
+  bool? get isOverdue => _$this._isOverdue;
+  set isOverdue(bool? isOverdue) => _$this._isOverdue = isOverdue;
+
+  DateTime? _escalatedAt;
+  DateTime? get escalatedAt => _$this._escalatedAt;
+  set escalatedAt(DateTime? escalatedAt) => _$this._escalatedAt = escalatedAt;
+
   RegularizationRequestDtoBuilder() {
     RegularizationRequestDto._defaults(this);
   }
@@ -340,6 +386,9 @@ class RegularizationRequestDtoBuilder
       _attendanceDate = $v.attendanceDate;
       _reasonType = $v.reasonType;
       _explanation = $v.explanation;
+      _dueAt = $v.dueAt;
+      _isOverdue = $v.isOverdue;
+      _escalatedAt = $v.escalatedAt;
       _$v = null;
     }
     return this;
@@ -380,6 +429,11 @@ class RegularizationRequestDtoBuilder
               reasonType, r'RegularizationRequestDto', 'reasonType'),
           explanation: BuiltValueNullFieldError.checkNotNull(
               explanation, r'RegularizationRequestDto', 'explanation'),
+          dueAt: BuiltValueNullFieldError.checkNotNull(
+              dueAt, r'RegularizationRequestDto', 'dueAt'),
+          isOverdue: BuiltValueNullFieldError.checkNotNull(
+              isOverdue, r'RegularizationRequestDto', 'isOverdue'),
+          escalatedAt: escalatedAt,
         );
     replace(_$result);
     return _$result;

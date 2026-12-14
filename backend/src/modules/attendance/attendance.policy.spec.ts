@@ -505,7 +505,7 @@ describe('pingOnShift', () => {
   });
   const open = log(null, null, '2026-11-02T01:00:00Z');
   const manual = log('2026-11-02T08:30:00Z', 'MANUAL', '2026-11-02T12:00:00Z');
-  const auto = log('2026-11-02T05:00:00Z', 'AUTO', '2026-11-02T09:30:00Z');
+  const auto = log('2026-11-02T05:00:00Z', 'AUTO_GPS_LAST_SEEN', '2026-11-02T09:30:00Z');
   it.each([
     ['no shift', [], '2026-11-02T03:00:00Z', false],
     ['well before check-in', [open], '2026-11-02T00:54:59Z', false],

@@ -7,6 +7,12 @@ part of 'create_regularization_dto.dart';
 // **************************************************************************
 
 const CreateRegularizationDtoReasonTypeEnum
+    _$createRegularizationDtoReasonTypeEnum_FACE_NOT_MATCHED =
+    const CreateRegularizationDtoReasonTypeEnum._('FACE_NOT_MATCHED');
+const CreateRegularizationDtoReasonTypeEnum
+    _$createRegularizationDtoReasonTypeEnum_GPS_FAILED =
+    const CreateRegularizationDtoReasonTypeEnum._('GPS_FAILED');
+const CreateRegularizationDtoReasonTypeEnum
     _$createRegularizationDtoReasonTypeEnum_BATTERY_DEAD =
     const CreateRegularizationDtoReasonTypeEnum._('BATTERY_DEAD');
 const CreateRegularizationDtoReasonTypeEnum
@@ -25,6 +31,10 @@ const CreateRegularizationDtoReasonTypeEnum
 CreateRegularizationDtoReasonTypeEnum
     _$createRegularizationDtoReasonTypeEnumValueOf(String name) {
   switch (name) {
+    case 'FACE_NOT_MATCHED':
+      return _$createRegularizationDtoReasonTypeEnum_FACE_NOT_MATCHED;
+    case 'GPS_FAILED':
+      return _$createRegularizationDtoReasonTypeEnum_GPS_FAILED;
     case 'BATTERY_DEAD':
       return _$createRegularizationDtoReasonTypeEnum_BATTERY_DEAD;
     case 'APP_CRASH':
@@ -43,6 +53,8 @@ CreateRegularizationDtoReasonTypeEnum
 final BuiltSet<CreateRegularizationDtoReasonTypeEnum>
     _$createRegularizationDtoReasonTypeEnumValues = BuiltSet<
         CreateRegularizationDtoReasonTypeEnum>(const <CreateRegularizationDtoReasonTypeEnum>[
+  _$createRegularizationDtoReasonTypeEnum_FACE_NOT_MATCHED,
+  _$createRegularizationDtoReasonTypeEnum_GPS_FAILED,
   _$createRegularizationDtoReasonTypeEnum_BATTERY_DEAD,
   _$createRegularizationDtoReasonTypeEnum_APP_CRASH,
   _$createRegularizationDtoReasonTypeEnum_FIELD_RESCUE_DUTY,
@@ -57,6 +69,8 @@ Serializer<CreateRegularizationDtoReasonTypeEnum>
 class _$CreateRegularizationDtoReasonTypeEnumSerializer
     implements PrimitiveSerializer<CreateRegularizationDtoReasonTypeEnum> {
   static const Map<String, Object> _toWire = const <String, Object>{
+    'FACE_NOT_MATCHED': 'FACE_NOT_MATCHED',
+    'GPS_FAILED': 'GPS_FAILED',
     'BATTERY_DEAD': 'BATTERY_DEAD',
     'APP_CRASH': 'APP_CRASH',
     'FIELD_RESCUE_DUTY': 'FIELD_RESCUE_DUTY',
@@ -64,6 +78,8 @@ class _$CreateRegularizationDtoReasonTypeEnumSerializer
     'OTHER': 'OTHER',
   };
   static const Map<Object, String> _fromWire = const <Object, String>{
+    'FACE_NOT_MATCHED': 'FACE_NOT_MATCHED',
+    'GPS_FAILED': 'GPS_FAILED',
     'BATTERY_DEAD': 'BATTERY_DEAD',
     'APP_CRASH': 'APP_CRASH',
     'FIELD_RESCUE_DUTY': 'FIELD_RESCUE_DUTY',

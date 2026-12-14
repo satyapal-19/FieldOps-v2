@@ -211,7 +211,7 @@ bullets(d, [
 h1(d, 'Rehearsal results, 8 November 2026')
 para(d, 'Run on a Windows 11 laptop (12 logical CPUs) with Oracle XE 21c on the same machine.')
 table(d, ['Check', 'Result'], [
-    ['All 16 migrations on Oracle XE 21c', 'Passed (repeated 14 December 2026)'],
+    ['All 17 migrations on Oracle XE 21c', 'Passed (repeated 14 December 2026)'],
     ['All 279 end-to-end tests on Oracle XE 21c', 'Passed'],
     ['Production build under PM2, 2 API instances and 1 web', 'Ran with 0 restarts during the test'],
     ['Swagger and test login in production', 'Both answer 404'],
@@ -277,6 +277,8 @@ steps(d, [
 ])
 para(d, 'Your face can be enrolled only after you agree. If you do not agree, the rest of the app works but check-in is off: ask your supervisor to use the paper muster. You can read the notice again or withdraw your consent at any time under More, Privacy. Withdrawing deletes your face data at once, so check out first if you are on shift.')
 para(d, 'While your location is being recorded, the app shows Location tracking is on at the bottom of the screen. It stops when you check out, and at the latest one hour after your shift ends.')
+h2(d, 'Prepare your phone (once)')
+para(d, 'If the home screen says Finish phone setup, open it and follow the steps: allow location all the time, allow FieldOps to run without battery restriction, and on Xiaomi, Vivo, Oppo, Realme, OnePlus and Samsung phones open the maker\'s own battery setting and turn FieldOps on. Otherwise the phone may close the app during your shift. The same page is under More, Phone setup.')
 h2(d, 'Check in and check out')
 steps(d, [
     'Stand in your ward with a clear view of the sky, and tap Check In on the home screen.',
@@ -293,6 +295,8 @@ table(d, ['When you check in', 'Mark'], [
     ['Not at all', 'Absent'],
 ], [10, 6.5])
 para(d, 'Leaving before you have worked half the shift also makes it a half day. If you forget to check out, the system closes your shift an hour after it ends. Your office may adjust the times. Ask your supervisor to correct a wrong mark through a regularization request.')
+h2(d, 'If check-in does not work')
+para(d, 'On the failure screen tap This is not working: tell my supervisor. The reason and time are filled in; add a note if you like and send. It works without a network too: the request waits and sends itself. Your supervisor has 24 hours to answer. After that it goes to the next senior. You can ask for today or the last 7 days, and see the answer under Leave & corrections.')
 h2(d, 'Spot checks')
 para(d, 'A red full-screen alert may appear during your shift while the app is open. Tap Answer now and repeat the location and face steps. You have 10 minutes and can ask for 10 more once. A missed check is reported to your supervisor.')
 h2(d, 'Other things in the app')
@@ -308,6 +312,7 @@ bullets(d, [
     'You check in and use the app the same way as a worker.',
     'My team shows who is placed under you today and their status.',
     'To mark a team member who cannot do it themselves: tap Check In next to their name, scan their presence code or type the six digits, then point the camera at their face. They must be with you.',
+    'Corrections to review (on the home screen or under More) lists your workers\' attendance corrections, longest waiting first. Answer within 24 hours: after that the ward inspector is told. A rejection needs a reason.',
     'To add a new worker to your squad: My team, Add worker. Fill in the employee code, name and mobile number, and check the department and shift. The worker is active at once and in today\'s team if you are placed today. Before their first check-in they must sign in and agree to the privacy notice, and the ward inspector must enrol their face.',
     'You get alerts when a team member is late, has not checked in, or misses a spot check.',
 ])
@@ -315,7 +320,7 @@ h1(d, 'Ward inspector and office staff (web dashboard)')
 bullets(d, [
     'Sign in on the website with your employee code and password.',
     'Dashboard: today\'s numbers. Live map: staff on duty, refreshed every 30 seconds. Attendance: daily records and route playback.',
-    'Approvals: leave and correction requests. Alerts: review and resolve them. Spot checks: order one for someone on duty.',
+    'Approvals: leave and correction requests. The dashboard shows how many corrections wait for you and how many have passed their 24 hours. Alerts: review and resolve them. Spot checks: order one for someone on duty.',
     'Ward inspectors also plan placements, assign tasks, handle complaints and enrol faces for their ward\'s field staff.',
     'Ward inspectors add workers with Add worker on the Staff page and choose the inspector they report to. Make inspector turns a worker of the ward into an inspector who reports to you; they must sign in again, so do it outside their shift. Administrators are notified of both.',
     'Office staff check in at their office with an accuracy limit of 100 m, and are off on Sundays and listed holidays.',
@@ -337,6 +342,8 @@ steps(d, [
 ])
 para(d, 'तुम्ही संमती दिल्यानंतरच तुमचा चेहरा नोंदवता येतो. संमती न दिल्यास ॲपचा इतर भाग चालतो, पण चेक-इन बंद राहते: हजेरी कागदी हजेरीपटावर घेण्यास वरिष्ठांना सांगा. अधिक, गोपनीयता येथे सूचना पुन्हा वाचता येते आणि संमती कधीही मागे घेता येते. संमती मागे घेतल्यावर चेहऱ्याची माहिती लगेच काढून टाकली जाते, म्हणून शिफ्ट सुरू असल्यास आधी चेक-आउट करा.')
 para(d, 'तुमचे लोकेशन नोंदवले जात असताना स्क्रीनच्या खालच्या भागात लोकेशन नोंद सुरू आहे असे दिसते. चेक-आउट केल्यावर ते थांबते आणि जास्तीत जास्त शिफ्ट संपल्यानंतर एका तासाने आपोआप थांबते.')
+h2(d, 'फोनची तयारी (एकदाच)')
+para(d, 'होम स्क्रीनवर फोनची तयारी पूर्ण करा असे दिसल्यास ते उघडा आणि पायऱ्या पूर्ण करा: लोकेशनला नेहमी परवानगी द्या, FieldOps वरील बॅटरी निर्बंध काढा आणि Xiaomi, Vivo, Oppo, Realme, OnePlus व Samsung फोनमध्ये कंपनीची बॅटरी सेटिंग उघडून FieldOps चालू करा. नाहीतर शिफ्टमध्ये फोन ॲप बंद करू शकतो. हेच पान अधिक, फोनची तयारी येथे आहे.')
 h2(d, 'चेक-इन आणि चेक-आउट')
 steps(d, [
     'तुमच्या प्रभागात मोकळ्या जागी उभे राहा आणि होम स्क्रीनवरील चेक-इन वर टॅप करा.',
@@ -353,6 +360,8 @@ table(d, ['चेक-इन केव्हा केले', 'नोंद'], [
     ['चेक-इन केलेच नाही', 'अनुपस्थित'],
 ], [10, 6.5])
 para(d, 'अर्ध्या शिफ्टपेक्षा कमी काम करून निघाल्यासही अर्धा दिवस नोंदतो. चेक-आउट विसरल्यास शिफ्ट संपल्यानंतर एका तासाने प्रणाली ती बंद करते. कार्यालय या वेळा बदलू शकते. नोंद चुकली असल्यास दुरुस्ती विनंतीसाठी वरिष्ठांना सांगा.')
+h2(d, 'चेक-इन होत नसेल तर')
+para(d, 'अयशस्वी झाल्याच्या स्क्रीनवर हे चालत नाही: वरिष्ठांना कळवा वर टॅप करा. कारण व वेळ आधीच भरलेली असते; हवे असल्यास टीप लिहून पाठवा. नेटवर्क नसले तरी चालते: विनंती नंतर आपोआप जाते. वरिष्ठांना उत्तरासाठी २४ तास असतात. त्यानंतर ती पुढील वरिष्ठांकडे जाते. आजची किंवा मागील ७ दिवसांची दुरुस्ती मागता येते आणि उत्तर रजा व दुरुस्ती मध्ये दिसते.')
 h2(d, 'अचानक तपासणी')
 para(d, 'ॲप उघडे असताना शिफ्टमध्ये लाल रंगाची पूर्ण स्क्रीन सूचना येऊ शकते. आता उत्तर द्या वर टॅप करा आणि स्थान व चेहरा या पायऱ्या पुन्हा करा. तुम्हाला १० मिनिटे मिळतात आणि एकदा आणखी १० मिनिटे मागता येतात. तपासणी चुकल्यास वरिष्ठांना कळवले जाते.')
 h2(d, 'ॲपमधील इतर सुविधा')
@@ -368,6 +377,7 @@ bullets(d, [
     'तुम्ही कामगारांप्रमाणेच चेक-इन करता आणि ॲप वापरता.',
     'माझी टीम मध्ये आज तुमच्याखाली कोण आहे आणि त्यांची स्थिती दिसते.',
     'स्वतः हजेरी लावू न शकणाऱ्या सदस्यासाठी: नावापुढील चेक-इन वर टॅप करा, त्यांचा उपस्थिती कोड स्कॅन करा किंवा सहा अंक टाका, आणि कॅमेरा त्यांच्या चेहऱ्याकडे धरा. ते तुमच्यासोबत असणे आवश्यक आहे.',
+    'दुरुस्ती विनंत्या तपासा (होम स्क्रीनवर किंवा अधिक मध्ये) येथे तुमच्या कामगारांच्या हजेरी दुरुस्ती विनंत्या दिसतात, सर्वात जुनी आधी. २४ तासांत उत्तर द्या: त्यानंतर प्रभाग निरीक्षकांना कळवले जाते. नामंजूर करताना कारण द्यावे लागते.',
     'पथकात नवीन कामगार जोडण्यासाठी: माझी टीम, कामगार जोडा. कर्मचारी कोड, नाव व मोबाइल क्रमांक भरा आणि विभाग व शिफ्ट तपासा. कामगार लगेच सक्रिय होतो आणि तुमचे आजचे नियोजन झाले असल्यास आजच्या पथकात येतो. पहिल्या चेक-इनपूर्वी त्याने साइन इन करून गोपनीयता सूचनेला संमती द्यावी आणि प्रभाग निरीक्षकाने त्याचा चेहरा नोंदवावा.',
     'सदस्य उशिरा आल्यास, अजून चेक-इन न केल्यास किंवा अचानक तपासणी चुकवल्यास तुम्हाला सूचना मिळते.',
 ])
@@ -375,7 +385,7 @@ h1(d, 'प्रभाग निरीक्षक आणि कार्या�
 bullets(d, [
     'वेबसाइटवर तुमचा कर्मचारी कोड आणि पासवर्ड वापरून साइन इन करा.',
     'डॅशबोर्ड: आजची आकडेवारी. थेट नकाशा: कामावर असलेले कर्मचारी, दर ३० सेकंदांनी अद्ययावत. हजेरी: दैनंदिन नोंदी आणि मार्ग.',
-    'मंजुरी: रजा व दुरुस्ती विनंत्या. सूचना: पाहून निकाली काढा. अचानक तपासणी: कामावरील व्यक्तीसाठी तपासणी सुरू करा.',
+    'मंजुरी: रजा व दुरुस्ती विनंत्या. किती दुरुस्ती विनंत्या तुमच्या उत्तराची वाट पाहत आहेत आणि किती २४ तासांपेक्षा जुन्या आहेत ते डॅशबोर्डवर दिसते. सूचना: पाहून निकाली काढा. अचानक तपासणी: कामावरील व्यक्तीसाठी तपासणी सुरू करा.',
     'प्रभाग निरीक्षक नियोजन करतात, कामे देतात, तक्रारी हाताळतात आणि प्रभागातील क्षेत्रीय कर्मचाऱ्यांची चेहरा नोंदणी करतात.',
     'प्रभाग निरीक्षक कर्मचारी पानावरील कामगार जोडा बटणाने कामगार जोडतात आणि त्याचा निरीक्षक निवडतात. निरीक्षक करा बटणाने प्रभागातील कामगार निरीक्षक होतो व तुम्हाला रिपोर्ट करतो; त्याला पुन्हा साइन इन करावे लागते, म्हणून शिफ्ट नसताना हे करा. दोन्हींची सूचना प्रशासकांना जाते.',
     'कार्यालयीन कर्मचारी कार्यालयात १०० मीटर अचूकतेने चेक-इन करतात. त्यांना रविवारी व जाहीर सुट्ट्यांना सुट्टी असते.',
@@ -392,6 +402,7 @@ save(d, 'FieldOps_Deliverable_12_User_Manual_English_Marathi_2026-11-08.docx')
 d = new_doc('Deliverable 13: Administrator manual', 'Running FieldOps day to day.')
 h1(d, 'Setting up the organisation')
 steps(d, [
+    'Dummy data for training and trials (never in production): stop the API, set SEED_WEB_PASSWORD in backend\\.env.development and run npm run db:seed:dummy. It plays two weeks of work by 40 invented people (codes TST-) through the real services. Run it again later to add the days since; npm run db:remove-demo switches these people off.',
     'Wards: on the Wards and offices page, Load boundaries from GeoJSON takes SMKMC\'s prabhag file (a FeatureCollection, one feature per ward with properties code, name, name_mr and zone) and creates or updates every ward at once. One ward can also be added or edited with its own GeoJSON file. The pilot boundaries are approximate.',
     'Offices: on the same page, with the premises as a GeoJSON polygon and the allowed distance around it. Holidays: on the Calendar page.',
     'Staff: on the Staff page, Import from file creates many people from a CSV file (Excel: Save as CSV UTF-8). Download the template there; each row has employeeCode, fullName, fullNameMr, phone, role, wardCode or officeCode, reportsToCode (the manager\'s employee code), department, shift times and, for web roles only, initialPassword. Managers are created before their staff whatever the row order. Rows with problems are listed with the reason and can be downloaded, fixed and uploaded again: people already created are skipped. Delete the file afterwards if it held passwords. Single people can be added with Add staff. Inspectors (in the app) and ward inspectors (on the Staff page) also add workers under them, active at once, and ward inspectors can make a worker an inspector. You are notified each time under the bell; check these entries, because nobody approves them first. The audit log shows who added whom.',
@@ -406,6 +417,8 @@ table(d, ['Setting', 'Default', 'Meaning'], [
     ['SPOT_CHECK_DAILY_RATE', '0.3', 'Share of checked-in field staff who get a random check per shift'],
     ['COPRESENCE_REQUIRED', 'false', 'Whether proxy punches must carry the worker\'s code'],
     ['PING_RETENTION_DAYS', '90', 'How long raw locations are kept'],
+    ['REGULARIZATION_REVIEW_HOURS', '24', 'Time to answer an attendance correction before it goes to the next senior'],
+    ['SILENT_GAP_ALERTS', 'info', 'info lists silent phones quietly; alert notifies supervisors. Keep info until the pilot has measured false alarms'],
     ['FACE_MATCH_THRESHOLD', '0.45', 'Minimum face score; not yet calibrated'],
     ['FACE_LIVENESS_THRESHOLD', '0.5', 'Minimum anti-spoofing score'],
 ], [7, 1.8, 7.7])
@@ -416,7 +429,8 @@ table(d, ['Job', 'When', 'What it does'], [
     ['Not checked in', 'Every 15 min', 'Alerts supervisors once the grace has passed'],
     ['Day close', 'Every 30 min', 'Writes absent, leave and holiday days'],
     ['Auto check-out', 'Every 30 min', 'Closes shifts 60 minutes after they end'],
-    ['Silent phones', 'Every 15 min', 'Flags phones with no ping for 30 minutes'],
+    ['Silent phones', 'Every 15 min', 'Lists phones with no ping for 30 minutes (quietly while SILENT_GAP_ALERTS=info; the entry closes when the phone is heard again)'],
+    ['Overdue corrections', 'Every 15 min', 'Passes unanswered corrections to the next senior, once. Nothing is approved automatically'],
     ['Roll-up', '01:30 IST', 'Daily route and ward summaries'],
     ['Purge', '02:30 IST', 'Deletes old raw pings and challenges, and any face data of people who left'],
 ], [4, 3, 9.5])
@@ -628,7 +642,7 @@ table(d, ['Topic', 'How it is handled'], [
     ['Oracle session date format', 'Each connection sets NLS_DATE_FORMAT to YYYY-MM-DD, because queries bind dates as text. Found by the first Oracle test run'],
     ['Driver', 'node-oracledb in Thin mode, which needs Oracle 12.1 or later'],
 ], [5, 11.5])
-para(d, 'All migrations and 315 end-to-end tests pass on PostgreSQL and Oracle XE 21c (14 December 2026). They have not been run on 12.1 itself, so check the first migration run there. Identity columns in the TypeORM migrations table need 12.1.')
+para(d, 'All migrations and 326 end-to-end tests pass on PostgreSQL and Oracle XE 21c (14 December 2026). They have not been run on 12.1 itself, so check the first migration run there. Identity columns in the TypeORM migrations table need 12.1.')
 save_name = 'FieldOps_Deliverable_15_16_17_Licences_Paid_Services_Database_Features_2026-11-08.docx'
 import json
 summary = json.loads((OUT / 'licence-summary.json').read_text(encoding='utf8'))

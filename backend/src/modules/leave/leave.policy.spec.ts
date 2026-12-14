@@ -7,7 +7,10 @@ import {
   checkLeaveDates,
   checkRegularizationDate,
   checkReviewable,
+  escalatesTo,
+  isOverdue,
   LeaveRuleError,
+  overdueCutoff,
   rangesOverlap,
   RequesterFacts,
   requestScope,
@@ -64,12 +67,34 @@ describe('leave.policy', () => {
     ['2026-11-01', true],
     ['2026-10-26', true],
     ['2026-10-25', false],
-    ['2026-11-02', false],
+    ['2026-11-02', true],
     ['2026-11-03', false],
   ])('checkRegularizationDate %s -> ok %s', (date, ok) => {
     const check = () => checkRegularizationDate(date, TODAY);
     if (ok) expect(check).not.toThrow();
     else expect(check).toThrow(LeaveRuleError);
+  });
+
+  describe('time limit', () => {
+    const createdAt = new Date('2026-11-02T01:00:00Z');
+    it.each<[string, 'PENDING' | 'APPROVED', string, boolean]>([
+      ['in time', 'PENDING', '2026-11-03T00:59:59Z', false],
+      ['at the limit', 'PENDING', '2026-11-03T01:00:00Z', true],
+      ['answered', 'APPROVED', '2026-11-05T00:00:00Z', false],
+    ])('%s', (_name, status, now, expected) => {
+      expect(isOverdue({ status, createdAt }, new Date(now), 24)).toBe(expected);
+      expect(createdAt <= overdueCutoff(new Date(now), 24)).toBe(expected || status !== 'PENDING');
+    });
+
+    it.each<[StaffRole, string | null, string]>([
+      [Role.WORKER, 'w1', 'WARD_INSPECTOR'],
+      [Role.WORKER, null, 'ADMIN'],
+      [Role.INSPECTOR, 'w1', 'ADMIN'],
+      [Role.WARD_INSPECTOR, 'w1', 'ADMIN'],
+      [Role.OFFICE_STAFF, null, 'ADMIN'],
+    ])('%s (ward %s) escalates to %s', (role, ward, expected) => {
+      expect(escalatesTo(requester(role, ward))).toBe(expected);
+    });
   });
 
   describe('canReview', () => {

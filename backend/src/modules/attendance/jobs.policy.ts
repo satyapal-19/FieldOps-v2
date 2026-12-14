@@ -215,8 +215,13 @@ export function wardDayCounts(
 
 /** Approved leave turns an ABSENT day back into ON_LEAVE this far back (leave can be late). */
 export const LEAVE_RECONCILE_DAYS = 31;
-/** Regularization covers the last 7 days; look one more back for a request made at midnight. */
-export const REGULARIZATION_RECONCILE_DAYS = 8;
+/**
+ * An approved correction reaches attendance this far back. A request may be a week old and then
+ * wait for its reviewer: a slow answer must not cost the worker the day.
+ */
+export const REGULARIZATION_RECONCILE_DAYS = 31;
+/** Days already attended are looked at again only this long after a decision (or the day). */
+export const DECISION_LOOKBACK_DAYS = 2;
 
 /** The IST dates the day-close job looks at: the day before yesterday (night shifts) to today. */
 export function dayCloseDates(now: Date): string[] {

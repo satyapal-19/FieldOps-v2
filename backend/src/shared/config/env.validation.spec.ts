@@ -246,6 +246,16 @@ describe('validateEnv', () => {
       expect(env.SMS_GATEWAY_URL).toContain('{phone}');
     });
 
+    it('gives appeals a day and keeps silent phones quiet unless told otherwise', () => {
+      const env = validateEnv(prod);
+      expect(env.REGULARIZATION_REVIEW_HOURS).toBe(24);
+      expect(env.SILENT_GAP_ALERTS).toBe('info');
+      expect(() => validateEnv({ ...prod, SILENT_GAP_ALERTS: 'loud' })).toThrow(/SILENT_GAP_ALERTS/);
+      expect(() => validateEnv({ ...prod, REGULARIZATION_REVIEW_HOURS: 0 })).toThrow(
+        /REGULARIZATION_REVIEW_HOURS/,
+      );
+    });
+
     it('uses high rate limits in test and normal ones elsewhere', () => {
       expect(validateEnv({ ...base, NODE_ENV: 'test' }).SIGN_IN_RATE_LIMIT_PER_MINUTE).toBe(100000);
       expect(validateEnv({ ...base, NODE_ENV: 'development' }).SIGN_IN_RATE_LIMIT_PER_MINUTE).toBe(

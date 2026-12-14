@@ -240,6 +240,13 @@ describe('attendance jobs and route history (e2e)', () => {
         .set('Authorization', tok.IN1)
         .expect(200);
       expect(alerts.body.items).toHaveLength(1);
+      // In the pilot a silent phone is information only: listed, but nobody is notified.
+      expect(alerts.body.items[0]).toMatchObject({ severity: 'LOW', isResolved: false });
+      const inbox = await http
+        .get('/api/v1/notifications')
+        .set('Authorization', tok.IN1)
+        .expect(200);
+      expect(JSON.stringify(inbox.body.items)).not.toContain('sent no location');
 
       clock.set('2026-11-02T01:12:00Z');
       expect(await jobs.detectSilentGaps()).toBe('opened 0 silent gaps, closed 0');
@@ -254,6 +261,12 @@ describe('attendance jobs and route history (e2e)', () => {
         .getRepository(TamperEvent)
         .findOneByOrFail({ eventType: 'SILENT_GAP' });
       expect(gap.resolvedAt?.toISOString()).toBe('2026-11-02T01:20:00.000Z');
+      // The quiet alert leaves the list by itself.
+      const open = await http
+        .get(`/api/v1/alerts?alertType=TAMPER_DETECTED&isResolved=false&staffId=${s.WK2.id}`)
+        .set('Authorization', tok.IN1)
+        .expect(200);
+      expect(open.body.items).toHaveLength(0);
     });
   });
 

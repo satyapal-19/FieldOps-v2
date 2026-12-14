@@ -44,6 +44,8 @@ export interface RaiseAlert {
   details?: Record<string, unknown>;
   /** Same key = same alert: a re-run job or retried punch does not raise it twice. */
   dedupeKey?: string;
+  /** Listed only: nobody is notified. */
+  quiet?: boolean;
 }
 
 /**
@@ -94,7 +96,7 @@ export class AlertsService {
       throw error;
     }
     // Inside a caller's transaction the alert may still roll back: only notify committed ones.
-    if (!tx) await this.notifySupervisors(row);
+    if (!tx && !input.quiet) await this.notifySupervisors(row);
     return toAlertDto(row);
   }
 

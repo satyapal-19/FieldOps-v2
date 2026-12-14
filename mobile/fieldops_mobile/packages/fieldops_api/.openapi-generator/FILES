@@ -321,6 +321,3 @@ lib/src/model/ward_dto.dart
 lib/src/model/ward_page_dto.dart
 lib/src/serializers.dart
 pubspec.yaml
-test/make_inspector_dto_test.dart
-test/register_worker_dto_test.dart
-test/registered_worker_dto_test.dart

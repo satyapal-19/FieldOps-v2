@@ -79,12 +79,12 @@ export function rangesOverlap(
   return a.from <= b.to && b.from <= a.to;
 }
 
-/** Regularization is for one of the last 7 days (not today's open shift, not the future). */
+/** Today too: someone the system would not check in must not wait until tomorrow to say so. */
 export function checkRegularizationDate(date: string, todayIst: string): void {
   if (!isRealDate(date))
     throw new LeaveRuleError('attendanceDate', 'attendanceDate must be a real YYYY-MM-DD date');
   const back = daysBetween(date, todayIst);
-  if (back < 1) throw new LeaveRuleError('attendanceDate', 'Only past days can be regularized');
+  if (back < 0) throw new LeaveRuleError('attendanceDate', 'A coming day cannot be regularized');
   if (back > REGULARIZE_WITHIN_DAYS) {
     throw new LeaveRuleError(
       'attendanceDate',
@@ -116,6 +116,34 @@ export function canReview(actor: AuthUser, requester: RequesterFacts): boolean {
     default:
       return false;
   }
+}
+
+const HOUR = 3_600_000;
+
+/** When the line manager must have answered a correction request. */
+export function reviewDueAt(createdAt: Date, reviewHours: number): Date {
+  return new Date(createdAt.getTime() + reviewHours * HOUR);
+}
+
+/** Requests created at or before this instant are past their time limit. */
+export function overdueCutoff(now: Date, reviewHours: number): Date {
+  return new Date(now.getTime() - reviewHours * HOUR);
+}
+
+export function isOverdue(
+  request: { status: ReviewStatus; createdAt: Date },
+  now: Date,
+  reviewHours: number,
+): boolean {
+  return request.status === 'PENDING' && now >= reviewDueAt(request.createdAt, reviewHours);
+}
+
+/**
+ * Who an unanswered request goes to: past a worker's inspector stands the ward inspector; past
+ * anyone else's manager, the administrators. It is never approved by itself.
+ */
+export function escalatesTo(requester: RequesterFacts): 'WARD_INSPECTOR' | 'ADMIN' {
+  return requester.role === Role.WORKER && requester.homeWardId ? 'WARD_INSPECTOR' : 'ADMIN';
 }
 
 /** Whose requests a caller may list: everyone, a ward, their direct reports, or only their own. */

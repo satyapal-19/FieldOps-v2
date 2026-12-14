@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
+  IsBoolean,
   IsIn,
   IsInt,
   IsOptional,
@@ -19,6 +20,8 @@ const LEAVE_TYPES: LeaveType[] = ['CASUAL', 'SICK', 'EARNED', 'WEEKLY_OFF'];
 const REVIEW_STATUSES: ReviewStatus[] = ['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'];
 const DECISIONS = ['APPROVED', 'REJECTED'] as const;
 const REASONS: RegularizationReason[] = [
+  'FACE_NOT_MATCHED',
+  'GPS_FAILED',
   'BATTERY_DEAD',
   'APP_CRASH',
   'FIELD_RESCUE_DUTY',
@@ -63,7 +66,7 @@ export class CreateRegularizationDto {
   @IsUUID()
   clientUuid?: string;
 
-  @ApiProperty({ example: '2026-11-01', description: 'One of the last 7 days (IST)' })
+  @ApiProperty({ example: '2026-11-01', description: 'Today or one of the last 7 days (IST)' })
   @Matches(DATE)
   attendanceDate: string;
 
@@ -138,6 +141,23 @@ export class ListRequestsQueryDto {
   pageSize = 50;
 }
 
+const toBoolean = ({ value }: { value: unknown }) =>
+  value === 'true' ? true : value === 'false' ? false : value;
+
+export class ListRegularizationsQueryDto extends ListRequestsQueryDto {
+  @ApiPropertyOptional({ description: 'true: unanswered past the time limit' })
+  @IsOptional()
+  @Transform(toBoolean)
+  @IsBoolean()
+  overdue?: boolean;
+
+  @ApiPropertyOptional({ description: 'true: leave out your own requests (you cannot review them)' })
+  @IsOptional()
+  @Transform(toBoolean)
+  @IsBoolean()
+  toReview?: boolean;
+}
+
 class ReviewFieldsDto {
   @ApiProperty({ format: 'uuid' }) id: string;
   @ApiProperty({ format: 'uuid' }) staffId: string;
@@ -161,6 +181,16 @@ export class RegularizationRequestDto extends ReviewFieldsDto {
   @ApiProperty({ example: '2026-11-01' }) attendanceDate: string;
   @ApiProperty({ enum: REASONS }) reasonType: RegularizationReason;
   @ApiProperty() explanation: string;
+  @ApiProperty({ format: 'date-time', description: 'The line manager answers by then' })
+  dueAt: string;
+  @ApiProperty({ description: 'Unanswered past dueAt' }) isOverdue: boolean;
+  @ApiProperty({
+    format: 'date-time',
+    nullable: true,
+    type: String,
+    description: 'Passed to the next senior because nobody answered in time',
+  })
+  escalatedAt: string | null;
 }
 
 export class LeavePageDto {

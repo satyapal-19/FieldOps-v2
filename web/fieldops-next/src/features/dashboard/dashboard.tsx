@@ -1,6 +1,7 @@
 'use client';
 
 import { useQueries, useQuery } from '@tanstack/react-query';
+import Link from 'next/link';
 import { api, unwrap } from '@/api/client';
 import type { WebRole } from '@/shared/auth/route-table';
 import type { UiKey } from '@/shared/i18n/ui-text';
@@ -42,7 +43,23 @@ export function Dashboard({ role }: { role: WebRole }) {
     refetchInterval: 60_000,
   });
 
-  const failed = counts.find((c) => c.isError);
+  // Appeals the caller must answer, and how many have passed their time limit.
+  const waiting = useQueries({
+    queries: [undefined, true].map((overdue) => ({
+      queryKey: ['regularization', 'count', { overdue }],
+      queryFn: () =>
+        unwrap(
+          api.GET('/api/v1/regularizations', {
+            params: { query: { status: 'PENDING' as const, toReview: true, overdue, pageSize: 1 } },
+          }),
+        ).then((page) => page.total),
+      enabled: ALERT_ROLES.includes(role),
+      refetchInterval: 60_000,
+    })),
+  });
+  const [pending, overdue] = waiting;
+
+  const failed = [...counts, ...waiting].find((c) => c.isError);
 
   return (
     <div className="space-y-6">
@@ -50,7 +67,7 @@ export function Dashboard({ role }: { role: WebRole }) {
         <h1 className="text-xl font-semibold text-smkc">{t('today')}</h1>
         <p className="text-sm text-slate-500">{today}</p>
       </div>
-      {failed ? <ErrorBanner error={failed.error} onRetry={() => counts.forEach((c) => c.refetch())} /> : null}
+      {failed ? <ErrorBanner error={failed.error} onRetry={() => [...counts, ...waiting].forEach((c) => c.refetch())} /> : null}
       <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {STATUS_TILES.map((tile, i) => (
           <div key={tile.status} className="rounded-lg border border-slate-200 bg-white p-4">
@@ -59,6 +76,32 @@ export function Dashboard({ role }: { role: WebRole }) {
           </div>
         ))}
       </section>
+      {ALERT_ROLES.includes(role) ? (
+        <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Link
+            href="/approvals?show=corrections"
+            className="rounded-lg border border-slate-200 bg-white p-4 hover:border-smkc"
+          >
+            <p className="text-sm text-slate-500">
+              {pick({ en: 'Attendance corrections to answer', mr: 'उत्तर द्यायच्या हजेरी दुरुस्ती विनंत्या' })}
+            </p>
+            <p className="mt-1 text-2xl font-semibold">{pending.data ?? (pending.isPending ? '…' : '–')}</p>
+          </Link>
+          <Link
+            href="/approvals?show=overdue"
+            className={`rounded-lg border p-4 ${
+              overdue.data ? 'border-red-300 bg-red-50 hover:border-red-500' : 'border-slate-200 bg-white hover:border-smkc'
+            }`}
+          >
+            <p className={`text-sm ${overdue.data ? 'text-red-800' : 'text-slate-500'}`}>
+              {pick({ en: 'Past their time limit', mr: 'मुदत संपलेल्या विनंत्या' })}
+            </p>
+            <p className={`mt-1 text-2xl font-semibold ${overdue.data ? 'text-red-800' : ''}`}>
+              {overdue.data ?? (overdue.isPending ? '…' : '–')}
+            </p>
+          </Link>
+        </section>
+      ) : null}
       {ALERT_ROLES.includes(role) ? (
         <section className="rounded-lg border border-slate-200 bg-white p-4">
           <h2 className="font-medium">

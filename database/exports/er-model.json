@@ -1848,6 +1848,13 @@
    "o": 13
   },
   {
+   "t": "regularization_requests",
+   "c": "escalated_at",
+   "d": "timestamp without time zone",
+   "n": "YES",
+   "o": 14
+  },
+  {
    "t": "route_summaries",
    "c": "id",
    "d": "character varying",

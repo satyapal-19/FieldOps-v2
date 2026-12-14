@@ -791,7 +791,10 @@ export interface paths {
         /** Attendance regularization requests: your own, plus those you review */
         get: operations["LeaveController_listRegularizations"];
         put?: never;
-        /** Ask to correct one of the last 7 days (for yourself; retry-safe with clientUuid) */
+        /**
+         * Ask to correct today or one of the last 7 days (for yourself; retry-safe)
+         * @description The line manager is notified. Unanswered past the time limit, it goes to the next senior.
+         */
         post: operations["LeaveController_requestRegularization"];
         delete?: never;
         options?: never;
@@ -2633,8 +2636,20 @@ export interface components {
             /** @example 2026-11-01 */
             attendanceDate: string;
             /** @enum {string} */
-            reasonType: "BATTERY_DEAD" | "APP_CRASH" | "FIELD_RESCUE_DUTY" | "OUT_OF_NETWORK" | "OTHER";
+            reasonType: "FACE_NOT_MATCHED" | "GPS_FAILED" | "BATTERY_DEAD" | "APP_CRASH" | "FIELD_RESCUE_DUTY" | "OUT_OF_NETWORK" | "OTHER";
             explanation: string;
+            /**
+             * Format: date-time
+             * @description The line manager answers by then
+             */
+            dueAt: string;
+            /** @description Unanswered past dueAt */
+            isOverdue: boolean;
+            /**
+             * Format: date-time
+             * @description Passed to the next senior because nobody answered in time
+             */
+            escalatedAt: string | null;
         };
         RegularizationPageDto: {
             items: components["schemas"]["RegularizationRequestDto"][];
@@ -2646,12 +2661,12 @@ export interface components {
             /** Format: uuid */
             clientUuid?: string;
             /**
-             * @description One of the last 7 days (IST)
+             * @description Today or one of the last 7 days (IST)
              * @example 2026-11-01
              */
             attendanceDate: string;
             /** @enum {string} */
-            reasonType: "BATTERY_DEAD" | "APP_CRASH" | "FIELD_RESCUE_DUTY" | "OUT_OF_NETWORK" | "OTHER";
+            reasonType: "FACE_NOT_MATCHED" | "GPS_FAILED" | "BATTERY_DEAD" | "APP_CRASH" | "FIELD_RESCUE_DUTY" | "OUT_OF_NETWORK" | "OTHER";
             /** @example Phone battery died at 07:10; worked the full shift in Ward 4. */
             explanation: string;
         };
@@ -6594,6 +6609,10 @@ export interface operations {
                 to?: string;
                 page?: number;
                 pageSize?: number;
+                /** @description true: unanswered past the time limit */
+                overdue?: boolean;
+                /** @description true: leave out your own requests (you cannot review them) */
+                toReview?: boolean;
             };
             header?: never;
             path?: never;

@@ -4494,6 +4494,24 @@
               "default": 50,
               "type": "integer"
             }
+          },
+          {
+            "name": "overdue",
+            "required": false,
+            "in": "query",
+            "description": "true: unanswered past the time limit",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "toReview",
+            "required": false,
+            "in": "query",
+            "description": "true: leave out your own requests (you cannot review them)",
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -4559,6 +4577,7 @@
         ]
       },
       "post": {
+        "description": "The line manager is notified. Unanswered past the time limit, it goes to the next senior.",
         "operationId": "LeaveController_requestRegularization",
         "parameters": [],
         "requestBody": {
@@ -4638,7 +4657,7 @@
             "bearer": []
           }
         ],
-        "summary": "Ask to correct one of the last 7 days (for yourself; retry-safe with clientUuid)",
+        "summary": "Ask to correct today or one of the last 7 days (for yourself; retry-safe)",
         "tags": [
           "leave"
         ]
@@ -11222,6 +11241,8 @@
           "reasonType": {
             "type": "string",
             "enum": [
+              "FACE_NOT_MATCHED",
+              "GPS_FAILED",
               "BATTERY_DEAD",
               "APP_CRASH",
               "FIELD_RESCUE_DUTY",
@@ -11231,6 +11252,21 @@
           },
           "explanation": {
             "type": "string"
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The line manager answers by then"
+          },
+          "isOverdue": {
+            "type": "boolean",
+            "description": "Unanswered past dueAt"
+          },
+          "escalatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Passed to the next senior because nobody answered in time"
           }
         },
         "required": [
@@ -11244,7 +11280,10 @@
           "createdAt",
           "attendanceDate",
           "reasonType",
-          "explanation"
+          "explanation",
+          "dueAt",
+          "isOverdue",
+          "escalatedAt"
         ]
       },
       "RegularizationPageDto": {
@@ -11283,11 +11322,13 @@
           "attendanceDate": {
             "type": "string",
             "example": "2026-11-01",
-            "description": "One of the last 7 days (IST)"
+            "description": "Today or one of the last 7 days (IST)"
           },
           "reasonType": {
             "type": "string",
             "enum": [
+              "FACE_NOT_MATCHED",
+              "GPS_FAILED",
               "BATTERY_DEAD",
               "APP_CRASH",
               "FIELD_RESCUE_DUTY",

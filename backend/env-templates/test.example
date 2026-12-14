@@ -111,6 +111,11 @@ FACE_THREADS=2
 # AADHAAR_SIGNING_CERT_PATH=C:\fieldops\keys\aua-signing.crt
 # AADHAAR_TIMEOUT_MS=15000
 
+# Hours a supervisor has to answer a correction request before it goes to the next senior.
+REGULARIZATION_REVIEW_HOURS=24
+# Silent phones: info = listed quietly (pilot), alert = supervisors are notified.
+SILENT_GAP_ALERTS=info
+
 # Who answers privacy questions (DPDP Act 2023); printed in the public privacy notice.
 # PRIVACY_CONTACT_NAME=
 # PRIVACY_CONTACT_PHONE=

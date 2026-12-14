@@ -12,6 +12,10 @@ import '../../more/screens/attendance_history_screen.dart';
 import '../../more/screens/leave_screen.dart';
 import '../../privacy/privacy_controller.dart';
 import '../../privacy/privacy_notice_screen.dart';
+import '../../appeals/appeals_controller.dart';
+import '../../appeals/review_appeals_screen.dart';
+import '../../setup/phone_setup.dart';
+import '../../setup/phone_setup_screen.dart';
 import '../widgets/punch_hero.dart';
 import 'report_issue_screen.dart';
 
@@ -24,6 +28,8 @@ class HomeScreen extends StatelessWidget {
     final att = Get.find<AttendanceController>();
     final outbox = Get.find<OutboxService>();
     final privacy = Get.find<PrivacyController>();
+    final setup = Get.find<PhoneSetupController>();
+    final appeals = Get.find<AppealsController>();
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -32,6 +38,7 @@ class HomeScreen extends StatelessWidget {
           onRefresh: () async {
             await att.loadToday();
             await privacy.load();
+            await appeals.load();
             await outbox.flush();
           },
           child: ListView(
@@ -61,14 +68,30 @@ class HomeScreen extends StatelessWidget {
                     )),
               Obx(() => privacy.mayCheckIn
                   ? const SizedBox.shrink()
-                  : Card(
-                      color: AppColors.warningSurface,
-                      child: ListTile(
-                        leading: const Icon(Icons.privacy_tip_outlined, color: AppColors.warning),
-                        title: Text('privacy_you_refused'.tr, style: const TextStyle(fontSize: 14)),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => Get.to(() => const PrivacyNoticeScreen()),
-                      ),
+                  : _Notice(
+                      icon: Icons.privacy_tip_outlined,
+                      text: 'privacy_you_refused'.tr,
+                      onTap: () => Get.to(() => const PrivacyNoticeScreen()),
+                    )),
+              Obx(() {
+                auth.profile.value;
+                return setup.incomplete && setup.applies
+                    ? _Notice(
+                        icon: Icons.battery_alert,
+                        text: 'setup_card'.tr,
+                        onTap: () => Get.to(() => const PhoneSetupScreen()),
+                      )
+                    : const SizedBox.shrink();
+              }),
+              Obx(() => appeals.total.value == 0
+                  ? const SizedBox.shrink()
+                  : _Notice(
+                      icon: Icons.rule,
+                      text: 'appeals_card'.trParams({
+                        'n': '${appeals.total.value}',
+                        'late': '${appeals.overdue}',
+                      }),
+                      onTap: () => Get.to(() => const ReviewAppealsScreen()),
                     )),
               Obx(() => _ShiftStrip(shift: att.shift.value)),
               const SizedBox(height: 12),
@@ -155,6 +178,25 @@ class _Header extends StatelessWidget {
           ]),
         ),
       ]);
+}
+
+/// Something to act on, above the day's card.
+class _Notice extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  final VoidCallback onTap;
+  const _Notice({required this.icon, required this.text, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => Card(
+        color: AppColors.warningSurface,
+        child: ListTile(
+          leading: Icon(icon, color: AppColors.warning),
+          title: Text(text, style: const TextStyle(fontSize: 14)),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: onTap,
+        ),
+      );
 }
 
 class _ShiftStrip extends StatelessWidget {

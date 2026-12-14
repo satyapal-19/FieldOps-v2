@@ -22,6 +22,7 @@ import {
   CreateRegularizationDto,
   LeavePageDto,
   LeaveRequestDto,
+  ListRegularizationsQueryDto,
   ListRequestsQueryDto,
   RegularizationPageDto,
   RegularizationRequestDto,
@@ -113,7 +114,7 @@ export class LeaveController {
   @ApiOkResponse({ type: RegularizationPageDto })
   listRegularizations(
     @CurrentUser() user: AuthUser,
-    @Query() q: ListRequestsQueryDto,
+    @Query() q: ListRegularizationsQueryDto,
   ): Promise<RegularizationPageDto> {
     return this.leave.listRegularizations(user, q);
   }
@@ -131,7 +132,9 @@ export class LeaveController {
 
   @Post('regularizations')
   @ApiOperation({
-    summary: 'Ask to correct one of the last 7 days (for yourself; retry-safe with clientUuid)',
+    summary: 'Ask to correct today or one of the last 7 days (for yourself; retry-safe)',
+    description:
+      'The line manager is notified. Unanswered past the time limit, it goes to the next senior.',
   })
   @ApiCreatedResponse({ type: RegularizationRequestDto })
   @ApiConflictResponse({ type: ProblemDetailsDto, description: 'REGULARIZATION_EXISTS' })
