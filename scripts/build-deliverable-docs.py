@@ -436,7 +436,20 @@ para(d, 'restore-oracle.ps1 checks the checksums first and refuses a damaged bac
 code(d, """
 .\\restore-oracle.ps1 -Backup 20261213-0315 -TargetSchema FIELDOPS_RESTORE -DbaUser system -RestoreUploads
 """)
-para(d, 'Replacing the live tables needs -ReplaceExisting with the API stopped, and asks you to type the schema name. Practise a restore into a scratch schema once a quarter. These scripts have been checked for syntax and their checksum and retention logic tested, but they have not yet run against an Oracle database: run the first backup, check and restore on the SMKC server before go-live.')
+para(d, 'Replacing the live tables needs -ReplaceExisting with the API stopped, and asks you to type the schema name. Practise a restore into a scratch schema once a quarter.')
+para(d, 'The restoring account must be a DBA (such as SYSTEM). An account with only the DATAPUMP_IMP_FULL_DATABASE role restores the data but cannot recreate the auto-number column of the migrations table (ORA-31685). The DBA creates the target schema first:')
+code(d, """
+CREATE USER FIELDOPS_RESTORE IDENTIFIED BY "<password>" DEFAULT TABLESPACE users QUOTA UNLIMITED ON users;
+GRANT CREATE SESSION, CREATE TABLE, CREATE VIEW, CREATE SEQUENCE TO FIELDOPS_RESTORE;
+""")
+h2(d, 'If a backup fails')
+bullets(d, [
+    'backup.log and the event log name the first Oracle error. Data Pump\'s full output is in expdp-console.txt in that night\'s backup folder (verify-impdp-console.txt and restore-<backup>-console.txt for the check and the restore).',
+    'ORA-39070 or ORA-29283: the Oracle service cannot use the directory object\'s folder. Point the directory object, and -DumpDir, at the folder of DATA_PUMP_DIR (select directory_path from dba_directories).',
+    'An export prints nothing for several minutes. Do not stop it: the export carries on inside Oracle and leaves its job table in the schema.',
+])
+h2(d, 'Tested so far')
+para(d, 'On Oracle XE 21c on a development PC (13 and 14 December 2026, test schema): the nightly backup, the second copy and the weekly check passed. The restore into a separate schema brought back the tables, indexes and constraints, but ended with the ORA-31685 error above because the test account was not a DBA, so a fully clean restore has not been shown yet. The scheduled tasks, the encrypted copy and Oracle 12c have not been tested. Run a backup, a check and a restore on the SMKC server before go-live.')
 h1(d, 'Everyday operation')
 table(d, ['Task', 'How'], [
     ['See service status and logs', 'pm2 list, then pm2 logs fieldops-api'],

@@ -62,7 +62,9 @@ schemas=$Schema
 flashback_time=systimestamp
 reuse_dumpfiles=no
 "@ | Out-File -Encoding ascii $par
-  $exit = Invoke-Native { expdp "parfile=$par" }
+  # Data Pump's own console output, kept: when it writes no log, the ORA- error is only here.
+  $console = Join-Path $target 'expdp-console.txt'
+  $exit = Invoke-Native -OutFile $console { expdp "parfile=$par" }
   Remove-Item $par -Force -ErrorAction SilentlyContinue
   $par = $null
 
@@ -71,7 +73,9 @@ reuse_dumpfiles=no
     if (Test-Path $source) { Move-Item $source (Join-Path $target $name) }
   }
   $expLog = Join-Path $target "fieldops-$stamp.log"
-  if (-not (Test-Path $expLog)) { throw "Data Pump wrote no log (exit code $exit). Is DumpDir ($DumpDir) the folder of directory $DirectoryObject?" }
+  if (-not (Test-Path $expLog)) {
+    throw "Data Pump wrote no log (exit code $exit) $(Get-OracleError $console). Check that directory ${DirectoryObject} exists, that the Oracle service can write to its folder, and that -DumpDir ($DumpDir) is that folder. Full output: $console"
+  }
   $text = Get-Content $expLog -Raw
   if ($exit -ne 0 -or $text -notmatch 'successfully completed' -or $text -match 'ORA-\d+') {
     $firstError = ([regex]::Match($text, 'ORA-\d+[^\r\n]*')).Value

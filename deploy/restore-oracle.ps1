@@ -33,6 +33,7 @@ $stamp = $folder.Name
 $log = Join-Path $BackupDir 'restore.log'
 
 Write-BackupLog $log "Restore of $stamp into $TargetSchema requested by $env:USERNAME"
+try {
 $problems = Test-Checksums $folder.FullName
 if ($problems) { throw "The backup is not intact, refusing to restore: $($problems -join '; ')" }
 Write-BackupLog $log 'Checksums match'
@@ -51,7 +52,14 @@ if ($DbaPasswordEnv) {
 }
 if ($password -match '"') { throw 'The password must not contain a double quote.' }
 
+# A dump made by the schema's own account holds no USER object, and Data Pump refuses to
+# exclude an object type that is not there (ORA-39168). One made by a DBA does hold it, and
+# the target user already exists, so it is excluded only then.
+$expLog = Join-Path $folder.FullName "fieldops-$stamp.log"
+$hasUser = (Test-Path $expLog) -and ((Get-Content $expLog -Raw) -match 'SCHEMA_EXPORT/USER\b')
+
 $restoreName = "restore-$stamp"
+$console = Join-Path $BackupDir "$restoreName-console.txt"
 $dumpCopy = Join-Path $DumpDir "$restoreName.dmp"
 Copy-Item (Join-Path $folder.FullName "fieldops-$stamp.dmp") $dumpCopy -Force
 $par = Join-Path $env:TEMP "fieldops-restore-$stamp.par"
@@ -63,16 +71,16 @@ dumpfile=$restoreName.dmp
 logfile=$restoreName.log
 remap_schema=${SourceSchema}:$TargetSchema
 table_exists_action=$(if ($ReplaceExisting) { 'replace' } else { 'skip' })
-exclude=user
+$(if ($hasUser) { 'exclude=user' })
 "@ | Out-File -Encoding ascii $par
-  $exit = Invoke-Native -Show { impdp "parfile=$par" }
+  $exit = Invoke-Native -Show -OutFile $console { impdp "parfile=$par" }
 } finally {
   Remove-Item $par -Force -ErrorAction SilentlyContinue
   Remove-Item $dumpCopy -Force -ErrorAction SilentlyContinue
 }
 $impLog = Join-Path $DumpDir "$restoreName.log"
 if (Test-Path $impLog) { Move-Item $impLog (Join-Path $BackupDir "$restoreName.log") -Force }
-if ($exit -ne 0) { throw "impdp ended with exit code $exit; see $BackupDir\$restoreName.log" }
+if ($exit -ne 0) { throw "impdp ended with exit code $exit $(Get-OracleError $console). Full output: $console" }
 Write-BackupLog $log "Database restored into $TargetSchema (log: $restoreName.log)"
 
 if ($RestoreUploads) {
@@ -87,3 +95,9 @@ if ($RestoreUploads) {
   }
 }
 Write-BackupEvent "FieldOps backup $stamp restored into $TargetSchema by $env:USERNAME." 'Warning' 1020
+} catch {
+  $message = "Restore of $stamp into $TargetSchema FAILED: $(Format-BackupError $_)"
+  Write-BackupLog $log $message
+  Write-BackupEvent $message 'Error' 1021
+  exit 1
+}

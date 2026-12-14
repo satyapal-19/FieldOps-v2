@@ -55,7 +55,8 @@ dumpfile=$verifyName.dmp
 logfile=$verifyName.log
 sqlfile=$verifyName.sql
 "@ | Out-File -Encoding ascii $par
-    $exit = Invoke-Native { impdp "parfile=$par" }
+    $console = Join-Path $BackupDir 'verify-impdp-console.txt'
+    $exit = Invoke-Native -OutFile $console { impdp "parfile=$par" }
     Remove-Item $par -Force -ErrorAction SilentlyContinue
     $par = $null
     $copied += (Join-Path $DumpDir "$verifyName.log"), (Join-Path $DumpDir "$verifyName.sql")
@@ -63,7 +64,9 @@ sqlfile=$verifyName.sql
     $impLog = Join-Path $DumpDir "$verifyName.log"
     $impText = if (Test-Path $impLog) { Get-Content $impLog -Raw } else { '' }
     if ($exit -ne 0 -or $impText -notmatch 'successfully completed' -or $impText -match 'ORA-\d+') {
-      $problems += "Oracle could not read the dump back (exit code $exit) $(([regex]::Match($impText, 'ORA-\d+[^\r\n]*')).Value)"
+      $oraError = ([regex]::Match($impText, 'ORA-\d+[^\r\n]*')).Value
+      if (-not $oraError) { $oraError = Get-OracleError $console }
+      $problems += "Oracle could not read the dump back (exit code $exit) $oraError (output: $console)"
     } else {
       $sql = Get-Content (Join-Path $DumpDir "$verifyName.sql") -Raw
       $tablesInDump = ([regex]::Matches($sql, 'CREATE TABLE ')).Count

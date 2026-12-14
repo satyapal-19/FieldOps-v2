@@ -48,17 +48,31 @@ function Get-BackupSecret([string]$Name, [string]$EnvFallback) {
   return $null
 }
 
+# One line of a native tool's output as text. A blank stderr line arrives as an error record
+# without a message, which would otherwise print as its type name.
+function Get-NativeText($Item) {
+  if ($Item -is [System.Management.Automation.ErrorRecord]) { return [string]$Item.TargetObject }
+  return [string]$Item
+}
+
 # Runs a native tool (expdp, impdp, 7z, robocopy, icacls) and returns its exit code.
 # Windows PowerShell 5.1 turns any stderr line of a native command into an error record, and
 # under $ErrorActionPreference = 'Stop' that aborts the script. Data Pump writes its banner to
 # stderr, so the scripts would fail with an empty message before the export even starts. Here the
 # preference is 'Continue' for the call only; the exit code and the tool's log decide success.
-# -Show keeps the tool's output on the console (restore, run by hand); otherwise it is discarded.
-function Invoke-Native([scriptblock]$Command, [switch]$Show) {
+# -Show keeps the tool's output on the console (restore, run by hand); -OutFile saves it (so an
+# ORA- error is still visible when Data Pump writes no log); with neither it is discarded.
+function Invoke-Native([scriptblock]$Command, [switch]$Show, [string]$OutFile) {
   $previous = $ErrorActionPreference
   $ErrorActionPreference = 'Continue'
   try {
-    if ($Show) { & $Command 2>&1 | ForEach-Object { Write-Host "$_" } }
+    if ($Show) {
+      $lines = & $Command 2>&1 | ForEach-Object { $text = Get-NativeText $_; Write-Host $text; $text }
+      $code = $LASTEXITCODE
+      if ($OutFile) { $lines | Out-File -FilePath $OutFile -Encoding utf8 }
+      return $code
+    }
+    if ($OutFile) { & $Command 2>&1 | ForEach-Object { Get-NativeText $_ } | Out-File -FilePath $OutFile -Encoding utf8 }
     else { & $Command *> $null }
     return $LASTEXITCODE
   } finally {
@@ -73,6 +87,12 @@ function Format-BackupError($ErrorRecord) {
   $where = $ErrorRecord.InvocationInfo.ScriptLineNumber
   if ($where) { $message += " (line $where)" }
   return $message
+}
+
+# The first ORA- (or other Oracle) error line in a file, or ''.
+function Get-OracleError([string]$Path) {
+  if (-not $Path -or -not (Test-Path $Path)) { return '' }
+  return ([regex]::Match("$(Get-Content $Path -Raw)", '(ORA|UDE|UDI|LRM)-\d+[^\r\n]*')).Value
 }
 
 function Get-FileSha256([string]$Path) {
