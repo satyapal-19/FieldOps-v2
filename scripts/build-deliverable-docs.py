@@ -308,6 +308,7 @@ bullets(d, [
     'You check in and use the app the same way as a worker.',
     'My team shows who is placed under you today and their status.',
     'To mark a team member who cannot do it themselves: tap Check In next to their name, scan their presence code or type the six digits, then point the camera at their face. They must be with you.',
+    'To add a new worker to your squad: My team, Add worker. Fill in the employee code, name and mobile number, and check the department and shift. The worker is active at once and in today\'s team if you are placed today. Before their first check-in they must sign in and agree to the privacy notice, and the ward inspector must enrol their face.',
     'You get alerts when a team member is late, has not checked in, or misses a spot check.',
 ])
 h1(d, 'Ward inspector and office staff (web dashboard)')
@@ -316,6 +317,7 @@ bullets(d, [
     'Dashboard: today\'s numbers. Live map: staff on duty, refreshed every 30 seconds. Attendance: daily records and route playback.',
     'Approvals: leave and correction requests. Alerts: review and resolve them. Spot checks: order one for someone on duty.',
     'Ward inspectors also plan placements, assign tasks, handle complaints and enrol faces for their ward\'s field staff.',
+    'Ward inspectors add workers with Add worker on the Staff page and choose the inspector they report to. Make inspector turns a worker of the ward into an inspector who reports to you; they must sign in again, so do it outside their shift. Administrators are notified of both.',
     'Office staff check in at their office with an accuracy limit of 100 m, and are off on Sundays and listed holidays.',
 ])
 h1(d, 'Citizens (public website)')
@@ -366,6 +368,7 @@ bullets(d, [
     'तुम्ही कामगारांप्रमाणेच चेक-इन करता आणि ॲप वापरता.',
     'माझी टीम मध्ये आज तुमच्याखाली कोण आहे आणि त्यांची स्थिती दिसते.',
     'स्वतः हजेरी लावू न शकणाऱ्या सदस्यासाठी: नावापुढील चेक-इन वर टॅप करा, त्यांचा उपस्थिती कोड स्कॅन करा किंवा सहा अंक टाका, आणि कॅमेरा त्यांच्या चेहऱ्याकडे धरा. ते तुमच्यासोबत असणे आवश्यक आहे.',
+    'पथकात नवीन कामगार जोडण्यासाठी: माझी टीम, कामगार जोडा. कर्मचारी कोड, नाव व मोबाइल क्रमांक भरा आणि विभाग व शिफ्ट तपासा. कामगार लगेच सक्रिय होतो आणि तुमचे आजचे नियोजन झाले असल्यास आजच्या पथकात येतो. पहिल्या चेक-इनपूर्वी त्याने साइन इन करून गोपनीयता सूचनेला संमती द्यावी आणि प्रभाग निरीक्षकाने त्याचा चेहरा नोंदवावा.',
     'सदस्य उशिरा आल्यास, अजून चेक-इन न केल्यास किंवा अचानक तपासणी चुकवल्यास तुम्हाला सूचना मिळते.',
 ])
 h1(d, 'प्रभाग निरीक्षक आणि कार्यालयीन कर्मचारी (वेब डॅशबोर्ड)')
@@ -374,6 +377,7 @@ bullets(d, [
     'डॅशबोर्ड: आजची आकडेवारी. थेट नकाशा: कामावर असलेले कर्मचारी, दर ३० सेकंदांनी अद्ययावत. हजेरी: दैनंदिन नोंदी आणि मार्ग.',
     'मंजुरी: रजा व दुरुस्ती विनंत्या. सूचना: पाहून निकाली काढा. अचानक तपासणी: कामावरील व्यक्तीसाठी तपासणी सुरू करा.',
     'प्रभाग निरीक्षक नियोजन करतात, कामे देतात, तक्रारी हाताळतात आणि प्रभागातील क्षेत्रीय कर्मचाऱ्यांची चेहरा नोंदणी करतात.',
+    'प्रभाग निरीक्षक कर्मचारी पानावरील कामगार जोडा बटणाने कामगार जोडतात आणि त्याचा निरीक्षक निवडतात. निरीक्षक करा बटणाने प्रभागातील कामगार निरीक्षक होतो व तुम्हाला रिपोर्ट करतो; त्याला पुन्हा साइन इन करावे लागते, म्हणून शिफ्ट नसताना हे करा. दोन्हींची सूचना प्रशासकांना जाते.',
     'कार्यालयीन कर्मचारी कार्यालयात १०० मीटर अचूकतेने चेक-इन करतात. त्यांना रविवारी व जाहीर सुट्ट्यांना सुट्टी असते.',
 ])
 h1(d, 'नागरिक (सार्वजनिक वेबसाइट)')
@@ -390,7 +394,7 @@ h1(d, 'Setting up the organisation')
 steps(d, [
     'Wards: on the Wards and offices page, Load boundaries from GeoJSON takes SMKMC\'s prabhag file (a FeatureCollection, one feature per ward with properties code, name, name_mr and zone) and creates or updates every ward at once. One ward can also be added or edited with its own GeoJSON file. The pilot boundaries are approximate.',
     'Offices: on the same page, with the premises as a GeoJSON polygon and the allowed distance around it. Holidays: on the Calendar page.',
-    'Staff: on the Staff page, Import from file creates many people from a CSV file (Excel: Save as CSV UTF-8). Download the template there; each row has employeeCode, fullName, fullNameMr, phone, role, wardCode or officeCode, reportsToCode (the manager\'s employee code), department, shift times and, for web roles only, initialPassword. Managers are created before their staff whatever the row order. Rows with problems are listed with the reason and can be downloaded, fixed and uploaded again: people already created are skipped. Delete the file afterwards if it held passwords. Single people can be added with Add staff.',
+    'Staff: on the Staff page, Import from file creates many people from a CSV file (Excel: Save as CSV UTF-8). Download the template there; each row has employeeCode, fullName, fullNameMr, phone, role, wardCode or officeCode, reportsToCode (the manager\'s employee code), department, shift times and, for web roles only, initialPassword. Managers are created before their staff whatever the row order. Rows with problems are listed with the reason and can be downloaded, fixed and uploaded again: people already created are skipped. Delete the file afterwards if it held passwords. Single people can be added with Add staff. Inspectors (in the app) and ward inspectors (on the Staff page) also add workers under them, active at once, and ward inspectors can make a worker an inspector. You are notified each time under the bell; check these entries, because nobody approves them first. The audit log shows who added whom.',
     'Shifts: set each person\'s shift times on their record, and use a shift override for a single day.',
     'Rosters: create standing rosters of worker and inspector, then generate the day\'s placements on the planning page. Nobody can check in without an approved placement.',
     'Faces: on the Staff page, tap Enrol and add 3 to 5 clear photos of the person alone. Photos can be added only after the person has agreed to the privacy notice, normally in the app (see Privacy below). Only the computed face data is stored.',
@@ -624,7 +628,7 @@ table(d, ['Topic', 'How it is handled'], [
     ['Oracle session date format', 'Each connection sets NLS_DATE_FORMAT to YYYY-MM-DD, because queries bind dates as text. Found by the first Oracle test run'],
     ['Driver', 'node-oracledb in Thin mode, which needs Oracle 12.1 or later'],
 ], [5, 11.5])
-para(d, 'All migrations and 305 end-to-end tests pass on PostgreSQL and Oracle XE 21c (14 December 2026). They have not been run on 12.1 itself, so check the first migration run there. Identity columns in the TypeORM migrations table need 12.1.')
+para(d, 'All migrations and 315 end-to-end tests pass on PostgreSQL and Oracle XE 21c (14 December 2026). They have not been run on 12.1 itself, so check the first migration run there. Identity columns in the TypeORM migrations table need 12.1.')
 save_name = 'FieldOps_Deliverable_15_16_17_Licences_Paid_Services_Database_Features_2026-11-08.docx'
 import json
 summary = json.loads((OUT / 'licence-summary.json').read_text(encoding='utf8'))

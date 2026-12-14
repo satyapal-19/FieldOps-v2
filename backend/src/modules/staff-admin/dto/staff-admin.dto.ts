@@ -91,6 +91,73 @@ export class CreateStaffDto {
   initialPassword?: string;
 }
 
+/** What a supervisor fills in. Role, ward and reporting line are the server's to decide. */
+export class RegisterWorkerDto {
+  @ApiProperty({
+    example: 'SMK-W-0042',
+    description: '2-20 letters, digits or hyphens; stored upper-case',
+  })
+  @IsString()
+  @Length(2, 20)
+  employeeCode: string;
+
+  @ApiProperty({ example: 'Sunil Patil' })
+  @IsString()
+  @Length(2, 100)
+  fullName: string;
+
+  @ApiPropertyOptional({ example: 'सुनील पाटील' })
+  @IsOptional()
+  @IsString()
+  @Length(1, 100)
+  fullNameMr?: string;
+
+  @ApiProperty({ example: '9812345678', description: 'Indian mobile; the worker signs in with it' })
+  @IsString()
+  @Length(10, 16)
+  phone: string;
+
+  @ApiPropertyOptional({ example: 'Sanitation', description: "Defaults to the inspector's" })
+  @IsOptional()
+  @IsString()
+  @Length(1, 100)
+  department?: string;
+
+  @ApiPropertyOptional({ example: '06:00', description: "IST HH:MM; defaults to the inspector's" })
+  @IsOptional()
+  @IsString()
+  shiftStart?: string;
+
+  @ApiPropertyOptional({ example: '14:00', description: "IST HH:MM; defaults to the inspector's" })
+  @IsOptional()
+  @IsString()
+  shiftEnd?: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Ward inspectors: whose squad the worker joins. Inspectors leave it out.',
+  })
+  @IsOptional()
+  @IsUUID()
+  inspectorId?: string;
+}
+
+export class RegisteredWorkerDto {
+  @ApiProperty({ type: StaffProfileDto }) staff: StaffProfileDto;
+  @ApiProperty({
+    description:
+      'Placed for today already. Otherwise the day placement follows when the inspector is placed.',
+  })
+  placedToday: boolean;
+}
+
+export class MakeInspectorDto {
+  @ApiProperty({ example: 1, description: 'The version you last read; stale versions get 409' })
+  @IsInt()
+  @Min(1)
+  expectedVersion: number;
+}
+
 export class UpdateStaffDto {
   @ApiProperty({ example: 1, description: 'The version you last read; stale versions get 409' })
   @IsInt()

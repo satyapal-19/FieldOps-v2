@@ -63,6 +63,7 @@ doc/LivePositionDto.md
 doc/LocationCheckDto.md
 doc/LocationCheckResultDto.md
 doc/LogoutDto.md
+doc/MakeInspectorDto.md
 doc/MarkReadDto.md
 doc/MarkedDto.md
 doc/MessageDto.md
@@ -98,6 +99,8 @@ doc/ReadyDto.md
 doc/ReassignTaskDto.md
 doc/RecordPaperConsentDto.md
 doc/RefreshDto.md
+doc/RegisterWorkerDto.md
+doc/RegisteredWorkerDto.md
 doc/RegularizationPageDto.md
 doc/RegularizationRequestDto.md
 doc/RejectedItemDto.md
@@ -237,6 +240,7 @@ lib/src/model/live_position_dto.dart
 lib/src/model/location_check_dto.dart
 lib/src/model/location_check_result_dto.dart
 lib/src/model/logout_dto.dart
+lib/src/model/make_inspector_dto.dart
 lib/src/model/mark_read_dto.dart
 lib/src/model/marked_dto.dart
 lib/src/model/message_dto.dart
@@ -268,6 +272,8 @@ lib/src/model/ready_dto.dart
 lib/src/model/reassign_task_dto.dart
 lib/src/model/record_paper_consent_dto.dart
 lib/src/model/refresh_dto.dart
+lib/src/model/register_worker_dto.dart
+lib/src/model/registered_worker_dto.dart
 lib/src/model/regularization_page_dto.dart
 lib/src/model/regularization_request_dto.dart
 lib/src/model/rejected_item_dto.dart
@@ -315,10 +321,6 @@ lib/src/model/ward_dto.dart
 lib/src/model/ward_page_dto.dart
 lib/src/serializers.dart
 pubspec.yaml
-test/answer_privacy_notice_dto_test.dart
-test/consent_state_dto_test.dart
-test/privacy_api_test.dart
-test/privacy_notice_dto_test.dart
-test/privacy_notice_section_dto_test.dart
-test/privacy_notice_text_dto_test.dart
-test/record_paper_consent_dto_test.dart
+test/make_inspector_dto_test.dart
+test/register_worker_dto_test.dart
+test/registered_worker_dto_test.dart

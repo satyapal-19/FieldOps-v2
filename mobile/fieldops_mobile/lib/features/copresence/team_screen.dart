@@ -9,6 +9,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/ui/notify.dart';
 import '../attendance/attendance_rules.dart';
 import '../attendance/screens/checkin_flow_screen.dart';
+import 'add_worker_screen.dart';
 
 class _Member {
   final StaffProfileDto person;
@@ -78,12 +79,22 @@ class _TeamScreenState extends State<TeamScreen> {
     _load();
   }
 
+  Future<void> _addWorker() async {
+    await Get.to<bool>(() => const AddWorkerScreen());
+    _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final team = _team;
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(title: Text('my_team'.tr)),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _addWorker,
+        icon: const Icon(Icons.person_add_alt_1),
+        label: Text('add_worker'.tr),
+      ),
       body: team == null
           ? const Center(child: CircularProgressIndicator())
           : team.isEmpty
@@ -91,6 +102,7 @@ class _TeamScreenState extends State<TeamScreen> {
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView.separated(
+                    padding: const EdgeInsets.only(bottom: 88), // the button must not cover a row
                     itemCount: team.length,
                     separatorBuilder: (_, __) => const Divider(height: 1),
                     itemBuilder: (context, i) {

@@ -230,6 +230,46 @@ export interface paths {
         patch: operations["StaffAdminController_update"];
         trace?: never;
     };
+    "/api/v1/staff/workers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Register a worker under you (ward inspector, inspector); active at once
+         * @description The worker joins the standing squad and, when the inspector is already placed today, today's team. Administrators are notified. Check-in also needs an enrolled face.
+         */
+        post: operations["StaffAdminController_registerWorker"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/{id}/make-inspector": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make a worker of your ward an inspector (ward inspector)
+         * @description They report to you, leave their squad, lead their own placements from today, and sign in again. Administrators are notified.
+         */
+        post: operations["StaffAdminController_makeInspector"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/staff/import": {
         parameters: {
             query?: never;
@@ -527,6 +567,58 @@ export interface paths {
         /** Create a day's assignments from the standing squads (safe to repeat) */
         post: operations["RostersController_generate"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My inbox, newest first, with the unread count (the app polls this) */
+        get: operations["NotificationsController_inbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark some or all of my messages read */
+        post: operations["NotificationsController_markRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/devices/push-token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Register this phone's FCM token for my pushes (after sign-in) */
+        put: operations["NotificationsController_register"];
+        post?: never;
+        /** Stop pushes to this phone (before sign-out) */
+        delete: operations["NotificationsController_remove"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1046,58 +1138,6 @@ export interface paths {
         /** Resolve an open alert with an optional note (never one about yourself) */
         post: operations["AlertsController_resolve"];
         delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/notifications": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** My inbox, newest first, with the unread count (the app polls this) */
-        get: operations["NotificationsController_inbox"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/notifications/read": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Mark some or all of my messages read */
-        post: operations["NotificationsController_markRead"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/devices/push-token": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Register this phone's FCM token for my pushes (after sign-in) */
-        put: operations["NotificationsController_register"];
-        post?: never;
-        /** Stop pushes to this phone (before sign-out) */
-        delete: operations["NotificationsController_remove"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1818,6 +1858,54 @@ export interface components {
             /** @description Only for ADMIN, WARD_INSPECTOR and OFFICE_STAFF (web sign-in). 10-72 characters. */
             initialPassword?: string;
         };
+        RegisterWorkerDto: {
+            /**
+             * @description 2-20 letters, digits or hyphens; stored upper-case
+             * @example SMK-W-0042
+             */
+            employeeCode: string;
+            /** @example Sunil Patil */
+            fullName: string;
+            /** @example सुनील पाटील */
+            fullNameMr?: string;
+            /**
+             * @description Indian mobile; the worker signs in with it
+             * @example 9812345678
+             */
+            phone: string;
+            /**
+             * @description Defaults to the inspector's
+             * @example Sanitation
+             */
+            department?: string;
+            /**
+             * @description IST HH:MM; defaults to the inspector's
+             * @example 06:00
+             */
+            shiftStart?: string;
+            /**
+             * @description IST HH:MM; defaults to the inspector's
+             * @example 14:00
+             */
+            shiftEnd?: string;
+            /**
+             * Format: uuid
+             * @description Ward inspectors: whose squad the worker joins. Inspectors leave it out.
+             */
+            inspectorId?: string;
+        };
+        RegisteredWorkerDto: {
+            staff: components["schemas"]["StaffProfileDto"];
+            /** @description Placed for today already. Otherwise the day placement follows when the inspector is placed. */
+            placedToday: boolean;
+        };
+        MakeInspectorDto: {
+            /**
+             * @description The version you last read; stale versions get 409
+             * @example 1
+             */
+            expectedVersion: number;
+        };
         ImportStaffRowDto: {
             /** @example SMK-W-0042 */
             employeeCode: string;
@@ -2315,6 +2403,47 @@ export interface components {
             /** @description Rows created from standing squads */
             created: number;
         };
+        NotificationDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "SPOT_CHECK" | "ALERT" | "TASK" | "CHAT" | "REQUEST" | "SYSTEM";
+            /** @enum {string} */
+            priority: "HIGH" | "NORMAL";
+            title: string;
+            titleMr: string | null;
+            body: string | null;
+            bodyMr: string | null;
+            refType: string | null;
+            refId: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            readAt: string | null;
+        };
+        InboxDto: {
+            /** @description Newest first */
+            items: components["schemas"]["NotificationDto"][];
+            unreadCount: number;
+        };
+        MarkReadDto: {
+            /** @description These messages; omit with all=true */
+            ids?: string[];
+            /** @description Mark every unread message read */
+            all?: boolean;
+        };
+        MarkedDto: {
+            marked: number;
+        };
+        PushTokenDto: {
+            /** @description FCM registration token of this phone */
+            token: string;
+            /** @enum {string} */
+            platform: "ANDROID" | "IOS";
+        };
+        RemovePushTokenDto: {
+            token: string;
+        };
         ShiftDto: {
             /** Format: uuid */
             id: string;
@@ -2785,47 +2914,6 @@ export interface components {
         ResolveAlertDto: {
             /** @example Spoke to the worker; phone battery had died. */
             note?: string;
-        };
-        NotificationDto: {
-            /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            kind: "SPOT_CHECK" | "ALERT" | "TASK" | "CHAT" | "REQUEST" | "SYSTEM";
-            /** @enum {string} */
-            priority: "HIGH" | "NORMAL";
-            title: string;
-            titleMr: string | null;
-            body: string | null;
-            bodyMr: string | null;
-            refType: string | null;
-            refId: string | null;
-            /** Format: date-time */
-            createdAt: string;
-            /** Format: date-time */
-            readAt: string | null;
-        };
-        InboxDto: {
-            /** @description Newest first */
-            items: components["schemas"]["NotificationDto"][];
-            unreadCount: number;
-        };
-        MarkReadDto: {
-            /** @description These messages; omit with all=true */
-            ids?: string[];
-            /** @description Mark every unread message read */
-            all?: boolean;
-        };
-        MarkedDto: {
-            marked: number;
-        };
-        PushTokenDto: {
-            /** @description FCM registration token of this phone */
-            token: string;
-            /** @enum {string} */
-            platform: "ANDROID" | "IOS";
-        };
-        RemovePushTokenDto: {
-            token: string;
         };
         PresenceKeyDto: {
             /** @description Base64 key: compute TOTP codes offline (HMAC-SHA1, 6 digits) */
@@ -4158,6 +4246,148 @@ export interface operations {
             };
         };
     };
+    StaffAdminController_registerWorker: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterWorkerDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegisteredWorkerDto"];
+                };
+            };
+            /** @description Validation failed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description STAFF_IDENTITY_TAKEN */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description RULE_VIOLATION */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    StaffAdminController_makeInspector: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MakeInspectorDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffProfileDto"];
+                };
+            };
+            /** @description Validation failed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description VERSION_CONFLICT */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description RULE_VIOLATION */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
     StaffAdminController_importStaff: {
         parameters: {
             query?: never;
@@ -5395,6 +5625,127 @@ export interface operations {
             };
             /** @description RULE_VIOLATION */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    NotificationsController_inbox: {
+        parameters: {
+            query?: {
+                unreadOnly?: boolean;
+                /** @description Older than this (paging back) */
+                before?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    NotificationsController_markRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkReadDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarkedDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    NotificationsController_register: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushTokenDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    NotificationsController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemovePushTokenDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7687,127 +8038,6 @@ export interface operations {
             };
             /** @description RULE_VIOLATION (already resolved) */
             422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
-    NotificationsController_inbox: {
-        parameters: {
-            query?: {
-                unreadOnly?: boolean;
-                /** @description Older than this (paging back) */
-                before?: string;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InboxDto"];
-                };
-            };
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
-    NotificationsController_markRead: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MarkReadDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MarkedDto"];
-                };
-            };
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
-    NotificationsController_register: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PushTokenDto"];
-            };
-        };
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
-    NotificationsController_remove: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RemovePushTokenDto"];
-            };
-        };
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            401: {
                 headers: {
                     [name: string]: unknown;
                 };

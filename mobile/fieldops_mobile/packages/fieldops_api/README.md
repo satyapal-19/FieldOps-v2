@@ -159,6 +159,8 @@ Class | Method | HTTP request | Description
 [*StaffApi*](doc/StaffApi.md) | [**staffAdminControllerGet**](doc/StaffApi.md#staffadmincontrollerget) | **GET** /api/v1/staff/{id} | Get one staff member (yourself, or someone in your scope)
 [*StaffApi*](doc/StaffApi.md) | [**staffAdminControllerImportStaff**](doc/StaffApi.md#staffadmincontrollerimportstaff) | **POST** /api/v1/staff/import | Create staff from a spreadsheet (ADMIN, up to 500 rows per request)
 [*StaffApi*](doc/StaffApi.md) | [**staffAdminControllerList**](doc/StaffApi.md#staffadmincontrollerlist) | **GET** /api/v1/staff | List staff in your scope (paged, by employee code)
+[*StaffApi*](doc/StaffApi.md) | [**staffAdminControllerMakeInspector**](doc/StaffApi.md#staffadmincontrollermakeinspector) | **POST** /api/v1/staff/{id}/make-inspector | Make a worker of your ward an inspector (ward inspector)
+[*StaffApi*](doc/StaffApi.md) | [**staffAdminControllerRegisterWorker**](doc/StaffApi.md#staffadmincontrollerregisterworker) | **POST** /api/v1/staff/workers | Register a worker under you (ward inspector, inspector); active at once
 [*StaffApi*](doc/StaffApi.md) | [**staffAdminControllerUpdate**](doc/StaffApi.md#staffadmincontrollerupdate) | **PATCH** /api/v1/staff/{id} | Update or deactivate a staff member (ADMIN, optimistic locking via expectedVersion)
 [*TasksApi*](doc/TasksApi.md) | [**tasksControllerAssigneeUpdate**](doc/TasksApi.md#taskscontrollerassigneeupdate) | **POST** /api/v1/tasks/{id}/updates | START or SUBMIT your task from the phone (retry-safe with clientUuid)
 [*TasksApi*](doc/TasksApi.md) | [**tasksControllerCreate**](doc/TasksApi.md#taskscontrollercreate) | **POST** /api/v1/tasks | Assign a task down the hierarchy
@@ -233,6 +235,7 @@ Class | Method | HTTP request | Description
  - [LocationCheckDto](doc/LocationCheckDto.md)
  - [LocationCheckResultDto](doc/LocationCheckResultDto.md)
  - [LogoutDto](doc/LogoutDto.md)
+ - [MakeInspectorDto](doc/MakeInspectorDto.md)
  - [MarkReadDto](doc/MarkReadDto.md)
  - [MarkedDto](doc/MarkedDto.md)
  - [MessageDto](doc/MessageDto.md)
@@ -264,6 +267,8 @@ Class | Method | HTTP request | Description
  - [ReassignTaskDto](doc/ReassignTaskDto.md)
  - [RecordPaperConsentDto](doc/RecordPaperConsentDto.md)
  - [RefreshDto](doc/RefreshDto.md)
+ - [RegisterWorkerDto](doc/RegisterWorkerDto.md)
+ - [RegisteredWorkerDto](doc/RegisteredWorkerDto.md)
  - [RegularizationPageDto](doc/RegularizationPageDto.md)
  - [RegularizationRequestDto](doc/RegularizationRequestDto.md)
  - [RejectedItemDto](doc/RejectedItemDto.md)

@@ -1012,6 +1012,201 @@
         ]
       }
     },
+    "/api/v1/staff/workers": {
+      "post": {
+        "description": "The worker joins the standing squad and, when the inspector is already placed today, today's team. Administrators are notified. Check-in also needs an enrolled face.",
+        "operationId": "StaffAdminController_registerWorker",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterWorkerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisteredWorkerDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STAFF_IDENTITY_TAKEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "RULE_VIOLATION",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Register a worker under you (ward inspector, inspector); active at once",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff/{id}/make-inspector": {
+      "post": {
+        "description": "They report to you, leave their squad, lead their own placements from today, and sign in again. Administrators are notified.",
+        "operationId": "StaffAdminController_makeInspector",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MakeInspectorDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffProfileDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "VERSION_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "RULE_VIOLATION",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Make a worker of your ward an inspector (ward inspector)",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
     "/api/v1/staff/import": {
       "post": {
         "description": "Codes instead of ids (wardCode, officeCode, reportsToCode). Each row is created on its own with every rule of POST /staff; managers first. Rows already on file come back as EXISTS, so the same file can be sent again after fixing the failed rows.",
@@ -2836,6 +3031,199 @@
         "summary": "Create a day's assignments from the standing squads (safe to repeat)",
         "tags": [
           "rosters"
+        ]
+      }
+    },
+    "/api/v1/notifications": {
+      "get": {
+        "operationId": "NotificationsController_inbox",
+        "parameters": [
+          {
+            "name": "unreadOnly",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "description": "Older than this (paging back)",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 30,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InboxDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My inbox, newest first, with the unread count (the app polls this)",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/v1/notifications/read": {
+      "post": {
+        "operationId": "NotificationsController_markRead",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkReadDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarkedDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mark some or all of my messages read",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/v1/devices/push-token": {
+      "put": {
+        "operationId": "NotificationsController_register",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushTokenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Register this phone's FCM token for my pushes (after sign-in)",
+        "tags": [
+          "notifications"
+        ]
+      },
+      "delete": {
+        "operationId": "NotificationsController_remove",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemovePushTokenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Stop pushes to this phone (before sign-out)",
+        "tags": [
+          "notifications"
         ]
       }
     },
@@ -6272,199 +6660,6 @@
         ]
       }
     },
-    "/api/v1/notifications": {
-      "get": {
-        "operationId": "NotificationsController_inbox",
-        "parameters": [
-          {
-            "name": "unreadOnly",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "default": false,
-              "type": "boolean"
-            }
-          },
-          {
-            "name": "before",
-            "required": false,
-            "in": "query",
-            "description": "Older than this (paging back)",
-            "schema": {
-              "format": "date-time",
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100,
-              "default": 30,
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InboxDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "My inbox, newest first, with the unread count (the app polls this)",
-        "tags": [
-          "notifications"
-        ]
-      }
-    },
-    "/api/v1/notifications/read": {
-      "post": {
-        "operationId": "NotificationsController_markRead",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MarkReadDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MarkedDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Mark some or all of my messages read",
-        "tags": [
-          "notifications"
-        ]
-      }
-    },
-    "/api/v1/devices/push-token": {
-      "put": {
-        "operationId": "NotificationsController_register",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PushTokenDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": ""
-          },
-          "401": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Register this phone's FCM token for my pushes (after sign-in)",
-        "tags": [
-          "notifications"
-        ]
-      },
-      "delete": {
-        "operationId": "NotificationsController_remove",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RemovePushTokenDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": ""
-          },
-          "401": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Stop pushes to this phone (before sign-out)",
-        "tags": [
-          "notifications"
-        ]
-      }
-    },
     "/api/v1/attendance/presence-key": {
       "get": {
         "operationId": "AttendanceController_presenceKey",
@@ -9202,6 +9397,83 @@
           "role"
         ]
       },
+      "RegisterWorkerDto": {
+        "type": "object",
+        "properties": {
+          "employeeCode": {
+            "type": "string",
+            "example": "SMK-W-0042",
+            "description": "2-20 letters, digits or hyphens; stored upper-case"
+          },
+          "fullName": {
+            "type": "string",
+            "example": "Sunil Patil"
+          },
+          "fullNameMr": {
+            "type": "string",
+            "example": "सुनील पाटील"
+          },
+          "phone": {
+            "type": "string",
+            "example": "9812345678",
+            "description": "Indian mobile; the worker signs in with it"
+          },
+          "department": {
+            "type": "string",
+            "example": "Sanitation",
+            "description": "Defaults to the inspector's"
+          },
+          "shiftStart": {
+            "type": "string",
+            "example": "06:00",
+            "description": "IST HH:MM; defaults to the inspector's"
+          },
+          "shiftEnd": {
+            "type": "string",
+            "example": "14:00",
+            "description": "IST HH:MM; defaults to the inspector's"
+          },
+          "inspectorId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Ward inspectors: whose squad the worker joins. Inspectors leave it out."
+          }
+        },
+        "required": [
+          "employeeCode",
+          "fullName",
+          "phone"
+        ]
+      },
+      "RegisteredWorkerDto": {
+        "type": "object",
+        "properties": {
+          "staff": {
+            "$ref": "#/components/schemas/StaffProfileDto"
+          },
+          "placedToday": {
+            "type": "boolean",
+            "description": "Placed for today already. Otherwise the day placement follows when the inspector is placed."
+          }
+        },
+        "required": [
+          "staff",
+          "placedToday"
+        ]
+      },
+      "MakeInspectorDto": {
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "number",
+            "example": 1,
+            "description": "The version you last read; stale versions get 409"
+          }
+        },
+        "required": [
+          "expectedVersion"
+        ]
+      },
       "ImportStaffRowDto": {
         "type": "object",
         "properties": {
@@ -10315,6 +10587,155 @@
         "required": [
           "date",
           "created"
+        ]
+      },
+      "NotificationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "SPOT_CHECK",
+              "ALERT",
+              "TASK",
+              "CHAT",
+              "REQUEST",
+              "SYSTEM"
+            ]
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "HIGH",
+              "NORMAL"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "titleMr": {
+            "type": "string",
+            "nullable": true
+          },
+          "body": {
+            "type": "string",
+            "nullable": true
+          },
+          "bodyMr": {
+            "type": "string",
+            "nullable": true
+          },
+          "refType": {
+            "type": "string",
+            "nullable": true
+          },
+          "refId": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "readAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "priority",
+          "title",
+          "titleMr",
+          "body",
+          "bodyMr",
+          "refType",
+          "refId",
+          "createdAt",
+          "readAt"
+        ]
+      },
+      "InboxDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Newest first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificationDto"
+            }
+          },
+          "unreadCount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "unreadCount"
+        ]
+      },
+      "MarkReadDto": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "description": "These messages; omit with all=true",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "all": {
+            "type": "boolean",
+            "description": "Mark every unread message read"
+          }
+        }
+      },
+      "MarkedDto": {
+        "type": "object",
+        "properties": {
+          "marked": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "marked"
+        ]
+      },
+      "PushTokenDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "FCM registration token of this phone"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "ANDROID",
+              "IOS"
+            ]
+          }
+        },
+        "required": [
+          "token",
+          "platform"
+        ]
+      },
+      "RemovePushTokenDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
         ]
       },
       "ShiftDto": {
@@ -11677,155 +12098,6 @@
             "example": "Spoke to the worker; phone battery had died."
           }
         }
-      },
-      "NotificationDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "SPOT_CHECK",
-              "ALERT",
-              "TASK",
-              "CHAT",
-              "REQUEST",
-              "SYSTEM"
-            ]
-          },
-          "priority": {
-            "type": "string",
-            "enum": [
-              "HIGH",
-              "NORMAL"
-            ]
-          },
-          "title": {
-            "type": "string"
-          },
-          "titleMr": {
-            "type": "string",
-            "nullable": true
-          },
-          "body": {
-            "type": "string",
-            "nullable": true
-          },
-          "bodyMr": {
-            "type": "string",
-            "nullable": true
-          },
-          "refType": {
-            "type": "string",
-            "nullable": true
-          },
-          "refId": {
-            "type": "string",
-            "nullable": true
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "readAt": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          }
-        },
-        "required": [
-          "id",
-          "kind",
-          "priority",
-          "title",
-          "titleMr",
-          "body",
-          "bodyMr",
-          "refType",
-          "refId",
-          "createdAt",
-          "readAt"
-        ]
-      },
-      "InboxDto": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "description": "Newest first",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/NotificationDto"
-            }
-          },
-          "unreadCount": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "items",
-          "unreadCount"
-        ]
-      },
-      "MarkReadDto": {
-        "type": "object",
-        "properties": {
-          "ids": {
-            "description": "These messages; omit with all=true",
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "all": {
-            "type": "boolean",
-            "description": "Mark every unread message read"
-          }
-        }
-      },
-      "MarkedDto": {
-        "type": "object",
-        "properties": {
-          "marked": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "marked"
-        ]
-      },
-      "PushTokenDto": {
-        "type": "object",
-        "properties": {
-          "token": {
-            "type": "string",
-            "description": "FCM registration token of this phone"
-          },
-          "platform": {
-            "type": "string",
-            "enum": [
-              "ANDROID",
-              "IOS"
-            ]
-          }
-        },
-        "required": [
-          "token",
-          "platform"
-        ]
-      },
-      "RemovePushTokenDto": {
-        "type": "object",
-        "properties": {
-          "token": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "token"
-        ]
       },
       "PresenceKeyDto": {
         "type": "object",

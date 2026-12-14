@@ -22,6 +22,9 @@ import {
   ImportStaffDto,
   ImportStaffResultDto,
   ListStaffQueryDto,
+  MakeInspectorDto,
+  RegisteredWorkerDto,
+  RegisterWorkerDto,
   StaffPageDto,
   UpdateStaffDto,
 } from './dto/staff-admin.dto';
@@ -29,7 +32,8 @@ import { StaffAdminService } from './staff-admin.service';
 
 /**
  * HTTP only: maps requests to one service call.
- * Reads: ADMIN (all), WARD_INSPECTOR (own ward), INSPECTOR (own ward's workers). Writes: ADMIN.
+ * Reads: ADMIN (all), WARD_INSPECTOR (own ward), INSPECTOR (own ward's workers).
+ * Writes: ADMIN; supervisors register workers under them, ward inspectors also make inspectors.
  */
 @ApiTags('staff')
 @ApiBearerAuth()
@@ -70,6 +74,45 @@ export class StaffAdminController {
   })
   create(@CurrentUser() user: AuthUser, @Body() dto: CreateStaffDto): Promise<StaffProfileDto> {
     return this.staffAdmin.create(user, dto);
+  }
+
+  @Post('workers')
+  @Roles(Role.WARD_INSPECTOR, Role.INSPECTOR)
+  @ApiOperation({
+    summary: 'Register a worker under you (ward inspector, inspector); active at once',
+    description:
+      'The worker joins the standing squad and, when the inspector is already placed today, ' +
+      "today's team. Administrators are notified. Check-in also needs an enrolled face.",
+  })
+  @ApiCreatedResponse({ type: RegisteredWorkerDto })
+  @ApiConflictResponse({ type: ProblemDetailsDto, description: 'STAFF_IDENTITY_TAKEN' })
+  @ApiUnprocessableEntityResponse({ type: ProblemDetailsDto, description: 'RULE_VIOLATION' })
+  registerWorker(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: RegisterWorkerDto,
+  ): Promise<RegisteredWorkerDto> {
+    return this.staffAdmin.registerWorker(user, dto);
+  }
+
+  @Post(':id/make-inspector')
+  @Roles(Role.WARD_INSPECTOR)
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Make a worker of your ward an inspector (ward inspector)',
+    description:
+      'They report to you, leave their squad, lead their own placements from today, and sign in ' +
+      'again. Administrators are notified.',
+  })
+  @ApiOkResponse({ type: StaffProfileDto })
+  @ApiNotFoundResponse({ type: ProblemDetailsDto })
+  @ApiConflictResponse({ type: ProblemDetailsDto, description: 'VERSION_CONFLICT' })
+  @ApiUnprocessableEntityResponse({ type: ProblemDetailsDto, description: 'RULE_VIOLATION' })
+  makeInspector(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: MakeInspectorDto,
+  ): Promise<StaffProfileDto> {
+    return this.staffAdmin.makeInspector(user, id, dto.expectedVersion);
   }
 
   @Post('import')

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { EntityManager } from 'typeorm';
 import { AuditWriter } from '../../shared/audit/audit-writer';
 import type { AuthUser } from '../../shared/auth/auth-user';
 import { Role } from '../../shared/auth/roles';
@@ -187,6 +188,99 @@ export class RostersService {
       });
     });
     return toStandingRosterDto(row);
+  }
+
+  /**
+   * A newly registered worker joins an inspector's standing squad, and the team on every day
+   * from today for which the inspector is already placed in that ward. The caller has checked who may do this. Returns
+   * whether the worker is placed today; if not, generating the day places them.
+   */
+  async joinSquad(
+    worker: Staff,
+    inspector: Staff,
+    addedById: string,
+    tx: EntityManager,
+  ): Promise<boolean> {
+    const wardId = rule(() => checkStandingRoster(personFacts(worker), personFacts(inspector)));
+    const wardInspector = await this.wardInspectorOf(wardId);
+    const now = this.clock.now();
+    const roster: StandingRoster = {
+      id: this.ids.next(),
+      wardId,
+      wardInspectorId: wardInspector.id,
+      inspectorId: inspector.id,
+      workerId: worker.id,
+      isActive: true,
+      createdById: addedById,
+      version: 1,
+      createdAt: now,
+      updatedAt: now,
+    };
+    await this.repo.insertRoster(roster, tx);
+    await this.audit.write(tx, {
+      action: 'ROSTER_CREATED',
+      entityType: 'standing_roster',
+      entityId: roster.id,
+      details: { wardId, inspectorId: inspector.id, workerId: worker.id },
+    });
+
+    // Days planned before the worker existed would otherwise leave them out.
+    const leads = await this.repo.findLeadPlacements(inspector.id, wardId, this.today(), tx);
+    const rows = leads.map((lead) =>
+      this.newAssignment(
+        lead.shiftDate,
+        {
+          staffId: worker.id,
+          staffRole: 'WORKER',
+          wardId,
+          wardInspectorId: lead.wardInspectorId,
+          inspectorId: inspector.id,
+        },
+        'STANDING_ROSTER',
+        addedById,
+        null,
+        true,
+      ),
+    );
+    await this.repo.insertAssignments(rows, tx);
+    for (const row of rows) {
+      await this.audit.write(tx, {
+        action: 'ASSIGNMENT_CREATED',
+        entityType: 'daily_assignment',
+        entityId: row.id,
+        details: { date: row.shiftDate, staffId: worker.id, wardId, mode: row.assignmentMode },
+      });
+    }
+    return rows.some((row) => row.shiftDate === this.today());
+  }
+
+  /**
+   * A worker became an inspector: they leave their squad, and their placements from today on put
+   * them in the same ward as its inspector, so they can lead a team at once.
+   */
+  async becomeInspector(staffId: string, tx: EntityManager): Promise<void> {
+    const now = this.clock.now();
+    for (const r of await this.repo.findActiveRostersOfWorker(staffId, tx)) {
+      const changes = { isActive: false, updatedAt: now };
+      if ((await this.repo.updateRosterVersioned(r.id, Number(r.version), changes, tx)) === 0) {
+        throw new AppError(ErrorCode.CONFLICT);
+      }
+      await this.audit.write(tx, {
+        action: 'ROSTER_UPDATED',
+        entityType: 'standing_roster',
+        entityId: r.id,
+        details: { fields: ['isActive'], reason: 'BECAME_INSPECTOR' },
+      });
+    }
+    const moved = await this.repo.leadOwnPlacements(staffId, this.today(), now, tx);
+    if (moved > 0) {
+      await this.audit.write(tx, {
+        action: 'ASSIGNMENTS_LEAD_CHANGED',
+        entityType: 'staff',
+        entityId: staffId,
+        details: { from: this.today(), rows: moved },
+      });
+    }
   }
 
   async updateRoster(

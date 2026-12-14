@@ -207,10 +207,10 @@ export class AttendanceJobsService {
       const leave = await onLeave(date);
       const holiday = await this.holidays.isHoliday(date);
       for (const person of people) {
-        // Nobody is absent before they joined.
-        if (istDate(person.createdAt) > date) continue;
         const place = expected.get(person.id)!;
         const shift = shifts.get(person.id)!;
+        // Nobody is absent from a shift that began before they joined.
+        if (person.createdAt > shift.startsAt) continue;
         const kind = place.wardId ? 'WARD' : 'OFFICE';
         const status = dayCloseStatus({
           kind,
@@ -295,7 +295,7 @@ export class AttendanceJobsService {
       );
       const off = await holidayOrOff(date);
       for (const person of people) {
-        if (istDate(person.createdAt) > date) continue;
+        if (person.createdAt > shifts.get(person.id)!.startsAt) continue;
         if (leave.has(person.id) || corrected.has(person.id)) continue;
         const place = expected.get(person.id)!;
         if (!place.wardId && off) continue;

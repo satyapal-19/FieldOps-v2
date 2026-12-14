@@ -119,7 +119,7 @@ describe('day close (e2e)', () => {
     expect(await statusOf('WK5')).toBeNull(); // not placed that day
     expect(await statusOf('WK6')).toBeNull(); // deactivated after being placed
     expect(await statusOf('WI1')).toBe('ABSENT'); // ward inspectors have no assignment row
-    expect(await statusOf('OF2')).toBe('ABSENT'); // joined that morning
+    expect(await statusOf('OF2')).toBeNull(); // joined that morning, after the shift began
     expect(await statusOf('OF2', '2026-11-01')).toBeNull(); // not yet on the rolls
     expect(result).toMatch(/absent/);
 

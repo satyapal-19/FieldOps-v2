@@ -67,6 +67,7 @@ import 'package:fieldops_api/src/model/live_position_dto.dart';
 import 'package:fieldops_api/src/model/location_check_dto.dart';
 import 'package:fieldops_api/src/model/location_check_result_dto.dart';
 import 'package:fieldops_api/src/model/logout_dto.dart';
+import 'package:fieldops_api/src/model/make_inspector_dto.dart';
 import 'package:fieldops_api/src/model/mark_read_dto.dart';
 import 'package:fieldops_api/src/model/marked_dto.dart';
 import 'package:fieldops_api/src/model/message_dto.dart';
@@ -98,6 +99,8 @@ import 'package:fieldops_api/src/model/ready_dto.dart';
 import 'package:fieldops_api/src/model/reassign_task_dto.dart';
 import 'package:fieldops_api/src/model/record_paper_consent_dto.dart';
 import 'package:fieldops_api/src/model/refresh_dto.dart';
+import 'package:fieldops_api/src/model/register_worker_dto.dart';
+import 'package:fieldops_api/src/model/registered_worker_dto.dart';
 import 'package:fieldops_api/src/model/regularization_page_dto.dart';
 import 'package:fieldops_api/src/model/regularization_request_dto.dart';
 import 'package:fieldops_api/src/model/rejected_item_dto.dart';
@@ -200,6 +203,7 @@ part 'serializers.g.dart';
   LocationCheckDto,
   LocationCheckResultDto,
   LogoutDto,
+  MakeInspectorDto,
   MarkReadDto,
   MarkedDto,
   MessageDto,
@@ -231,6 +235,8 @@ part 'serializers.g.dart';
   ReassignTaskDto,
   RecordPaperConsentDto,
   RefreshDto,
+  RegisterWorkerDto,
+  RegisteredWorkerDto,
   RegularizationPageDto,
   RegularizationRequestDto,
   RejectedItemDto,
