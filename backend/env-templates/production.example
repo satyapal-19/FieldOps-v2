@@ -8,15 +8,23 @@ LOG_LEVEL=info
 CORS_ORIGINS=https://fieldops.example.smkc.gov.in
 SWAGGER_ENABLED=false
 
-DB_TYPE=oracle
-DB_HOST=db-host-on-private-network
-DB_PORT=1521
+# PostgreSQL 16 or later. Keep it on this machine or a private network, never on the Internet.
+DB_TYPE=postgres
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=fieldops
 DB_USERNAME=fieldops_app
 DB_PASSWORD=set-on-server-only
-DB_SERVICE_NAME=FIELDOPS
+# Connections per API process. With 2 processes keep 2 x this below max_connections (default 100).
 DB_POOL_MAX=40
 DB_SLOW_QUERY_MS=500
+# true when the database is on another machine: encrypts the connection and checks the server's
+# certificate, which must come from an authority this machine trusts.
 DB_SSL=false
+# On Oracle 12c instead (same code and migrations), replace DB_TYPE, DB_PORT and DB_NAME with:
+# DB_TYPE=oracle
+# DB_PORT=1521
+# DB_SERVICE_NAME=FIELDOPS
 
 # Must be false in production; the server refuses to start otherwise.
 AUTH_TEST_LOGIN_ENABLED=false

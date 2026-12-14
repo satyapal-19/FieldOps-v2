@@ -10,7 +10,7 @@
 #
 # Steps: 1 setup (directory object, empty restore schema, drill import account)
 #        2 deploy\backup-oracle.ps1 with a second copy in -OffsiteDir
-#        3 deploy\verify-backup.ps1
+#        3 deploy\verify-oracle.ps1
 #        4 deploy\restore-oracle.ps1 into FIELDOPS_RESTORE (live schema untouched)
 #        5 row counts per table, source vs restored copy
 #        6 the API started on the restored copy answers /health and /ready
@@ -146,9 +146,9 @@ grant read, write on directory fieldops_backup to $DrillDba;
   $size = [math]::Round(((Get-ChildItem (Join-Path $backupDir $stamp) -File -Recurse | Measure-Object Length -Sum).Sum / 1MB), 1)
   Note "Backup: $stamp written ($size MB), second copy in $offsiteDir" 'Green'
 
-  Step '3/6 Verify (deploy\verify-backup.ps1)'
-  & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $deploy 'verify-backup.ps1') @common -Schema $Schema -OffsiteDir $offsiteDir -Backup $stamp
-  if ($LASTEXITCODE -ne 0) { throw "verify-backup.ps1 failed (exit code $LASTEXITCODE); see $backupDir\verify.log" }
+  Step '3/6 Verify (deploy\verify-oracle.ps1)'
+  & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $deploy 'verify-oracle.ps1') @common -Schema $Schema -OffsiteDir $offsiteDir -Backup $stamp
+  if ($LASTEXITCODE -ne 0) { throw "verify-oracle.ps1 failed (exit code $LASTEXITCODE); see $backupDir\verify.log" }
   Note 'Verify: checksums, Oracle read-back of the dump and the second copy all good' 'Green'
 
   Step "4/6 Restore into $RestoreSchema (deploy\restore-oracle.ps1)"

@@ -1,4 +1,4 @@
-# FieldOps weekly backup check (run by Task Scheduler; see install-backup-tasks.ps1).
+# FieldOps weekly check of an ORACLE backup; PostgreSQL uses verify-postgres.ps1 (run by Task Scheduler; see install-backup-tasks.ps1).
 #
 #   1. The newest backup is no older than -MaxAgeHours (a silent nightly job is a failure too).
 #   2. Every file still matches SHA256SUMS.txt (catches disk damage and tampering).
@@ -82,22 +82,7 @@ sqlfile=$verifyName.sql
     $problems += 'the dump file is missing'
   }
 
-  if ($OffsiteDir) {
-    $archive = Join-Path $OffsiteDir "fieldops-$stamp.7z"
-    $copy = Join-Path $OffsiteDir $stamp
-    if (Test-Path $archive) {
-      $passphrase = Get-BackupSecret 'backup-archive'
-      $sevenZip = @("$env:ProgramFiles\7-Zip\7z.exe", "${env:ProgramFiles(x86)}\7-Zip\7z.exe") | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
-      if (-not $passphrase -or -not $sevenZip) { $problems += 'cannot test the encrypted copy: 7-Zip or the passphrase is missing' }
-      else {
-        if ((Invoke-Native { & $sevenZip t "-p$passphrase" $archive }) -ne 0) { $problems += "the encrypted copy $archive is damaged" }
-      }
-    } elseif (Test-Path $copy) {
-      $problems += Test-Checksums $copy | ForEach-Object { "second copy: $_" }
-    } else {
-      $problems += "no second copy of $stamp in $OffsiteDir"
-    }
-  }
+  if ($OffsiteDir) { $problems += Test-SecondCopy $OffsiteDir $stamp }
 
   if ($problems) { throw ($problems -join '; ') }
   Write-BackupLog $log "Backup $stamp is intact and restorable"

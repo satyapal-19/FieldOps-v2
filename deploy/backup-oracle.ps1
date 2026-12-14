@@ -1,4 +1,4 @@
-# FieldOps nightly backup (run by Task Scheduler; see install-backup-tasks.ps1 and the
+# FieldOps nightly backup of an ORACLE database; PostgreSQL uses backup-postgres.ps1 (run by Task Scheduler; see install-backup-tasks.ps1 and the
 # administrator manual).
 #
 #   1. Consistent Data Pump export of the FieldOps schema (one point in time, while the app runs).
@@ -86,87 +86,14 @@ exclude=table:"LIKE 'SYS_EXPORT_%'"
   }
   if (-not (Test-Path (Join-Path $target "fieldops-$stamp.dmp"))) { throw 'The dump file is missing after a successful export.' }
 
-  # Photos and voice notes (face models and the map tile pack can be reinstalled, so they are left out).
-  $uploads = Join-Path $AppRoot 'backend\storage\uploads'
-  if (Test-Path $uploads) {
-    Compress-Archive -Path (Join-Path $uploads '*') -DestinationPath (Join-Path $target 'uploads.zip') -CompressionLevel Optimal
-  }
-
-  $version = ''
-  $packageJson = Join-Path $AppRoot 'backend\package.json'
-  if (Test-Path $packageJson) { $version = (Get-Content $packageJson -Raw | ConvertFrom-Json).version }
-  [ordered]@{
-    backup        = $stamp
-    schema        = $Schema
-    appVersion    = $version
-    consistentAt  = $started.ToUniversalTime().ToString('o')
-    host          = $env:COMPUTERNAME
-    exportSeconds = [int]((Get-Date) - $started).TotalSeconds
-  } | ConvertTo-Json | Set-Content -Path (Join-Path $target 'manifest.json') -Encoding UTF8
-
-  Write-Checksums $target | Out-Null
-  $problems = Test-Checksums $target
-  if ($problems) { throw "Checksum check failed right after writing: $($problems -join '; ')" }
-  $sizeMb = [math]::Round(((Get-ChildItem $target -File -Recurse | Measure-Object Length -Sum).Sum / 1MB), 1)
-  Write-BackupLog $log "Backup $stamp written and checked ($sizeMb MB)"
-
-  # Second copy, off this disk.
-  if ($OffsiteDir) {
-    New-Item -ItemType Directory -Force $OffsiteDir | Out-Null
-    $passphrase = Get-BackupSecret 'backup-archive'
-    $sevenZip = @("$env:ProgramFiles\7-Zip\7z.exe", "${env:ProgramFiles(x86)}\7-Zip\7z.exe") | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
-    if ($passphrase -and $sevenZip) {
-      # AES-256 with encrypted file names; 7-Zip tests the archive (all CRCs) after writing.
-      $archive = Join-Path $OffsiteDir "fieldops-$stamp.7z"
-      $code = Invoke-Native { & $sevenZip a -t7z -mhe=on "-p$passphrase" -mx=5 $archive (Join-Path $target '*') }
-      if ($code -ne 0) { throw "7-Zip could not write $archive (exit code $code)" }
-      $code = Invoke-Native { & $sevenZip t "-p$passphrase" $archive }
-      if ($code -ne 0) { throw "7-Zip test of $archive failed (exit code $code)" }
-      Copy-Item (Join-Path $target 'SHA256SUMS.txt') (Join-Path $OffsiteDir "fieldops-$stamp.SHA256SUMS.txt")
-      Write-BackupLog $log "Encrypted copy written and tested: $archive"
-      # Keep the same number of encrypted copies as local backups.
-      $keepNames = (Get-BackupFolders $BackupDir | Select-Object -ExpandProperty Name)
-      Get-ChildItem $OffsiteDir -File -Filter 'fieldops-*.7z' |
-        Where-Object { $_.BaseName.Substring(9) -notin $keepNames -and $_.LastWriteTime -lt (Get-Date).AddDays(-$KeepDaily) } |
-        ForEach-Object {
-          Remove-Item $_.FullName -Force
-          Remove-Item (Join-Path $OffsiteDir "$($_.BaseName).SHA256SUMS.txt") -Force -ErrorAction SilentlyContinue
-        }
-    } else {
-      if ($passphrase -and -not $sevenZip) { Write-BackupLog $log 'WARNING: an archive passphrase is saved but 7-Zip is not installed; copying without encryption.' }
-      $copy = Join-Path $OffsiteDir $stamp
-      $code = Invoke-Native { robocopy $target $copy /E /R:2 /W:10 /NP /NFL /NDL }
-      if ($code -ge 8) { throw "robocopy to $copy failed (exit code $code)" }
-      $problems = Test-Checksums $copy
-      if ($problems) { throw "The copy in $copy does not match: $($problems -join '; ')" }
-      Write-BackupLog $log "Copy written and checked: $copy"
-      Select-ExpiredBackups (Get-BackupFolders $OffsiteDir) $KeepDaily $KeepWeekly $KeepMonthly |
-        ForEach-Object { Remove-Item $_.FullName -Recurse -Force }
-    }
-  } else {
-    Write-BackupLog $log 'WARNING: no -OffsiteDir; this backup exists only on this server.'
-  }
-
-  # Retention runs only after a good backup, so failures never shrink what is kept.
-  Select-ExpiredBackups (Get-BackupFolders $BackupDir) $KeepDaily $KeepWeekly $KeepMonthly | ForEach-Object {
-    Remove-Item $_.FullName -Recurse -Force
-    Write-BackupLog $log "Removed old backup $($_.Name)"
-  }
-
   Get-OrphanDumps $DumpDir | ForEach-Object {
     Remove-Item $_.FullName -Force
     Write-BackupLog $log "Removed $($_.Name), left in $DumpDir by an interrupted run"
   }
 
-  $drive = (Get-Item $BackupDir).PSDrive
-  if ($drive -and $drive.Free -lt 3 * $sizeMb * 1MB) {
-    Write-BackupLog $log "WARNING: only $([math]::Round($drive.Free / 1GB, 1)) GB free on the backup disk."
-    Write-BackupEvent "FieldOps backup disk is nearly full ($([math]::Round($drive.Free / 1GB, 1)) GB free)." 'Warning' 1002
-  }
-
-  Set-Content -Path (Join-Path $BackupDir 'last-success.txt') -Value "$stamp $sizeMb MB" -Encoding ASCII
-  Write-BackupLog $log "Backup $stamp finished"
-  Write-BackupEvent "FieldOps backup $stamp finished ($sizeMb MB)." 'Information' 1000
+  Complete-Backup -Stamp $stamp -Started $started -Details ([ordered]@{ database = 'oracle'; schema = $Schema }) `
+    -BackupDir $BackupDir -AppRoot $AppRoot -OffsiteDir $OffsiteDir -LogFile $log `
+    -KeepDaily $KeepDaily -KeepWeekly $KeepWeekly -KeepMonthly $KeepMonthly
 } catch {
   $message = "Backup $stamp FAILED: $(Format-BackupError $_)"
   Write-BackupLog $log $message
