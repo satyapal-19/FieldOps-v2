@@ -1,3 +1,4 @@
+import java.util.Base64
 import java.util.Properties
 
 plugins {
@@ -17,6 +18,16 @@ val keyProperties = Properties().apply {
     if (file.exists()) file.inputStream().use { load(it) }
 }
 val hasReleaseKey = keyProperties.getProperty("storeFile") != null
+
+// Google's satellite map (optional): flutter build --dart-define=GOOGLE_MAPS_KEY=... Flutter hands
+// the defines over as base64, so the app and its manifest get the key from one place.
+val googleMapsKey = (project.findProperty("dart-defines") as String?).orEmpty()
+    .split(",")
+    .filter { it.isNotBlank() }
+    .map { String(Base64.getDecoder().decode(it)) }
+    .firstOrNull { it.startsWith("GOOGLE_MAPS_KEY=") }
+    ?.substringAfter("=")
+    .orEmpty()
 
 android {
     namespace = "com.smkmc.fieldops_mobile"
@@ -41,6 +52,7 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["googleMapsKey"] = googleMapsKey
     }
 
     signingConfigs {

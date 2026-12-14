@@ -13,6 +13,10 @@ class Env {
   static const int versionCode =
       int.fromEnvironment('APP_VERSION_CODE', defaultValue: 1);
 
+  /// Google's online satellite map. Optional: without a key the app never contacts Google.
+  /// The Android build reads the same define for its manifest (android/app/build.gradle.kts).
+  static const bool hasGoogleMaps = String.fromEnvironment('GOOGLE_MAPS_KEY') != '';
+
   static bool get isConfigured => _apiBaseUrl.isNotEmpty;
 
   static String get apiBaseUrl => _apiBaseUrl.replaceAll(RegExp(r'/+$'), '');

@@ -20,6 +20,9 @@ param(
   [string]$VersionName = '1.0.0',
   # Optional own tile server; by default the app uses the API's offline tile pack.
   [string]$TileUrl = '',
+  # Optional Google satellite map: an Android key restricted to this app (see deliverable 14).
+  # Without it the app shows only the satellite pictures stored inside it.
+  [string]$GoogleMapsKey = $env:GOOGLE_MAPS_KEY,
   # Only for a test phone: build without the release key.
   [switch]$AllowDebugKey
 )
@@ -36,6 +39,7 @@ if (-not (Test-Path (Join-Path $app 'android\key.properties')) -and -not $AllowD
 }
 
 $defines = @("--dart-define=API_BASE_URL=$ApiBaseUrl", "--dart-define=APP_VERSION_CODE=$VersionCode")
+if ($GoogleMapsKey) { $defines += "--dart-define=GOOGLE_MAPS_KEY=$GoogleMapsKey" }
 if ($TileUrl) { $defines += "--dart-define=TILE_URL=$TileUrl" }
 
 Push-Location $app
