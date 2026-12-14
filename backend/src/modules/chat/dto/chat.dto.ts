@@ -6,6 +6,7 @@ import {
   IsISO8601,
   IsLatitude,
   IsLongitude,
+  IsNumber,
   IsOptional,
   IsString,
   IsUUID,
@@ -45,6 +46,8 @@ export class MessageDto {
   @ApiProperty({ nullable: true, type: Number }) durationSec: number | null;
   @ApiProperty({ nullable: true, type: Number }) latitude: number | null;
   @ApiProperty({ nullable: true, type: Number }) longitude: number | null;
+  @ApiProperty({ nullable: true, type: Number, description: 'GPS accuracy in metres' })
+  accuracyM: number | null;
   @ApiProperty({ format: 'date-time' }) createdAt: string;
 }
 
@@ -95,6 +98,13 @@ export class SendMessageDto {
 
   @ApiPropertyOptional() @IsOptional() @IsLatitude() latitude?: number;
   @ApiPropertyOptional() @IsOptional() @IsLongitude() longitude?: number;
+
+  @ApiPropertyOptional({ example: 8.5, description: 'LOCATION: GPS accuracy in metres; leave out if unknown' })
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(100_000)
+  accuracyM?: number;
 }
 
 export class DirectDto {

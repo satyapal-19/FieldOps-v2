@@ -255,6 +255,7 @@ export class TasksService {
         photoKey: dto.photoKey ?? null,
         lat: dto.lat ?? null,
         lng: dto.lng ?? null,
+        accuracyM: dto.lat === undefined ? null : (dto.accuracyM ?? null),
       });
     } catch (error) {
       if (isUniqueViolation(error)) {
@@ -323,6 +324,7 @@ export class TasksService {
       photoKey?: string | null;
       lat?: number | null;
       lng?: number | null;
+      accuracyM?: number | null;
     },
   ): Promise<void> {
     await this.uow.run(async (tx: EntityManager) => {
@@ -344,6 +346,7 @@ export class TasksService {
           photoKey: update.photoKey ?? null,
           lat: update.lat ?? null,
           lng: update.lng ?? null,
+          accuracyM: update.accuracyM ?? null,
           createdAt: changes.updatedAt!,
         },
         tx,

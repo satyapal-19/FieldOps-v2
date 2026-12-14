@@ -90,6 +90,13 @@ export class SubmitComplaintDto {
   @Min(-180)
   @Max(180)
   lng?: number;
+
+  @ApiPropertyOptional({ example: 8.5, description: 'GPS accuracy in metres; leave out if unknown' })
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(100_000)
+  accuracyM?: number;
 }
 
 /** What the public may know about a complaint: no names, phones or exact location. */
@@ -184,6 +191,8 @@ export class ComplaintDto {
   citizenPhone: string | null;
   @ApiProperty({ nullable: true, type: Number }) lat: number | null;
   @ApiProperty({ nullable: true, type: Number }) lng: number | null;
+  @ApiProperty({ nullable: true, type: Number, description: 'GPS accuracy in metres' })
+  accuracyM: number | null;
   @ApiProperty({ format: 'date-time', nullable: true, type: String }) resolvedAt: string | null;
   @ApiProperty() version: number;
   @ApiProperty({ format: 'date-time' }) createdAt: string;

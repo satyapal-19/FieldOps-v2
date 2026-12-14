@@ -148,6 +148,7 @@ CREATE TABLE "citizen_complaints"
 	"version" NUMBER(10,0) DEFAULT 1 NOT NULL ENABLE, 
 	"created_at" TIMESTAMP (6) NOT NULL ENABLE, 
 	"updated_at" TIMESTAMP (6) NOT NULL ENABLE, 
+	"accuracy_m" NUMBER(8,2), 
 	 CONSTRAINT "ck_complaints_category" CHECK ("category" IN ('GARBAGE', 'DRAIN', 'ROAD', 'WATER', 'TREE', 'STRAY_ANIMAL', 'OTHER')) ENABLE, 
 	 CONSTRAINT "ck_complaints_status" CHECK ("status" IN ('RECEIVED', 'ASSIGNED', 'IN_PROGRESS', 'RESOLVED', 'CLOSED', 'REJECTED')) ENABLE, 
 	 CONSTRAINT "PK_0a6921c47797ffafa7a3e1929d6" PRIMARY KEY ("id")
@@ -363,6 +364,7 @@ CREATE TABLE "messages"
 	"lng" NUMBER(10,7), 
 	"created_at" TIMESTAMP (6) NOT NULL ENABLE, 
 	"deleted_at" TIMESTAMP (6), 
+	"accuracy_m" NUMBER(8,2), 
 	 CONSTRAINT "ck_messages_type" CHECK ("msg_type" IN ('TEXT', 'VOICE', 'IMAGE', 'LOCATION')) ENABLE, 
 	 CONSTRAINT "ck_messages_payload" CHECK (("msg_type" = 'TEXT' AND "body" IS NOT NULL) OR ("msg_type" IN ('VOICE', 'IMAGE') AND "storage_key" IS NOT NULL) OR ("msg_type" = 'LOCATION' AND "lat" IS NOT NULL AND "lng" IS NOT NULL)) ENABLE, 
 	 CONSTRAINT "ck_messages_sizes" CHECK (("size_bytes" IS NULL OR "size_bytes" >= 0) AND ("duration_sec" IS NULL OR "duration_sec" >= 0)) ENABLE, 
@@ -589,6 +591,7 @@ CREATE TABLE "tamper_events"
 	"last_lat" NUMBER(10,7), 
 	"last_lng" NUMBER(10,7), 
 	"created_at" TIMESTAMP (6) NOT NULL ENABLE, 
+	"last_accuracy_m" NUMBER(8,2), 
 	 CONSTRAINT "ck_tamper_event_type" CHECK ("event_type" IN ('GPS_DISABLED', 'PERMISSION_REVOKED', 'AIRPLANE_MODE', 'DATA_DISABLED', 'DEVICE_OFFLINE', 'MOCK_LOCATION', 'SILENT_GAP')) ENABLE, 
 	 CONSTRAINT "ck_tamper_source" CHECK ("source" IN ('DEVICE', 'SERVER')) ENABLE, 
 	 CONSTRAINT "ck_tamper_order" CHECK ("resolved_at" IS NULL OR "resolved_at" >= "started_at") ENABLE, 
@@ -610,6 +613,7 @@ CREATE TABLE "task_updates"
 	"lat" NUMBER(10,7), 
 	"lng" NUMBER(10,7), 
 	"created_at" TIMESTAMP (6) NOT NULL ENABLE, 
+	"accuracy_m" NUMBER(8,2), 
 	 CONSTRAINT "PK_728ca21067b8f88bca4fb0a71dd" PRIMARY KEY ("id")
   USING INDEX  ENABLE, 
 	 CONSTRAINT "uq_task_updates_client_uuid" UNIQUE ("client_uuid")

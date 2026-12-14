@@ -27,7 +27,7 @@ describe('complaints (e2e)', () => {
   let w1: string;
   const s: Record<string, Staff> = {};
   const tok: Record<string, string> = {};
-  const inWard1 = { lat: 16.855, lng: 74.585 };
+  const inWard1 = { lat: 16.855, lng: 74.585, accuracyM: 18.5 };
 
   beforeAll(async () => {
     t = await createTestApp();
@@ -104,6 +104,11 @@ describe('complaints (e2e)', () => {
         { category: 'ROAD', description: 'Pothole in the main road.', lat: 16.85 },
         400,
       ],
+      [
+        'a negative GPS accuracy',
+        { category: 'ROAD', description: 'Pothole in the main road.', ...inWard1, accuracyM: -1 },
+        400,
+      ],
       ['a too-short description', { category: 'ROAD', description: 'hole' }, 400],
       [
         'a landline as phone',
@@ -144,7 +149,12 @@ describe('complaints (e2e)', () => {
         .get(`/api/v1/complaints/${id}`)
         .set('Authorization', tok.WI1)
         .expect(200);
-      expect(wi.body).toMatchObject({ wardId: w1, citizenPhone: '9876543210', tasks: [] });
+      expect(wi.body).toMatchObject({
+        wardId: w1,
+        citizenPhone: '9876543210',
+        ...inWard1,
+        tasks: [],
+      });
       const ins = await http
         .get(`/api/v1/complaints/${id}`)
         .set('Authorization', tok.IN1)

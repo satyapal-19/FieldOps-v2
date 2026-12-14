@@ -4,6 +4,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import type { Staff } from '../src/modules/staff/entities/staff.entity';
+import { TaskUpdate } from '../src/modules/tasks/entities/task-update.entity';
 import { Role, type StaffRole } from '../src/shared/auth/roles';
 import { bearerFor, createTestApp, insertWard, seedStaff, TestApp, TEST_JPEG } from './helpers';
 
@@ -97,7 +98,10 @@ describe('tasks (e2e)', () => {
         action: 'START',
         lat: 16.85,
         lng: 74.58,
+        accuracyM: 9.25,
       }).expect(200);
+      const row = await t.dataSource.getRepository(TaskUpdate).findOneByOrFail({ clientUuid });
+      expect(row).toMatchObject({ lat: 16.85, lng: 74.58, accuracyM: 9.25 });
       expect(first.body).toMatchObject({ status: 'IN_PROGRESS', version: 2 });
       expect(first.body.startedAt).not.toBeNull();
       const retry = await phone('WK1', id, { clientUuid, action: 'START' }).expect(200);

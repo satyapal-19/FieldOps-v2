@@ -721,6 +721,13 @@
    "o": 16
   },
   {
+   "t": "citizen_complaints",
+   "c": "accuracy_m",
+   "d": "numeric",
+   "n": "YES",
+   "o": 18
+  },
+  {
    "t": "conversation_participants",
    "c": "conversation_id",
    "d": "character varying",
@@ -1538,6 +1545,13 @@
    "d": "timestamp without time zone",
    "n": "YES",
    "o": 14
+  },
+  {
+   "t": "messages",
+   "c": "accuracy_m",
+   "d": "numeric",
+   "n": "YES",
+   "o": 16
   },
   {
    "t": "migrations",
@@ -2485,6 +2499,13 @@
    "o": 10
   },
   {
+   "t": "tamper_events",
+   "c": "last_accuracy_m",
+   "d": "numeric",
+   "n": "YES",
+   "o": 12
+  },
+  {
    "t": "task_updates",
    "c": "id",
    "d": "character varying",
@@ -2560,6 +2581,13 @@
    "d": "timestamp without time zone",
    "n": "NO",
    "o": 11
+  },
+  {
+   "t": "task_updates",
+   "c": "accuracy_m",
+   "d": "numeric",
+   "n": "YES",
+   "o": 13
   },
   {
    "t": "tasks",

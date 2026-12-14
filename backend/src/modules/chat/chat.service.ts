@@ -38,6 +38,7 @@ function toMessageDto(m: Message): MessageDto {
     durationSec: num(m.durationSec),
     latitude: num(m.lat),
     longitude: num(m.lng),
+    accuracyM: num(m.accuracyM),
     createdAt: m.createdAt.toISOString(),
   };
 }
@@ -128,6 +129,7 @@ export class ChatService {
       durationSec: null,
       lat: null,
       lng: null,
+      accuracyM: null,
       createdAt: now,
       deletedAt: null,
     };
@@ -143,6 +145,7 @@ export class ChatService {
       }
       row.lat = dto.latitude;
       row.lng = dto.longitude;
+      row.accuracyM = dto.accuracyM ?? null;
     } else {
       if (!dto.uploadId)
         throw new AppError(ErrorCode.VALIDATION_FAILED, 'uploadId is required', {

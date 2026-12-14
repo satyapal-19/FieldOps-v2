@@ -15,6 +15,7 @@ import { AlertNotCheckedIn1793664000100 } from './1793664000100-alert-not-checke
 import { StaffLoginLock1793750400000 } from './1793750400000-staff-login-lock';
 import { CreatePrivacyConsents1797206400000 } from './1797206400000-create-privacy-consents';
 import { AppealTimeLimit1797292800000 } from './1797292800000-appeal-time-limit';
+import { GpsAccuracy1797379200000 } from './1797379200000-gps-accuracy';
 
 /** Every migration, oldest first. Add new migrations at the end. */
 export const MIGRATIONS = [
@@ -35,4 +36,5 @@ export const MIGRATIONS = [
   StaffLoginLock1793750400000,
   CreatePrivacyConsents1797206400000,
   AppealTimeLimit1797292800000,
+  GpsAccuracy1797379200000,
 ];

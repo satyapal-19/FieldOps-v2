@@ -119,6 +119,13 @@ export class AssigneeUpdateDto {
   @Min(-180)
   @Max(180)
   lng?: number;
+
+  @ApiPropertyOptional({ example: 8.5, description: 'GPS accuracy in metres; leave out if unknown' })
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(100_000)
+  accuracyM?: number;
 }
 
 export class SupervisorActionDto {

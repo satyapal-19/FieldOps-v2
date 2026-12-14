@@ -33,6 +33,10 @@ export class TamperEvent {
   @Column({ name: 'last_lng', ...decimalColumn(10, 7), nullable: true })
   lastLng: number | null;
 
+  /** GPS accuracy in metres of that last position; null if unknown. */
+  @Column({ name: 'last_accuracy_m', ...decimalColumn(8, 2), nullable: true })
+  lastAccuracyM: number | null;
+
   @Column({ name: 'created_at', type: timestampType() })
   createdAt: Date;
 }

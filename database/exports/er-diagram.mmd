@@ -108,6 +108,7 @@ erDiagram
     integer version
     timestamp created_at
     timestamp updated_at
+    numeric accuracy_m
   }
   conversation_participants {
     varchar conversation_id PK
@@ -247,6 +248,7 @@ erDiagram
     numeric lng
     timestamp created_at
     timestamp deleted_at
+    numeric accuracy_m
   }
   notifications {
     varchar id PK
@@ -399,6 +401,7 @@ erDiagram
     numeric last_lat
     numeric last_lng
     timestamp created_at
+    numeric last_accuracy_m
   }
   task_updates {
     varchar id PK
@@ -412,6 +415,7 @@ erDiagram
     numeric lat
     numeric lng
     timestamp created_at
+    numeric accuracy_m
   }
   tasks {
     varchar id PK

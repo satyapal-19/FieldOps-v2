@@ -120,6 +120,18 @@ describe('chat (e2e)', () => {
     expect(msgs.body[0].text).toBe('Monsoon drill at 7 tomorrow');
   });
 
+  it('shares a location with its accuracy', async () => {
+    const at = { latitude: 16.855, longitude: 74.585 };
+    const exact = await send('WK2', squad, {
+      type: 'LOCATION',
+      ...at,
+      accuracyM: 12.5,
+    }).expect(201);
+    expect(exact.body).toMatchObject({ ...at, accuracyM: 12.5 });
+    const unknown = await send('WK2', squad, { type: 'LOCATION', ...at }).expect(201);
+    expect(unknown.body.accuracyM).toBeNull();
+  });
+
   it('shares a voice note with members only', async () => {
     const upload = await http
       .post('/api/v1/uploads')

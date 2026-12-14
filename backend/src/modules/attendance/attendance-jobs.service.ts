@@ -512,6 +512,8 @@ export class AttendanceJobsService {
       resolvedAt: null,
       lastLat: lastPing ? Number(lastPing.lat) : null,
       lastLng: lastPing ? Number(lastPing.lng) : null,
+      lastAccuracyM:
+        lastPing && lastPing.accuracyM !== null ? Number(lastPing.accuracyM) : null,
       createdAt: now,
     };
     await this.tracking.insertTamper(row);

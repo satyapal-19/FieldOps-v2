@@ -187,7 +187,7 @@ describe('location pings and tamper events (e2e)', () => {
 
     it('stores a device report and alerts the supervisors', async () => {
       const res = await report('WK1', [
-        { ...gpsOff, startedAt: minutesAgo(3), lastLatitude: 16.855, lastLongitude: 74.585 },
+        { ...gpsOff, startedAt: minutesAgo(3), lastLatitude: 16.855, lastLongitude: 74.585, lastAccuracyM: 14 },
       ]);
       expect(res.status).toBe(200);
       expect(res.body).toEqual({ accepted: 1, duplicates: 0, rejected: [] });
@@ -206,6 +206,7 @@ describe('location pings and tamper events (e2e)', () => {
         .findOneByOrFail({ clientUuid: gpsOff.clientUuid });
       expect(row.resolvedAt?.toISOString()).toBe(minutesAgo(0));
       expect(row.source).toBe('DEVICE');
+      expect(row.lastAccuracyM).toBe(14);
       expect(await openAlerts('TAMPER_DETECTED')).toHaveLength(1);
     });
 

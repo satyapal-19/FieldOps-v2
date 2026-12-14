@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict qRfDX9DX7wfF7FcZtVZOYFpE5qNMKykJXIW12Qd1rSYN14JmbwpxbGLdadRbakH
+\restrict 97x5eeNNUBLN6UPZaT9n6U7eEFfZcEDLrs0adDbI50tn5ZYYlNZ9dbLCxwjO9X2
 
 -- Dumped from database version 18.6
 -- Dumped by pg_dump version 18.6
@@ -181,6 +181,7 @@ CREATE TABLE public.citizen_complaints (
     version integer DEFAULT 1 NOT NULL,
     created_at timestamp without time zone NOT NULL,
     updated_at timestamp without time zone NOT NULL,
+    accuracy_m numeric(8,2),
     CONSTRAINT ck_complaints_category CHECK (((category)::text = ANY ((ARRAY['GARBAGE'::character varying, 'DRAIN'::character varying, 'ROAD'::character varying, 'WATER'::character varying, 'TREE'::character varying, 'STRAY_ANIMAL'::character varying, 'OTHER'::character varying])::text[]))),
     CONSTRAINT ck_complaints_status CHECK (((status)::text = ANY ((ARRAY['RECEIVED'::character varying, 'ASSIGNED'::character varying, 'IN_PROGRESS'::character varying, 'RESOLVED'::character varying, 'CLOSED'::character varying, 'REJECTED'::character varying])::text[])))
 );
@@ -411,6 +412,7 @@ CREATE TABLE public.messages (
     lng numeric(10,7),
     created_at timestamp without time zone NOT NULL,
     deleted_at timestamp without time zone,
+    accuracy_m numeric(8,2),
     CONSTRAINT ck_messages_payload CHECK (((((msg_type)::text = 'TEXT'::text) AND (body IS NOT NULL)) OR (((msg_type)::text = ANY ((ARRAY['VOICE'::character varying, 'IMAGE'::character varying])::text[])) AND (storage_key IS NOT NULL)) OR (((msg_type)::text = 'LOCATION'::text) AND (lat IS NOT NULL) AND (lng IS NOT NULL)))),
     CONSTRAINT ck_messages_sizes CHECK ((((size_bytes IS NULL) OR (size_bytes >= 0)) AND ((duration_sec IS NULL) OR (duration_sec >= 0)))),
     CONSTRAINT ck_messages_type CHECK (((msg_type)::text = ANY ((ARRAY['TEXT'::character varying, 'VOICE'::character varying, 'IMAGE'::character varying, 'LOCATION'::character varying])::text[])))
@@ -678,6 +680,7 @@ CREATE TABLE public.tamper_events (
     last_lat numeric(10,7),
     last_lng numeric(10,7),
     created_at timestamp without time zone NOT NULL,
+    last_accuracy_m numeric(8,2),
     CONSTRAINT ck_tamper_event_type CHECK (((event_type)::text = ANY ((ARRAY['GPS_DISABLED'::character varying, 'PERMISSION_REVOKED'::character varying, 'AIRPLANE_MODE'::character varying, 'DATA_DISABLED'::character varying, 'DEVICE_OFFLINE'::character varying, 'MOCK_LOCATION'::character varying, 'SILENT_GAP'::character varying])::text[]))),
     CONSTRAINT ck_tamper_order CHECK (((resolved_at IS NULL) OR (resolved_at >= started_at))),
     CONSTRAINT ck_tamper_source CHECK (((source)::text = ANY ((ARRAY['DEVICE'::character varying, 'SERVER'::character varying])::text[])))
@@ -699,7 +702,8 @@ CREATE TABLE public.task_updates (
     photo_key character varying(100),
     lat numeric(10,7),
     lng numeric(10,7),
-    created_at timestamp without time zone NOT NULL
+    created_at timestamp without time zone NOT NULL,
+    accuracy_m numeric(8,2)
 );
 
 
@@ -2167,5 +2171,5 @@ ALTER TABLE ONLY public.ward_daily_summaries
 -- PostgreSQL database dump complete
 --
 
-\unrestrict qRfDX9DX7wfF7FcZtVZOYFpE5qNMKykJXIW12Qd1rSYN14JmbwpxbGLdadRbakH
+\unrestrict 97x5eeNNUBLN6UPZaT9n6U7eEFfZcEDLrs0adDbI50tn5ZYYlNZ9dbLCxwjO9X2
 

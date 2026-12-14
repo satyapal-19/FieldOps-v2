@@ -539,7 +539,7 @@ export async function seedDummyData(
               });
               if (fate < 0.07) return; // never picked up
               plan(new Date(given.getTime() + 50 * MINUTE), 'start the task', () =>
-                as(worker, () => tasks.assigneeUpdate(worker.auth, task.id, { clientUuid: randomUUID(), action: 'START', note: 'काम सुरू केले', lat: spot.latitude, lng: spot.longitude })),
+                as(worker, () => tasks.assigneeUpdate(worker.auth, task.id, { clientUuid: randomUUID(), action: 'START', note: 'काम सुरू केले', lat: spot.latitude, lng: spot.longitude, accuracyM: 12 })),
               );
               if (fate < 0.14) {
                 plan(new Date(given.getTime() + 26 * 60 * MINUTE), 'escalate the task', () =>
@@ -552,7 +552,7 @@ export async function seedDummyData(
                   as(worker, async () => {
                     const buffer = photo(true, Math.round(between(0, 30)));
                     const stored = await uploads.upload(worker.auth, { buffer, size: buffer.length }, { clientUuid: randomUUID(), kind: 'TASK_PHOTO' });
-                    await tasks.assigneeUpdate(worker.auth, task.id, { clientUuid: randomUUID(), action: 'SUBMIT', note, photoKey: stored.id, lat: spot.latitude, lng: spot.longitude });
+                    await tasks.assigneeUpdate(worker.auth, task.id, { clientUuid: randomUUID(), action: 'SUBMIT', note, photoKey: stored.id, lat: spot.latitude, lng: spot.longitude, accuracyM: 12 });
                   }),
                 );
               const decide = (after: number, action: 'APPROVE' | 'REJECT' | 'CLOSE', reason?: string) =>
@@ -590,6 +590,7 @@ export async function seedDummyData(
               citizenPhone: `99999020${String((d % 90) + 10)}`,
               lat: spot.latitude,
               lng: spot.longitude,
+              accuracyM: 25,
             });
             const find = async () => {
               const page = await complaints.list(wi.auth, { page: 1, pageSize: 200 });

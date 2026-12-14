@@ -51,6 +51,10 @@ export class CitizenComplaint {
   @Column({ ...decimalColumn(10, 7), nullable: true })
   lng: number | null;
 
+  /** GPS accuracy in metres; null if the device gave none. */
+  @Column({ name: 'accuracy_m', ...decimalColumn(8, 2), nullable: true })
+  accuracyM: number | null;
+
   @Column({ type: varcharType(), length: 20, default: 'RECEIVED' })
   status: ComplaintStatus;
 

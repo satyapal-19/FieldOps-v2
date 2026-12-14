@@ -189,6 +189,7 @@ export class TrackingService {
         resolvedAt,
         lastLat: e.lastLatitude ?? null,
         lastLng: e.lastLongitude ?? null,
+        lastAccuracyM: e.lastLatitude === undefined ? null : (e.lastAccuracyM ?? null),
         createdAt: now,
       };
       try {
