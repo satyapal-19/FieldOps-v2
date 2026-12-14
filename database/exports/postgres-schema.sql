@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict lySQLMfbgto6NaivCMs1NwYoOU9e6cmdIIFrgKAt41AIWvxtA2qN9CTI31Rmlz0
+\restrict eMSKH0h25dq5rknDJgx4Bhsf7rGdWxKosXGpwUDsqCikqnyD8dauDiXn6yZdomz
 
 -- Dumped from database version 18.6
 -- Dumped by pg_dump version 18.6
@@ -471,6 +471,26 @@ CREATE TABLE public.notifications (
 
 
 --
+-- Name: privacy_consents; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.privacy_consents (
+    id character varying(36) NOT NULL,
+    client_uuid character varying(36) NOT NULL,
+    staff_id character varying(36) NOT NULL,
+    notice_version integer NOT NULL,
+    decision character varying(10) NOT NULL,
+    method character varying(10) NOT NULL,
+    language character varying(2) NOT NULL,
+    paper_ref character varying(60),
+    recorded_by_id character varying(36) NOT NULL,
+    decided_at timestamp without time zone NOT NULL,
+    CONSTRAINT ck_privacy_consents_decision CHECK (((decision)::text = ANY ((ARRAY['ACCEPTED'::character varying, 'DECLINED'::character varying, 'WITHDRAWN'::character varying])::text[]))),
+    CONSTRAINT ck_privacy_consents_method CHECK (((method)::text = ANY ((ARRAY['APP'::character varying, 'PAPER'::character varying])::text[])))
+);
+
+
+--
 -- Name: push_tokens; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -844,6 +864,14 @@ ALTER TABLE ONLY public.holidays
 
 
 --
+-- Name: privacy_consents PK_502e1c7487d91663dec93ef9170; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.privacy_consents
+    ADD CONSTRAINT "PK_502e1c7487d91663dec93ef9170" PRIMARY KEY (id);
+
+
+--
 -- Name: daily_assignments PK_5202a847f9e475b50635e342a0a; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1188,6 +1216,14 @@ ALTER TABLE ONLY public.location_pings
 
 
 --
+-- Name: privacy_consents uq_privacy_consents_client; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.privacy_consents
+    ADD CONSTRAINT uq_privacy_consents_client UNIQUE (client_uuid);
+
+
+--
 -- Name: push_tokens uq_push_tokens_token; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1460,6 +1496,13 @@ CREATE INDEX ix_pings_recorded ON public.location_pings USING btree (recorded_at
 --
 
 CREATE INDEX ix_pings_staff_time ON public.location_pings USING btree (staff_id, recorded_at);
+
+
+--
+-- Name: ix_privacy_consents_staff; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_privacy_consents_staff ON public.privacy_consents USING btree (staff_id, decided_at);
 
 
 --
@@ -1888,6 +1931,22 @@ ALTER TABLE ONLY public.location_pings
 
 
 --
+-- Name: privacy_consents fk_privacy_consents_recorder; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.privacy_consents
+    ADD CONSTRAINT fk_privacy_consents_recorder FOREIGN KEY (recorded_by_id) REFERENCES public.staff(id);
+
+
+--
+-- Name: privacy_consents fk_privacy_consents_staff; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.privacy_consents
+    ADD CONSTRAINT fk_privacy_consents_staff FOREIGN KEY (staff_id) REFERENCES public.staff(id);
+
+
+--
 -- Name: push_tokens fk_push_staff; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2107,5 +2166,5 @@ ALTER TABLE ONLY public.ward_daily_summaries
 -- PostgreSQL database dump complete
 --
 
-\unrestrict lySQLMfbgto6NaivCMs1NwYoOU9e6cmdIIFrgKAt41AIWvxtA2qN9CTI31Rmlz0
+\unrestrict eMSKH0h25dq5rknDJgx4Bhsf7rGdWxKosXGpwUDsqCikqnyD8dauDiXn6yZdomz
 

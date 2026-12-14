@@ -162,7 +162,7 @@ h2(d, '3. Install the face models')
 para(d, 'Copy the three model files listed in deliverable 05 to backend\\storage\\models. The API answers FACE_PROVIDER_UNAVAILABLE until they are there.')
 para(d, 'Map tiles: copy the backend\\storage\\tiles folder (28,046 files, 36 MB) to the same place on the server, or build it there as backend\\README.md describes, and set TILE_DIR=storage/tiles in the API settings. Without it the maps fall back to the public OpenStreetMap server.')
 h2(d, '4. Write the settings')
-para(d, 'Copy backend\\env-templates\\production.example to backend\\.env.production and fill it in. Generate each JWT secret with at least 32 random characters, and use different values for the two. Restrict the file to the account that runs the services. For the web app, set API_INTERNAL_URL through the PM2 file, which already points to this machine.')
+para(d, 'Copy backend\\env-templates\\production.example to backend\\.env.production and fill it in. Generate each JWT secret with at least 32 random characters, and use different values for the two. Restrict the file to the account that runs the services. Set PRIVACY_CONTACT_NAME, PRIVACY_CONTACT_PHONE and PRIVACY_CONTACT_EMAIL to the person who answers privacy questions; the public privacy notice prints them. For the web app, set API_INTERNAL_URL through the PM2 file, which already points to this machine.')
 para(d, 'The server refuses to start with the test login on, equal JWT secrets, or OTP_SENDER=log. OTP sign-in for field staff needs SMKC\'s SMS gateway (OTP_SENDER=sms_http); with it disabled, field staff cannot sign in.')
 h2(d, '5. Create the tables and first administrator')
 code(d, """
@@ -211,7 +211,7 @@ bullets(d, [
 h1(d, 'Rehearsal results, 8 November 2026')
 para(d, 'Run on a Windows 11 laptop (12 logical CPUs) with Oracle XE 21c on the same machine.')
 table(d, ['Check', 'Result'], [
-    ['All 14 migrations on Oracle XE 21c', 'Passed'],
+    ['All 16 migrations on Oracle XE 21c', 'Passed (repeated 14 December 2026)'],
     ['All 279 end-to-end tests on Oracle XE 21c', 'Passed'],
     ['Production build under PM2, 2 API instances and 1 web', 'Ran with 0 restarts during the test'],
     ['Swagger and test login in production', 'Both answer 404'],
@@ -273,7 +273,10 @@ steps(d, [
     'Open the FieldOps app and enter your mobile number.',
     'Tap Send OTP and enter the code you receive.',
     'No code? Wait for the Resend OTP button (60 seconds). Each new code replaces the old one, and only 3 codes can be sent in 15 minutes.',
+    'Read the privacy notice, or tap Listen to hear it. It says what is recorded and for how long. Tap I agree or I do not agree.',
 ])
+para(d, 'Your face can be enrolled only after you agree. If you do not agree, the rest of the app works but check-in is off: ask your supervisor to use the paper muster. You can read the notice again or withdraw your consent at any time under More, Privacy. Withdrawing deletes your face data at once, so check out first if you are on shift.')
+para(d, 'While your location is being recorded, the app shows Location tracking is on at the bottom of the screen. It stops when you check out, and at the latest one hour after your shift ends.')
 h2(d, 'Check in and check out')
 steps(d, [
     'Stand in your ward with a clear view of the sky, and tap Check In on the home screen.',
@@ -328,7 +331,10 @@ steps(d, [
     'FieldOps ॲप उघडा आणि तुमचा मोबाइल क्रमांक टाका.',
     'OTP पाठवा वर टॅप करा आणि मिळालेला कोड टाका.',
     'कोड आला नाही? OTP पुन्हा पाठवा बटण सुरू होईपर्यंत (६० सेकंद) थांबा. प्रत्येक नवा कोड जुना रद्द करतो आणि १५ मिनिटांत फक्त ३ कोड पाठवता येतात.',
+    'गोपनीयता सूचना वाचा किंवा ऐका वर टॅप करून ऐका. काय नोंदवले जाते आणि किती काळ ठेवले जाते ते त्यात आहे. मी सहमत आहे किंवा मी सहमत नाही वर टॅप करा.',
 ])
+para(d, 'तुम्ही संमती दिल्यानंतरच तुमचा चेहरा नोंदवता येतो. संमती न दिल्यास ॲपचा इतर भाग चालतो, पण चेक-इन बंद राहते: हजेरी कागदी हजेरीपटावर घेण्यास वरिष्ठांना सांगा. अधिक, गोपनीयता येथे सूचना पुन्हा वाचता येते आणि संमती कधीही मागे घेता येते. संमती मागे घेतल्यावर चेहऱ्याची माहिती लगेच काढून टाकली जाते, म्हणून शिफ्ट सुरू असल्यास आधी चेक-आउट करा.')
+para(d, 'तुमचे लोकेशन नोंदवले जात असताना स्क्रीनच्या खालच्या भागात लोकेशन नोंद सुरू आहे असे दिसते. चेक-आउट केल्यावर ते थांबते आणि जास्तीत जास्त शिफ्ट संपल्यानंतर एका तासाने आपोआप थांबते.')
 h2(d, 'चेक-इन आणि चेक-आउट')
 steps(d, [
     'तुमच्या प्रभागात मोकळ्या जागी उभे राहा आणि होम स्क्रीनवरील चेक-इन वर टॅप करा.',
@@ -387,7 +393,7 @@ steps(d, [
     'Staff: on the Staff page, Import from file creates many people from a CSV file (Excel: Save as CSV UTF-8). Download the template there; each row has employeeCode, fullName, fullNameMr, phone, role, wardCode or officeCode, reportsToCode (the manager\'s employee code), department, shift times and, for web roles only, initialPassword. Managers are created before their staff whatever the row order. Rows with problems are listed with the reason and can be downloaded, fixed and uploaded again: people already created are skipped. Delete the file afterwards if it held passwords. Single people can be added with Add staff.',
     'Shifts: set each person\'s shift times on their record, and use a shift override for a single day.',
     'Rosters: create standing rosters of worker and inspector, then generate the day\'s placements on the planning page. Nobody can check in without an approved placement.',
-    'Faces: on the Staff page, tap Enrol and add 3 to 5 clear photos of the person alone. Get written consent first. Only the computed face data is stored.',
+    'Faces: on the Staff page, tap Enrol and add 3 to 5 clear photos of the person alone. Photos can be added only after the person has agreed to the privacy notice, normally in the app (see Privacy below). Only the computed face data is stored.',
 ])
 h1(d, 'Attendance rules you can change')
 table(d, ['Setting', 'Default', 'Meaning'], [
@@ -408,7 +414,7 @@ table(d, ['Job', 'When', 'What it does'], [
     ['Auto check-out', 'Every 30 min', 'Closes shifts 60 minutes after they end'],
     ['Silent phones', 'Every 15 min', 'Flags phones with no ping for 30 minutes'],
     ['Roll-up', '01:30 IST', 'Daily route and ward summaries'],
-    ['Purge', '02:30 IST', 'Deletes old raw pings and challenges'],
+    ['Purge', '02:30 IST', 'Deletes old raw pings and challenges, and any face data of people who left'],
 ], [4, 3, 9.5])
 para(d, 'The job_locks table shows each job\'s last run and status. A failed run is retried at the next slot.')
 h1(d, 'Backups')
@@ -466,7 +472,7 @@ table(d, ['Task', 'How'], [
     ['Someone is locked out of web sign-in', 'After 5 wrong passwords in a row sign-in locks for 15 minutes and then reopens by itself (AUTH_MAX_FAILED_LOGINS, AUTH_LOCK_MINUTES). The audit log records LOGIN_LOCKED; repeated locks on one account may mean someone is guessing'],
     ['Force an app update', 'Raise MOBILE_MIN_VERSION_CODE and set MOBILE_UPDATE_URL'],
     ['Trials before the SMS gateway', 'OTP_FIXED_CODE=<6 digits> makes every sign-in code that number and sends nothing. Anyone who knows a staff phone number can then sign in as them, so use it only for trials and remove it before real use'],
-    ['Someone left', 'Untick Active on their staff record: they are signed out everywhere and no longer expected at work, even if placements were already planned'],
+    ['Someone left', 'Untick Active on their staff record: they are signed out everywhere, their face data is deleted, and they are no longer expected at work, even if placements were already planned. If they return, enrol their face again'],
     ['Take out the demo data', 'npm run db:remove-demo (preview), then npm run db:remove-demo -- --apply (deactivates demo and test staff, wards and office)'],
     ['Find who changed what', 'The audit_log table, kept in the same transaction as each change'],
     ['Update the software', 'Back up, git pull, run build-release.ps1 and migrations, then pm2 reload all'],
@@ -474,8 +480,13 @@ table(d, ['Task', 'How'], [
 h1(d, 'Privacy')
 bullets(d, [
     'Selfies are processed in memory and never stored. Face templates, GPS and photos stay on the SMKC server.',
-    'Get consent before enrolling a face. To remove a person\'s templates, use Remove all in the enrolment dialog.',
-    'Field staff locations are recorded only while they are checked in.',
+    'Everyone reads the privacy notice in the app at first sign-in, in Marathi, Hindi, English or Kannada, and agrees or refuses. The server refuses face enrolment without agreement. The same notice is public at /citizen/privacy.',
+    'Staff without a phone of their own: open Enrol on the Staff page, print the notice (the printout has signature lines), have it signed, file it, and enter the file reference with Enter a signed paper form. A paper form cannot overturn a refusal the person gave in the app.',
+    'When someone refuses or withdraws, their face data is deleted at once and they cannot check in with the app. Their office must record attendance on the paper muster. Deleted data remains in backups until those expire, up to 12 months.',
+    'Every answer is kept in the privacy_consents table with the notice version, language, time and who recorded it, and in the audit log.',
+    'Set PRIVACY_CONTACT_NAME, PRIVACY_CONTACT_PHONE and PRIVACY_CONTACT_EMAIL. Until then the notice sends people to their ward office.',
+    'Field staff locations are recorded only while they are checked in: the app stops at check-out or an hour after the shift ends, and the server discards positions from outside a shift.',
+    'Before real use, SMKMC\'s legal officer must approve the notice, and a native speaker must check each translation. A change of meaning needs a new notice version (backend/src/modules/privacy/privacy-notice.ts), which asks everyone again.',
 ])
 save(d, 'FieldOps_Deliverable_13_Administrator_Manual_2026-11-08.docx')
 
@@ -613,7 +624,7 @@ table(d, ['Topic', 'How it is handled'], [
     ['Oracle session date format', 'Each connection sets NLS_DATE_FORMAT to YYYY-MM-DD, because queries bind dates as text. Found by the first Oracle test run'],
     ['Driver', 'node-oracledb in Thin mode, which needs Oracle 12.1 or later'],
 ], [5, 11.5])
-para(d, 'All migrations and 279 end-to-end tests pass on PostgreSQL and Oracle XE 21c. They have not been run on 12.1 itself, so check the first migration run there. Identity columns in the TypeORM migrations table need 12.1.')
+para(d, 'All migrations and 305 end-to-end tests pass on PostgreSQL and Oracle XE 21c (14 December 2026). They have not been run on 12.1 itself, so check the first migration run there. Identity columns in the TypeORM migrations table need 12.1.')
 save_name = 'FieldOps_Deliverable_15_16_17_Licences_Paid_Services_Database_Features_2026-11-08.docx'
 import json
 summary = json.loads((OUT / 'licence-summary.json').read_text(encoding='utf8'))

@@ -391,6 +391,25 @@ CREATE TABLE "notifications"
   USING INDEX  ENABLE
    ) ;
 
+CREATE TABLE "privacy_consents" 
+   (	"id" VARCHAR2(36) NOT NULL ENABLE, 
+	"client_uuid" VARCHAR2(36) NOT NULL ENABLE, 
+	"staff_id" VARCHAR2(36) NOT NULL ENABLE, 
+	"notice_version" NUMBER(10,0) NOT NULL ENABLE, 
+	"decision" VARCHAR2(10) NOT NULL ENABLE, 
+	"method" VARCHAR2(10) NOT NULL ENABLE, 
+	"language" VARCHAR2(2) NOT NULL ENABLE, 
+	"paper_ref" NVARCHAR2(60), 
+	"recorded_by_id" VARCHAR2(36) NOT NULL ENABLE, 
+	"decided_at" TIMESTAMP (6) NOT NULL ENABLE, 
+	 CONSTRAINT "ck_privacy_consents_decision" CHECK ("decision" IN ('ACCEPTED', 'DECLINED', 'WITHDRAWN')) ENABLE, 
+	 CONSTRAINT "ck_privacy_consents_method" CHECK ("method" IN ('APP', 'PAPER')) ENABLE, 
+	 CONSTRAINT "PK_502e1c7487d91663dec93ef9170" PRIMARY KEY ("id")
+  USING INDEX  ENABLE, 
+	 CONSTRAINT "uq_privacy_consents_client" UNIQUE ("client_uuid")
+  USING INDEX  ENABLE
+   ) ;
+
 CREATE TABLE "push_tokens" 
    (	"id" VARCHAR2(36) NOT NULL ENABLE, 
 	"staff_id" VARCHAR2(36) NOT NULL ENABLE, 
@@ -775,6 +794,9 @@ CREATE INDEX "ix_pings_recorded" ON "location_pings" ("recorded_at")
 CREATE INDEX "ix_pings_staff_time" ON "location_pings" ("staff_id", "recorded_at") 
   ;
 
+CREATE INDEX "ix_privacy_consents_staff" ON "privacy_consents" ("staff_id", "decided_at") 
+  ;
+
 CREATE INDEX "ix_push_staff" ON "push_tokens" ("staff_id") 
   ;
 
@@ -941,6 +963,12 @@ ALTER TABLE "conversation_participants" ADD CONSTRAINT "fk_participants_staff" F
 	  REFERENCES "staff" ("id") ENABLE;
 
 ALTER TABLE "location_pings" ADD CONSTRAINT "fk_pings_staff" FOREIGN KEY ("staff_id")
+	  REFERENCES "staff" ("id") ENABLE;
+
+ALTER TABLE "privacy_consents" ADD CONSTRAINT "fk_privacy_consents_recorder" FOREIGN KEY ("recorded_by_id")
+	  REFERENCES "staff" ("id") ENABLE;
+
+ALTER TABLE "privacy_consents" ADD CONSTRAINT "fk_privacy_consents_staff" FOREIGN KEY ("staff_id")
 	  REFERENCES "staff" ("id") ENABLE;
 
 ALTER TABLE "push_tokens" ADD CONSTRAINT "fk_push_staff" FOREIGN KEY ("staff_id")

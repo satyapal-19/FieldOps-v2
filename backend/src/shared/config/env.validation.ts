@@ -45,6 +45,9 @@ export interface Env {
   TRUST_PROXY: string;
   JOBS_ENABLED: boolean;
   PING_RETENTION_DAYS: number;
+  PRIVACY_CONTACT_NAME?: string;
+  PRIVACY_CONTACT_PHONE?: string;
+  PRIVACY_CONTACT_EMAIL?: string;
   SEED_WEB_PASSWORD?: string;
   MOBILE_MIN_VERSION_CODE: number;
   MOBILE_LATEST_VERSION_CODE: number;
@@ -231,6 +234,10 @@ const schema = Joi.object<Env>({
   }),
   // Raw location pings are purged after this many days (SMKC policy); route summaries stay.
   PING_RETENTION_DAYS: Joi.number().integer().min(7).max(365).default(90),
+  // Who answers privacy questions (DPDP Act 2023): printed in the public privacy notice.
+  PRIVACY_CONTACT_NAME: Joi.string().allow('').max(100).optional(),
+  PRIVACY_CONTACT_PHONE: Joi.string().allow('').max(20).optional(),
+  PRIVACY_CONTACT_EMAIL: Joi.string().allow('').email().optional(),
   // Mobile app: builds below the minimum must update before use (Android versionCode).
   MOBILE_MIN_VERSION_CODE: Joi.number().integer().min(1).default(1),
   MOBILE_LATEST_VERSION_CODE: Joi.number()

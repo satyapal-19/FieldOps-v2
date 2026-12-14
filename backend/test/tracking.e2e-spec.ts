@@ -92,14 +92,15 @@ describe('location pings and tamper events (e2e)', () => {
     await t?.app.close();
   });
 
-  it('stores pings before check-in without a shift or ward flag', async () => {
+  it('keeps no location from outside a shift', async () => {
     const early = ping({ recordedAt: minutesAgo(5) });
     const res = await send('WK1', [early]).expect(200);
-    expect(res.body).toEqual({ accepted: 1, duplicates: 0, rejected: [] });
-    const row = await t.dataSource
-      .getRepository(LocationPing)
-      .findOneByOrFail({ clientUuid: early.clientUuid });
-    expect(row).toMatchObject({ attendanceId: null, inWard: null, isStationary: false });
+    expect(res.body).toEqual({
+      accepted: 0,
+      duplicates: 0,
+      rejected: [{ clientUuid: early.clientUuid, reason: 'OFF_SHIFT' }],
+    });
+    expect(await t.dataSource.getRepository(LocationPing).count()).toBe(0);
   });
 
   it('links pings to the open shift and geofences them', async () => {
@@ -123,10 +124,12 @@ describe('location pings and tamper events (e2e)', () => {
     attendanceId = punch.body.attendance.id;
 
     clock.advanceMinutes(10);
-    const near = ping({ latitude: 16.85505 }); // ~6 m from the last fix: standing still
-    const res = await send('WK1', [near, ping({ recordedAt: minutesAgo(0), latitude: 16.857 })]);
+    const first = ping({ recordedAt: minutesAgo(5) });
+    // ~6 m from the last fix: standing still
+    const near = ping({ recordedAt: minutesAgo(2), latitude: 16.85505 });
+    const res = await send('WK1', [first, near, ping({ recordedAt: minutesAgo(0), latitude: 16.857 })]);
     expect(res.status).toBe(200);
-    expect(res.body.accepted).toBe(2);
+    expect(res.body.accepted).toBe(3);
     const row = await t.dataSource
       .getRepository(LocationPing)
       .findOneByOrFail({ clientUuid: near.clientUuid });

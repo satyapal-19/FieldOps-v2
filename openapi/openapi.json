@@ -1916,6 +1916,143 @@
         ]
       }
     },
+    "/api/v1/face/capture-options": {
+      "get": {
+        "operationId": "FaceController_captureOptions",
+        "parameters": [
+          {
+            "name": "staffId",
+            "required": false,
+            "in": "query",
+            "description": "Who is being verified; defaults to the caller. Others only for inspectors and above (proxy marking).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FaceCaptureOptionsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Which face capture flow the app should run (local or Aadhaar FaceRD)",
+        "tags": [
+          "face"
+        ]
+      }
+    },
+    "/api/v1/face/enrolments/{staffId}": {
+      "get": {
+        "operationId": "FaceController_listEnrolments",
+        "parameters": [
+          {
+            "name": "staffId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FaceEnrolmentListDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A person's enrolled face photos (dates only; never the photo or embedding)",
+        "tags": [
+          "face"
+        ]
+      },
+      "delete": {
+        "operationId": "FaceController_clearEnrolments",
+        "parameters": [
+          {
+            "name": "staffId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove all of a person's enrolment photos, so they can be enrolled again",
+        "tags": [
+          "face"
+        ]
+      }
+    },
+    "/api/v1/face/enrolments": {
+      "post": {
+        "operationId": "FaceController_enrol",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFaceEnrolmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FaceEnrolmentDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add one enrolment photo (up to 5); the photo is embedded and dropped",
+        "tags": [
+          "face"
+        ]
+      }
+    },
     "/api/v1/rosters/standing": {
       "get": {
         "operationId": "RostersController_listRosters",
@@ -7475,63 +7612,39 @@
         ]
       }
     },
-    "/api/v1/face/capture-options": {
+    "/api/v1/public/privacy-notice": {
       "get": {
-        "operationId": "FaceController_captureOptions",
-        "parameters": [
-          {
-            "name": "staffId",
-            "required": false,
-            "in": "query",
-            "description": "Who is being verified; defaults to the caller. Others only for inspectors and above (proxy marking).",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
+        "operationId": "PublicPrivacyController_notice",
+        "parameters": [],
         "responses": {
           "200": {
             "description": "",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FaceCaptureOptionsDto"
+                  "$ref": "#/components/schemas/PrivacyNoticeDto"
                 }
               }
             }
           }
         },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Which face capture flow the app should run (local or Aadhaar FaceRD)",
+        "summary": "The staff privacy notice in every app language",
         "tags": [
-          "face"
+          "public"
         ]
       }
     },
-    "/api/v1/face/enrolments/{staffId}": {
+    "/api/v1/privacy/consents/me": {
       "get": {
-        "operationId": "FaceController_listEnrolments",
-        "parameters": [
-          {
-            "name": "staffId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
+        "operationId": "PrivacyController_mine",
+        "parameters": [],
         "responses": {
           "200": {
             "description": "",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FaceEnrolmentListDto"
+                  "$ref": "#/components/schemas/ConsentStateDto"
                 }
               }
             }
@@ -7542,60 +7655,31 @@
             "bearer": []
           }
         ],
-        "summary": "A person's enrolled face photos (dates only; never the photo or embedding)",
+        "summary": "My current answer to the privacy notice",
         "tags": [
-          "face"
+          "privacy"
         ]
       },
-      "delete": {
-        "operationId": "FaceController_clearEnrolments",
-        "parameters": [
-          {
-            "name": "staffId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Remove all of a person's enrolment photos, so they can be enrolled again",
-        "tags": [
-          "face"
-        ]
-      }
-    },
-    "/api/v1/face/enrolments": {
       "post": {
-        "operationId": "FaceController_enrol",
+        "operationId": "PrivacyController_answer",
         "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateFaceEnrolmentDto"
+                "$ref": "#/components/schemas/AnswerPrivacyNoticeDto"
               }
             }
           }
         },
         "responses": {
-          "201": {
+          "200": {
             "description": "",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FaceEnrolmentDto"
+                  "$ref": "#/components/schemas/ConsentStateDto"
                 }
               }
             }
@@ -7606,9 +7690,91 @@
             "bearer": []
           }
         ],
-        "summary": "Add one enrolment photo (up to 5); the photo is embedded and dropped",
+        "summary": "Accept, decline or withdraw; anything but accepting erases my face data",
         "tags": [
-          "face"
+          "privacy"
+        ]
+      }
+    },
+    "/api/v1/privacy/consents/{staffId}": {
+      "get": {
+        "operationId": "PrivacyController_of",
+        "parameters": [
+          {
+            "name": "staffId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentStateDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A person's current answer (needed before face enrolment)",
+        "tags": [
+          "privacy"
+        ]
+      }
+    },
+    "/api/v1/privacy/consents/{staffId}/paper": {
+      "post": {
+        "operationId": "PrivacyController_recordPaper",
+        "parameters": [
+          {
+            "name": "staffId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordPaperConsentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentStateDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Record a signed paper form, for staff without a phone of their own",
+        "tags": [
+          "privacy"
         ]
       }
     },
@@ -8617,7 +8783,10 @@
           "FACE_ENROL_PHOTO_UNUSABLE",
           "FACE_ENROL_LIMIT_REACHED",
           "AADHAAR_CAPTURE_FAILED",
-          "AADHAAR_IDENTITY_MISSING"
+          "AADHAAR_IDENTITY_MISSING",
+          "PRIVACY_CONSENT_MISSING",
+          "PRIVACY_NOTICE_CHANGED",
+          "PRIVACY_OWN_ANSWER_STANDS"
         ]
       },
       "ProblemDetailsDto": {
@@ -9723,6 +9892,100 @@
           "withinTolerance",
           "distanceToEdgeMeters",
           "bufferMeters"
+        ]
+      },
+      "FaceCaptureOptionsDto": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "local",
+              "aadhaar"
+            ]
+          },
+          "instructions": {
+            "type": "string",
+            "enum": [
+              "ML_KIT_LIVENESS_THEN_UPLOAD_CROP",
+              "LAUNCH_FACERD"
+            ]
+          },
+          "txn": {
+            "type": "string",
+            "description": "Aadhaar only: transaction ID to echo back"
+          },
+          "pidOptionsXml": {
+            "type": "string",
+            "description": "Aadhaar only: PidOptions XML for the FaceRD intent extra \"request\""
+          },
+          "intentAction": {
+            "type": "string",
+            "example": "in.gov.uidai.rdservice.face.CAPTURE"
+          }
+        },
+        "required": [
+          "provider",
+          "instructions"
+        ]
+      },
+      "FaceEnrolmentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "staffId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "staffId",
+          "createdAt"
+        ]
+      },
+      "FaceEnrolmentListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FaceEnrolmentDto"
+            }
+          },
+          "remaining": {
+            "type": "number",
+            "description": "How many more photos can be added",
+            "example": 4
+          }
+        },
+        "required": [
+          "items",
+          "remaining"
+        ]
+      },
+      "CreateFaceEnrolmentDto": {
+        "type": "object",
+        "properties": {
+          "staffId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "imageBase64": {
+            "type": "string",
+            "description": "Base64 JPEG of the person's face (≤ 96000 chars); never stored"
+          }
+        },
+        "required": [
+          "staffId",
+          "imageBase64"
         ]
       },
       "StandingRosterDto": {
@@ -12612,98 +12875,244 @@
           "days"
         ]
       },
-      "FaceCaptureOptionsDto": {
+      "PrivacyNoticeSectionDto": {
         "type": "object",
         "properties": {
-          "provider": {
+          "key": {
             "type": "string",
-            "enum": [
-              "local",
-              "aadhaar"
-            ]
+            "example": "what"
           },
-          "instructions": {
-            "type": "string",
-            "enum": [
-              "ML_KIT_LIVENESS_THEN_UPLOAD_CROP",
-              "LAUNCH_FACERD"
-            ]
+          "heading": {
+            "type": "string"
           },
-          "txn": {
-            "type": "string",
-            "description": "Aadhaar only: transaction ID to echo back"
-          },
-          "pidOptionsXml": {
-            "type": "string",
-            "description": "Aadhaar only: PidOptions XML for the FaceRD intent extra \"request\""
-          },
-          "intentAction": {
-            "type": "string",
-            "example": "in.gov.uidai.rdservice.face.CAPTURE"
+          "body": {
+            "type": "string"
           }
         },
         "required": [
-          "provider",
-          "instructions"
+          "key",
+          "heading",
+          "body"
         ]
       },
-      "FaceEnrolmentDto": {
+      "PrivacyNoticeTextDto": {
         "type": "object",
         "properties": {
-          "id": {
+          "language": {
             "type": "string",
-            "format": "uuid"
+            "enum": [
+              "mr",
+              "hi",
+              "en",
+              "kn"
+            ]
           },
-          "staffId": {
-            "type": "string",
-            "format": "uuid"
+          "title": {
+            "type": "string"
           },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "id",
-          "staffId",
-          "createdAt"
-        ]
-      },
-      "FaceEnrolmentListDto": {
-        "type": "object",
-        "properties": {
-          "items": {
+          "sections": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/FaceEnrolmentDto"
+              "$ref": "#/components/schemas/PrivacyNoticeSectionDto"
             }
           },
-          "remaining": {
-            "type": "number",
-            "description": "How many more photos can be added",
-            "example": 4
+          "consent": {
+            "type": "string",
+            "description": "The sentence the person agrees to"
           }
         },
         "required": [
-          "items",
-          "remaining"
+          "language",
+          "title",
+          "sections",
+          "consent"
         ]
       },
-      "CreateFaceEnrolmentDto": {
+      "PrivacyNoticeDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "example": 1
+          },
+          "publishedOn": {
+            "type": "string",
+            "example": "2026-12-14"
+          },
+          "contactName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Who answers privacy questions; null until SMKMC names someone"
+          },
+          "contactPhone": {
+            "type": "string",
+            "nullable": true
+          },
+          "contactEmail": {
+            "type": "string",
+            "nullable": true
+          },
+          "texts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrivacyNoticeTextDto"
+            }
+          }
+        },
+        "required": [
+          "version",
+          "publishedOn",
+          "contactName",
+          "contactPhone",
+          "contactEmail",
+          "texts"
+        ]
+      },
+      "ConsentStateDto": {
         "type": "object",
         "properties": {
           "staffId": {
             "type": "string",
             "format": "uuid"
           },
-          "imageBase64": {
+          "status": {
             "type": "string",
-            "description": "Base64 JPEG of the person's face (≤ 96000 chars); never stored"
+            "enum": [
+              "NONE",
+              "ACCEPTED",
+              "DECLINED",
+              "WITHDRAWN"
+            ]
+          },
+          "needsAnswer": {
+            "type": "boolean",
+            "description": "No answer yet, or the notice changed since"
+          },
+          "hasConsent": {
+            "type": "boolean",
+            "description": "Face enrolment is allowed"
+          },
+          "currentVersion": {
+            "type": "number",
+            "example": 1,
+            "description": "The notice in force"
+          },
+          "answeredVersion": {
+            "type": "number",
+            "nullable": true
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "APP",
+              "PAPER"
+            ],
+            "nullable": true
+          },
+          "paperRef": {
+            "type": "string",
+            "nullable": true
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           }
         },
         "required": [
           "staffId",
-          "imageBase64"
+          "status",
+          "needsAnswer",
+          "hasConsent",
+          "currentVersion",
+          "answeredVersion",
+          "method",
+          "paperRef",
+          "decidedAt"
+        ]
+      },
+      "AnswerPrivacyNoticeDto": {
+        "type": "object",
+        "properties": {
+          "clientUuid": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Same value on every retry of this answer"
+          },
+          "noticeVersion": {
+            "type": "number",
+            "example": 1,
+            "description": "Version of the notice that was shown"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "ACCEPTED",
+              "DECLINED",
+              "WITHDRAWN"
+            ]
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "mr",
+              "hi",
+              "en",
+              "kn"
+            ],
+            "description": "Language the notice was read in"
+          }
+        },
+        "required": [
+          "clientUuid",
+          "noticeVersion",
+          "decision",
+          "language"
+        ]
+      },
+      "RecordPaperConsentDto": {
+        "type": "object",
+        "properties": {
+          "clientUuid": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Same value on every retry of this answer"
+          },
+          "noticeVersion": {
+            "type": "number",
+            "example": 1,
+            "description": "Version of the notice that was shown"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "ACCEPTED",
+              "DECLINED",
+              "WITHDRAWN"
+            ]
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "mr",
+              "hi",
+              "en",
+              "kn"
+            ],
+            "description": "Language the notice was read in"
+          },
+          "paperRef": {
+            "type": "string",
+            "example": "Ward 4 consent file, no. 17",
+            "description": "Where the signed form is filed"
+          }
+        },
+        "required": [
+          "clientUuid",
+          "noticeVersion",
+          "decision",
+          "language",
+          "paperRef"
         ]
       },
       "SpotCheckDto": {

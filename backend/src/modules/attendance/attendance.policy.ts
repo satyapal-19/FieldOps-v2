@@ -430,6 +430,27 @@ export function logForPing<T extends OpenLog>(logs: T[], recordedAt: Date): T | 
   );
 }
 
+/** Phone clocks may be this far off (the app warns its user beyond it). */
+const PING_CLOCK_SKEW_MS = 5 * 60_000;
+
+/**
+ * Location is kept only for time on shift (the privacy notice promises it), give or take the
+ * phone's clock. A shift the system closed runs until it was closed: its check-out time is
+ * where the phone was last seen, and later pings may still arrive from the offline buffer.
+ */
+export function pingOnShift(
+  logs: readonly (OpenLog & { checkoutType: string | null; updatedAt: Date })[],
+  recordedAt: Date,
+): boolean {
+  const at = recordedAt.getTime();
+  return logs.some((l) => {
+    if (!l.checkinAt || at < l.checkinAt.getTime() - PING_CLOCK_SKEW_MS) return false;
+    if (!l.checkoutAt) return true;
+    const end = l.checkoutType === 'AUTO' ? l.updatedAt : l.checkoutAt;
+    return at <= end.getTime() + PING_CLOCK_SKEW_MS;
+  });
+}
+
 /**
  * The ward an alert about a phone signal belongs to: the ward of the shift running at that
  * moment (a worker placed in another ward alerts that ward's inspector), else the home ward.

@@ -52,8 +52,17 @@ describe('face enrolment (e2e)', () => {
     await t?.app.close();
   });
 
+  const agree = (key: string) =>
+    http
+      .post('/api/v1/privacy/consents/me')
+      .set('Authorization', tok[key])
+      .send({ clientUuid: randomUUID(), noticeVersion: 1, decision: 'ACCEPTED', language: 'mr' })
+      .expect(200);
+
   const post = (who: string, body: Record<string, unknown>) =>
     http.post('/api/v1/face/enrolments').set('Authorization', tok[who]).send(body);
+
+  beforeAll(() => agree('WK1'));
 
   it('needs a signed-in caller', async () => {
     await http.post('/api/v1/face/enrolments').send({}).expect(401);

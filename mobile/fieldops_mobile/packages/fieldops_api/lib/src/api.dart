@@ -20,6 +20,7 @@ import 'package:fieldops_api/src/api/holidays_api.dart';
 import 'package:fieldops_api/src/api/leave_api.dart';
 import 'package:fieldops_api/src/api/notifications_api.dart';
 import 'package:fieldops_api/src/api/offices_api.dart';
+import 'package:fieldops_api/src/api/privacy_api.dart';
 import 'package:fieldops_api/src/api/public_api.dart';
 import 'package:fieldops_api/src/api/reports_api.dart';
 import 'package:fieldops_api/src/api/rosters_api.dart';
@@ -149,6 +150,12 @@ class FieldopsApi {
   /// by doing that all interceptors will not be executed
   OfficesApi getOfficesApi() {
     return OfficesApi(dio, serializers);
+  }
+
+  /// Get PrivacyApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  PrivacyApi getPrivacyApi() {
+    return PrivacyApi(dio, serializers);
   }
 
   /// Get PublicApi instance, base route and serializer can be overridden by a given but be careful,

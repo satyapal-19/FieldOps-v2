@@ -70,6 +70,11 @@ export enum ErrorCode {
   FACE_ENROL_LIMIT_REACHED = 'FACE_ENROL_LIMIT_REACHED',
   AADHAAR_CAPTURE_FAILED = 'AADHAAR_CAPTURE_FAILED',
   AADHAAR_IDENTITY_MISSING = 'AADHAAR_IDENTITY_MISSING',
+
+  // Privacy notice and consent
+  PRIVACY_CONSENT_MISSING = 'PRIVACY_CONSENT_MISSING',
+  PRIVACY_NOTICE_CHANGED = 'PRIVACY_NOTICE_CHANGED',
+  PRIVACY_OWN_ANSWER_STANDS = 'PRIVACY_OWN_ANSWER_STANDS',
 }
 
 export interface ErrorDefinition {
@@ -221,5 +226,18 @@ export const ERROR_DEFINITIONS: Record<ErrorCode, ErrorDefinition> = {
   [ErrorCode.AADHAAR_IDENTITY_MISSING]: {
     status: 422,
     title: 'This person is not linked for Aadhaar face authentication',
+  },
+
+  [ErrorCode.PRIVACY_CONSENT_MISSING]: {
+    status: 422,
+    title: 'This person has not agreed to the privacy notice yet',
+  },
+  [ErrorCode.PRIVACY_NOTICE_CHANGED]: {
+    status: 409,
+    title: 'The privacy notice has changed; read it again',
+  },
+  [ErrorCode.PRIVACY_OWN_ANSWER_STANDS]: {
+    status: 409,
+    title: 'This person said no in the app; only they can change that',
   },
 };

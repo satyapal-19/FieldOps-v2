@@ -55,6 +55,19 @@ const punch = async (image) => {
 };
 
 try {
+  // Enrolment needs the person's agreement to the privacy notice (development data only).
+  const notice = await call('/public/privacy-notice', {});
+  const agreed = await call('/privacy/consents/me', {
+    token,
+    body: {
+      clientUuid: randomUUID(),
+      noticeVersion: notice.body.version,
+      decision: 'ACCEPTED',
+      language: 'en',
+    },
+  });
+  console.log('privacy notice', agreed.status);
+
   const enrol = await call('/face/enrolments', {
     token: manager.accessToken,
     body: { staffId, imageBase64: photo },

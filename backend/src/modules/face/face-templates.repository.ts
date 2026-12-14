@@ -20,6 +20,16 @@ export class FaceTemplatesRepository {
     await this.r(tx).insert(row);
   }
 
+  /** Everyone with stored face data. */
+  async staffWithTemplates(): Promise<string[]> {
+    const rows = await this.repo
+      .createQueryBuilder('t')
+      .select('t.staffId', 'staffId')
+      .distinct(true)
+      .getRawMany<{ staffId: string }>();
+    return rows.map((r) => r.staffId);
+  }
+
   async deleteForStaff(staffId: string, tx: EntityManager): Promise<number> {
     const result = await this.r(tx).delete({ staffId });
     return result.affected ?? 0;

@@ -4,6 +4,7 @@ analysis_options.yaml
 doc/AlertDto.md
 doc/AlertPageDto.md
 doc/AlertsApi.md
+doc/AnswerPrivacyNoticeDto.md
 doc/AppInfoDto.md
 doc/ApproveAssignmentDto.md
 doc/AssignComplaintDto.md
@@ -22,6 +23,7 @@ doc/ComplaintDto.md
 doc/ComplaintPageDto.md
 doc/ComplaintStatusDto.md
 doc/ComplaintsApi.md
+doc/ConsentStateDto.md
 doc/ConversationDto.md
 doc/CreateAssignmentDto.md
 doc/CreateChallengeDto.md
@@ -78,6 +80,10 @@ doc/PingBatchDto.md
 doc/PingBatchResultDto.md
 doc/PingDto.md
 doc/PresenceKeyDto.md
+doc/PrivacyApi.md
+doc/PrivacyNoticeDto.md
+doc/PrivacyNoticeSectionDto.md
+doc/PrivacyNoticeTextDto.md
 doc/ProblemDetailsDto.md
 doc/PublicApi.md
 doc/PublicComplaintDto.md
@@ -90,6 +96,7 @@ doc/PushTokenDto.md
 doc/PutShiftDto.md
 doc/ReadyDto.md
 doc/ReassignTaskDto.md
+doc/RecordPaperConsentDto.md
 doc/RefreshDto.md
 doc/RegularizationPageDto.md
 doc/RegularizationRequestDto.md
@@ -158,6 +165,7 @@ lib/src/api/holidays_api.dart
 lib/src/api/leave_api.dart
 lib/src/api/notifications_api.dart
 lib/src/api/offices_api.dart
+lib/src/api/privacy_api.dart
 lib/src/api/public_api.dart
 lib/src/api/reports_api.dart
 lib/src/api/rosters_api.dart
@@ -177,6 +185,7 @@ lib/src/auth/oauth.dart
 lib/src/date_serializer.dart
 lib/src/model/alert_dto.dart
 lib/src/model/alert_page_dto.dart
+lib/src/model/answer_privacy_notice_dto.dart
 lib/src/model/app_info_dto.dart
 lib/src/model/approve_assignment_dto.dart
 lib/src/model/assign_complaint_dto.dart
@@ -191,6 +200,7 @@ lib/src/model/change_password_dto.dart
 lib/src/model/complaint_dto.dart
 lib/src/model/complaint_page_dto.dart
 lib/src/model/complaint_status_dto.dart
+lib/src/model/consent_state_dto.dart
 lib/src/model/conversation_dto.dart
 lib/src/model/create_assignment_dto.dart
 lib/src/model/create_challenge_dto.dart
@@ -242,6 +252,9 @@ lib/src/model/ping_batch_dto.dart
 lib/src/model/ping_batch_result_dto.dart
 lib/src/model/ping_dto.dart
 lib/src/model/presence_key_dto.dart
+lib/src/model/privacy_notice_dto.dart
+lib/src/model/privacy_notice_section_dto.dart
+lib/src/model/privacy_notice_text_dto.dart
 lib/src/model/problem_details_dto.dart
 lib/src/model/public_complaint_dto.dart
 lib/src/model/public_ward_attendance_dto.dart
@@ -253,6 +266,7 @@ lib/src/model/push_token_dto.dart
 lib/src/model/put_shift_dto.dart
 lib/src/model/ready_dto.dart
 lib/src/model/reassign_task_dto.dart
+lib/src/model/record_paper_consent_dto.dart
 lib/src/model/refresh_dto.dart
 lib/src/model/regularization_page_dto.dart
 lib/src/model/regularization_request_dto.dart
@@ -301,7 +315,10 @@ lib/src/model/ward_dto.dart
 lib/src/model/ward_page_dto.dart
 lib/src/serializers.dart
 pubspec.yaml
-test/import_staff_dto_test.dart
-test/import_staff_result_dto_test.dart
-test/import_staff_row_dto_test.dart
-test/import_staff_row_result_dto_test.dart
+test/answer_privacy_notice_dto_test.dart
+test/consent_state_dto_test.dart
+test/privacy_api_test.dart
+test/privacy_notice_dto_test.dart
+test/privacy_notice_section_dto_test.dart
+test/privacy_notice_text_dto_test.dart
+test/record_paper_consent_dto_test.dart

@@ -2,6 +2,20 @@ import 'package:get/get.dart';
 
 class AppTranslations extends Translations {
   static final Map<String, String> _mr = {
+    'privacy': 'गोपनीयता',
+    'privacy_listen': 'ऐका',
+    'privacy_contact': 'संपर्क',
+    'privacy_contact_none': 'महानगरपालिका संपर्क व्यक्ती नेमेपर्यंत तुमच्या प्रभाग कार्यालयात विचारा.',
+    'privacy_agree': 'मी सहमत आहे',
+    'privacy_refuse': 'मी सहमत नाही',
+    'privacy_withdraw': 'संमती मागे घ्या',
+    'privacy_withdraw_confirm': 'तुमच्या चेहऱ्याची माहिती काढून टाकली जाईल आणि अ‍ॅपवरून चेक-इन किंवा चेक-आउट करता येणार नाही. शिफ्ट सुरू असेल तर आधी चेक-आउट करा.',
+    'privacy_you_agreed': 'तुम्ही या सूचनेला संमती दिली आहे',
+    'privacy_you_refused': 'तुम्ही संमती दिलेली नाही, म्हणून अ‍ॅपवरून चेक-इन बंद आहे. हजेरीसाठी वरिष्ठांशी बोला.',
+    'privacy_saved_yes': 'तुमची संमती नोंदवली',
+    'privacy_saved_no': 'तुमचे उत्तर नोंदवले; चेहऱ्याची माहिती ठेवलेली नाही',
+    'tracking_on': 'लोकेशन नोंद सुरू आहे',
+    'tracking_until_checkout': 'चेक-आउट केल्यावर थांबते',
     'spot_check_title': 'अचानक तपासणी',
     'spot_check_body': 'तुम्ही कामावर असल्याची खात्री करा. वेळेत उत्तर द्या.',
     'spot_check_answer': 'आता उत्तर द्या',
@@ -282,6 +296,20 @@ class AppTranslations extends Translations {
   };
 
   static final Map<String, String> _hi = {
+    'privacy': 'गोपनीयता',
+    'privacy_listen': 'सुनें',
+    'privacy_contact': 'संपर्क',
+    'privacy_contact_none': 'महानगरपालिका संपर्क व्यक्ति तय करने तक अपने वार्ड कार्यालय में पूछें.',
+    'privacy_agree': 'मैं सहमत हूँ',
+    'privacy_refuse': 'मैं सहमत नहीं हूँ',
+    'privacy_withdraw': 'सहमति वापस लें',
+    'privacy_withdraw_confirm': 'आपके चेहरे की जानकारी हटा दी जाएगी और आप ऐप से चेक-इन या चेक-आउट नहीं कर सकेंगे. शिफ्ट चल रही हो तो पहले चेक-आउट करें.',
+    'privacy_you_agreed': 'आपने इस सूचना पर सहमति दी है',
+    'privacy_you_refused': 'आपने सहमति नहीं दी है, इसलिए ऐप से चेक-इन बंद है. हाजिरी के लिए अपने वरिष्ठ से बात करें.',
+    'privacy_saved_yes': 'आपकी सहमति दर्ज हो गई',
+    'privacy_saved_no': 'आपका जवाब दर्ज हो गया; चेहरे की जानकारी नहीं रखी गई है',
+    'tracking_on': 'लोकेशन दर्ज हो रही है',
+    'tracking_until_checkout': 'चेक-आउट करने पर रुकती है',
     'app_name': 'FieldOps SMKMC',
     'smkmc_title': 'सांगली मिरज और कुपवाड़ नगर निगम',
     'smkmc_subtitle': 'क्षेत्र उपस्थिति एवं दैनिक कार्य प्रणाली',
@@ -465,6 +493,20 @@ class AppTranslations extends Translations {
   };
 
   static final Map<String, String> _en = {
+    'privacy': 'Privacy',
+    'privacy_listen': 'Listen',
+    'privacy_contact': 'Contact',
+    'privacy_contact_none': 'Ask at your ward office until SMKMC names a contact.',
+    'privacy_agree': 'I agree',
+    'privacy_refuse': 'I do not agree',
+    'privacy_withdraw': 'Withdraw consent',
+    'privacy_withdraw_confirm': 'Your face data will be deleted and you cannot check in or out with the app. If you are on shift, check out first.',
+    'privacy_you_agreed': 'You have agreed to this notice',
+    'privacy_you_refused': 'You have not agreed, so check-in with the app is off. Talk to your supervisor about attendance.',
+    'privacy_saved_yes': 'Your consent is recorded',
+    'privacy_saved_no': 'Your answer is recorded; no face data is kept',
+    'tracking_on': 'Location tracking is on',
+    'tracking_until_checkout': 'stops when you check out',
     'spot_check_title': 'Spot check',
     'spot_check_body': 'Confirm you are on duty. Answer before the time runs out.',
     'spot_check_answer': 'Answer now',
@@ -745,6 +787,20 @@ class AppTranslations extends Translations {
   };
 
   static final Map<String, String> _kn = {
+    'privacy': 'ಗೌಪ್ಯತೆ',
+    'privacy_listen': 'ಆಲಿಸಿ',
+    'privacy_contact': 'ಸಂಪರ್ಕ',
+    'privacy_contact_none': 'ಮಹಾನಗರಪಾಲಿಕೆ ಸಂಪರ್ಕ ವ್ಯಕ್ತಿಯನ್ನು ನೇಮಿಸುವವರೆಗೆ ನಿಮ್ಮ ವಾರ್ಡ್ ಕಚೇರಿಯಲ್ಲಿ ಕೇಳಿ.',
+    'privacy_agree': 'ನಾನು ಒಪ್ಪುತ್ತೇನೆ',
+    'privacy_refuse': 'ನಾನು ಒಪ್ಪುವುದಿಲ್ಲ',
+    'privacy_withdraw': 'ಒಪ್ಪಿಗೆ ಹಿಂಪಡೆಯಿರಿ',
+    'privacy_withdraw_confirm': 'ನಿಮ್ಮ ಮುಖದ ಮಾಹಿತಿ ಅಳಿಸಲಾಗುತ್ತದೆ ಮತ್ತು ಆ್ಯಪ್‌ನಿಂದ ಚೆಕ್-ಇನ್ ಅಥವಾ ಚೆಕ್-ಔಟ್ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ. ಶಿಫ್ಟ್ ನಡೆಯುತ್ತಿದ್ದರೆ ಮೊದಲು ಚೆಕ್-ಔಟ್ ಮಾಡಿ.',
+    'privacy_you_agreed': 'ನೀವು ಈ ಸೂಚನೆಗೆ ಒಪ್ಪಿಗೆ ನೀಡಿದ್ದೀರಿ',
+    'privacy_you_refused': 'ನೀವು ಒಪ್ಪಿಗೆ ನೀಡಿಲ್ಲ, ಆದ್ದರಿಂದ ಆ್ಯಪ್‌ನಿಂದ ಚೆಕ್-ಇನ್ ಸ್ಥಗಿತವಾಗಿದೆ. ಹಾಜರಾತಿಗಾಗಿ ಮೇಲಧಿಕಾರಿಯೊಂದಿಗೆ ಮಾತನಾಡಿ.',
+    'privacy_saved_yes': 'ನಿಮ್ಮ ಒಪ್ಪಿಗೆ ದಾಖಲಾಗಿದೆ',
+    'privacy_saved_no': 'ನಿಮ್ಮ ಉತ್ತರ ದಾಖಲಾಗಿದೆ; ಮುಖದ ಮಾಹಿತಿ ಇಟ್ಟುಕೊಂಡಿಲ್ಲ',
+    'tracking_on': 'ಸ್ಥಳ ದಾಖಲಾತಿ ನಡೆಯುತ್ತಿದೆ',
+    'tracking_until_checkout': 'ಚೆಕ್-ಔಟ್ ಮಾಡಿದಾಗ ನಿಲ್ಲುತ್ತದೆ',
     'app_name': 'FieldOps SMKMC',
     'smkmc_title': 'ಸಾಂಗ್ಲಿ ಮಿರಜ್ ಮತ್ತು ಕುಪ್ವಾಡ ಮಹಾನಗರ ಪಾಲಿಕೆ',
     'smkmc_subtitle': 'ಕ್ಷೇತ್ರ ಹಾಜರಾತಿ ಮತ್ತು ಕಾರ್ಯಾಚರಣೆ ವ್ಯವಸ್ಥೆ',

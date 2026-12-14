@@ -7,6 +7,7 @@ import { LeaveModule } from '../leave/leave.module';
 import { OfficesModule } from '../offices/offices.module';
 import { RostersModule } from '../rosters/rosters.module';
 import { ShiftsModule } from '../shifts/shifts.module';
+import { ConsentRecordsModule } from '../privacy/consent-records';
 import { StaffModule } from '../staff/staff.module';
 import { WardsModule } from '../wards/wards.module';
 import { AttendanceJobsService } from './attendance-jobs.service';
@@ -50,6 +51,7 @@ import { TrackingService } from './tracking.service';
     WardsModule,
     OfficesModule,
     FaceModule,
+    ConsentRecordsModule,
     AlertsModule,
   ],
   controllers: [AttendanceController, RouteController, ReportsController],

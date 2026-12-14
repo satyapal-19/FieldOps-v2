@@ -10,6 +10,8 @@ import '../../../core/theme/app_theme.dart';
 import '../../attendance/controllers/attendance_controller.dart';
 import '../../more/screens/attendance_history_screen.dart';
 import '../../more/screens/leave_screen.dart';
+import '../../privacy/privacy_controller.dart';
+import '../../privacy/privacy_notice_screen.dart';
 import '../widgets/punch_hero.dart';
 import 'report_issue_screen.dart';
 
@@ -21,6 +23,7 @@ class HomeScreen extends StatelessWidget {
     final auth = Get.find<AuthController>();
     final att = Get.find<AttendanceController>();
     final outbox = Get.find<OutboxService>();
+    final privacy = Get.find<PrivacyController>();
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -28,6 +31,7 @@ class HomeScreen extends StatelessWidget {
         child: RefreshIndicator(
           onRefresh: () async {
             await att.loadToday();
+            await privacy.load();
             await outbox.flush();
           },
           child: ListView(
@@ -55,6 +59,17 @@ class HomeScreen extends StatelessWidget {
                         ),
                       ]),
                     )),
+              Obx(() => privacy.mayCheckIn
+                  ? const SizedBox.shrink()
+                  : Card(
+                      color: AppColors.warningSurface,
+                      child: ListTile(
+                        leading: const Icon(Icons.privacy_tip_outlined, color: AppColors.warning),
+                        title: Text('privacy_you_refused'.tr, style: const TextStyle(fontSize: 14)),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => Get.to(() => const PrivacyNoticeScreen()),
+                      ),
+                    )),
               Obx(() => _ShiftStrip(shift: att.shift.value)),
               const SizedBox(height: 12),
               Obx(() {
@@ -72,7 +87,14 @@ class HomeScreen extends StatelessWidget {
                   lateMinutes: (log?.isLate ?? false) ? log!.lateMinutes.toInt() : null,
                   failure: att.loadFailure.value?.message(AuthController.lang),
                   waiting: att.isLoading.value && log == null,
-                  onPunch: () => Get.toNamed(att.isCheckedIn ? AppRoutes.checkOutFlow : AppRoutes.checkInFlow),
+                  onPunch: () {
+                    // Without consent there is no face data to match: offer the notice again.
+                    if (!privacy.mayCheckIn) {
+                      Get.to(() => const PrivacyNoticeScreen());
+                      return;
+                    }
+                    Get.toNamed(att.isCheckedIn ? AppRoutes.checkOutFlow : AppRoutes.checkInFlow);
+                  },
                 );
               }),
               const SizedBox(height: 16),

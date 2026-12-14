@@ -201,6 +201,22 @@ describe('attendance jobs and route history (e2e)', () => {
   });
 
   describe('silent gaps', () => {
+    const answer = (decision: string) =>
+      http
+        .post('/api/v1/privacy/consents/me')
+        .set('Authorization', tok.WK2)
+        .send({ clientUuid: randomUUID(), noticeVersion: 1, decision, language: 'mr' })
+        .expect(200);
+
+    it('does not treat someone who withdrew consent as tampering', async () => {
+      clock.set('2026-11-02T01:10:00Z');
+      await ping('WK1', 16.853);
+      await answer('WITHDRAWN');
+      expect(await jobs.detectSilentGaps()).toBe('opened 0 silent gaps, closed 0');
+      await answer('ACCEPTED');
+      await t.dataSource.getRepository(LocationPing).createQueryBuilder().delete().execute();
+    });
+
     it('opens a server gap for a checked-in phone that sends nothing for 30 minutes', async () => {
       for (const [time, lat] of [
         ['2026-11-02T00:50:00Z', 16.851],
@@ -369,7 +385,9 @@ describe('attendance jobs and route history (e2e)', () => {
   describe('retention purge', () => {
     it('deletes pings past retention; the route then comes from the nightly summary', async () => {
       clock.set('2027-02-05T00:00:00Z'); // 95 days later
-      expect(await jobs.purge()).toBe('deleted 5 pings older than 90 days and 3 challenges');
+      expect(await jobs.purge()).toBe(
+        'deleted 5 pings older than 90 days and 3 challenges, erased face data of 0 leavers',
+      );
       expect(await t.dataSource.getRepository(LocationPing).count()).toBe(0);
       expect(await t.dataSource.getRepository(LivenessChallenge).count()).toBe(0);
 
@@ -382,7 +400,9 @@ describe('attendance jobs and route history (e2e)', () => {
         pingCount: 4,
         distanceM: wk1Distance,
       });
-      expect(await jobs.purge()).toBe('deleted 0 pings older than 90 days and 0 challenges');
+      expect(await jobs.purge()).toBe(
+        'deleted 0 pings older than 90 days and 0 challenges, erased face data of 0 leavers',
+      );
     });
   });
 });

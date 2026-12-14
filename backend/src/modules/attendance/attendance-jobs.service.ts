@@ -16,6 +16,8 @@ import { ShiftsService } from '../shifts/shifts.service';
 import type { Staff } from '../staff/entities/staff.entity';
 import { StaffService } from '../staff/staff.service';
 import { HolidaysService } from '../holidays/holidays.service';
+import { FaceEnrolmentService } from '../face/face-enrolment.service';
+import { ConsentRecords } from '../privacy/consent-records';
 import { newAttendanceLog } from './attendance-log.factory';
 import { statusAtCheckout, workedMinutes } from './attendance.policy';
 import { AttendanceRepository } from './attendance.repository';
@@ -93,6 +95,8 @@ export class AttendanceJobsService {
     private readonly leave: LeaveService,
     private readonly holidays: HolidaysService,
     private readonly alerts: AlertsService,
+    private readonly enrolment: FaceEnrolmentService,
+    private readonly consents: ConsentRecords,
     private readonly config: AppConfig,
     private readonly clock: Clock,
     private readonly ids: IdGenerator,
@@ -415,6 +419,9 @@ export class AttendanceJobsService {
       since,
     );
 
+    // Someone who withdrew consent during the shift stops pinging rightly: no tampering.
+    const optedOut = await this.consents.optedOut(open.map((l) => l.staffId));
+
     let found = 0;
     let resolved = 0;
     const onShift = new Set<string>();
@@ -429,7 +436,7 @@ export class AttendanceJobsService {
       }
       const person = people.get(log.staffId);
       const shift = shifts.get(log.id);
-      if (!person || !shift) continue;
+      if (!person || !shift || optedOut.has(log.staffId)) continue;
       if (!isSilent(lastSeen, shift, now)) continue;
       await this.openGap(log, person, lastSeen, now);
       found++;
@@ -612,7 +619,11 @@ export class AttendanceJobsService {
     const challenges = await this.attendance.deleteChallengesBefore(
       retentionCutoff(now, CHALLENGE_RETENTION_DAYS),
     );
-    return `deleted ${pings} pings older than ${days} days and ${challenges} challenges`;
+    const leavers = await this.enrolment.eraseLeavers();
+    return (
+      `deleted ${pings} pings older than ${days} days and ${challenges} challenges, ` +
+      `erased face data of ${leavers} leavers`
+    );
   }
 
   // ------------------------------------------------------------ Helpers

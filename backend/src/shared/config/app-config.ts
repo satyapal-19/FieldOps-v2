@@ -48,6 +48,15 @@ export class AppConfig {
     return this.config.get('AUTH_TEST_LOGIN_ENABLED', { infer: true });
   }
 
+  /** Who answers privacy questions; printed in the public privacy notice. */
+  get privacyContact(): { name: string | null; phone: string | null; email: string | null } {
+    return {
+      name: this.config.get('PRIVACY_CONTACT_NAME', { infer: true }) || null,
+      phone: this.config.get('PRIVACY_CONTACT_PHONE', { infer: true }) || null,
+      email: this.config.get('PRIVACY_CONTACT_EMAIL', { infer: true }) || null,
+    };
+  }
+
   /** What the mobile app checks at start-up (forced updates). */
   get mobile(): { minVersionCode: number; latestVersionCode: number; updateUrl: string | null } {
     return {

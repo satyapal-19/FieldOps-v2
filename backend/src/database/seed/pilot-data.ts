@@ -13,6 +13,7 @@ import { Role, type StaffRole } from '../../shared/auth/roles';
 import { Clock } from '../../shared/clock/clock';
 import { AppConfig } from '../../shared/config/app-config';
 import { FaceEnrolmentService } from '../../modules/face/face-enrolment.service';
+import { ConsentRecords } from '../../modules/privacy/consent-records';
 import { RostersService } from '../../modules/rosters/rosters.service';
 import { StaffAdminService } from '../../modules/staff-admin/staff-admin.service';
 import { StaffService } from '../../modules/staff/staff.service';
@@ -161,7 +162,10 @@ export async function seedPilotData(app: INestApplicationContext, options: Pilot
   }
 
   let enrolled = (await enrolment.list(admin, tester.id)).items.length;
-  if (options.photoPath && enrolled === 0) {
+  // Only the tester can agree to the privacy notice: sign in once in the app, accept it there,
+  // then run this again to enrol the photo.
+  const consent = await app.get(ConsentRecords).hasAccepted(tester.id);
+  if (options.photoPath && enrolled === 0 && consent) {
     await enrolment.enrol(admin, tester.id, readFileSync(options.photoPath));
     enrolled = 1;
   }
@@ -172,5 +176,6 @@ export async function seedPilotData(app: INestApplicationContext, options: Pilot
     tester: { id: tester.id, employeeCode: 'SMK-WK-1919', phone: options.testerPhone },
     placementsCreated: placements,
     faceTemplates: enrolled,
+    privacyNoticeAccepted: consent,
   };
 }

@@ -373,6 +373,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/face/capture-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Which face capture flow the app should run (local or Aadhaar FaceRD) */
+        get: operations["FaceController_captureOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/face/enrolments/{staffId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A person's enrolled face photos (dates only; never the photo or embedding) */
+        get: operations["FaceController_listEnrolments"];
+        put?: never;
+        post?: never;
+        /** Remove all of a person's enrolment photos, so they can be enrolled again */
+        delete: operations["FaceController_clearEnrolments"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/face/enrolments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add one enrolment photo (up to 5); the photo is embedded and dropped */
+        post: operations["FaceController_enrol"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/rosters/standing": {
         parameters: {
             query?: never;
@@ -1287,15 +1339,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/face/capture-options": {
+    "/api/v1/public/privacy-notice": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Which face capture flow the app should run (local or Aadhaar FaceRD) */
-        get: operations["FaceController_captureOptions"];
+        /** The staff privacy notice in every app language */
+        get: operations["PublicPrivacyController_notice"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1304,25 +1356,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/face/enrolments/{staffId}": {
+    "/api/v1/privacy/consents/me": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** A person's enrolled face photos (dates only; never the photo or embedding) */
-        get: operations["FaceController_listEnrolments"];
+        /** My current answer to the privacy notice */
+        get: operations["PrivacyController_mine"];
         put?: never;
-        post?: never;
-        /** Remove all of a person's enrolment photos, so they can be enrolled again */
-        delete: operations["FaceController_clearEnrolments"];
+        /** Accept, decline or withdraw; anything but accepting erases my face data */
+        post: operations["PrivacyController_answer"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/face/enrolments": {
+    "/api/v1/privacy/consents/{staffId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A person's current answer (needed before face enrolment) */
+        get: operations["PrivacyController_of"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/privacy/consents/{staffId}/paper": {
         parameters: {
             query?: never;
             header?: never;
@@ -1331,8 +1400,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Add one enrolment photo (up to 5); the photo is embedded and dropped */
-        post: operations["FaceController_enrol"];
+        /** Record a signed paper form, for staff without a phone of their own */
+        post: operations["PrivacyController_recordPaper"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1573,7 +1642,7 @@ export interface components {
             pendingMigrations: boolean;
         };
         /** @enum {string} */
-        ErrorCode: "VALIDATION_FAILED" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "VERSION_CONFLICT" | "PAYLOAD_TOO_LARGE" | "RULE_VIOLATION" | "RATE_LIMITED" | "HTTP_ERROR" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR" | "AUTH_INVALID_CREDENTIALS" | "AUTH_OTP_INVALID" | "AUTH_OTP_EXPIRED" | "AUTH_OTP_TOO_MANY_ATTEMPTS" | "AUTH_OTP_RATE_LIMITED" | "AUTH_OTP_DELIVERY_UNAVAILABLE" | "AUTH_SESSION_REVOKED" | "AUTH_ACCOUNT_INACTIVE" | "AUTH_ACCOUNT_LOCKED" | "AUTH_WEAK_PASSWORD" | "STAFF_IDENTITY_TAKEN" | "STAFF_HAS_REPORTS" | "OFFICE_CODE_TAKEN" | "ROSTER_WORKER_TAKEN" | "ASSIGNMENT_EXISTS" | "HOLIDAY_DATE_TAKEN" | "LEAVE_OVERLAP" | "REGULARIZATION_EXISTS" | "WARD_CODE_TAKEN" | "INVALID_BOUNDARY" | "OUTSIDE_WARD" | "NO_ASSIGNMENT" | "ASSIGNMENT_NOT_APPROVED" | "OUTSIDE_GEOFENCE" | "LOCATION_TOO_INACCURATE" | "OUTSIDE_SHIFT_WINDOW" | "ALREADY_CHECKED_IN" | "ALREADY_CHECKED_OUT" | "NOT_CHECKED_IN" | "ON_LEAVE" | "CHALLENGE_INVALID" | "CHALLENGE_EXPIRED" | "FACE_MISMATCH" | "SPOT_CHECK_CLOSED" | "COPRESENCE_FAILED" | "FACE_PROVIDER_UNAVAILABLE" | "FACE_NOT_ENROLLED" | "FACE_ENROL_PHOTO_UNUSABLE" | "FACE_ENROL_LIMIT_REACHED" | "AADHAAR_CAPTURE_FAILED" | "AADHAAR_IDENTITY_MISSING";
+        ErrorCode: "VALIDATION_FAILED" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "VERSION_CONFLICT" | "PAYLOAD_TOO_LARGE" | "RULE_VIOLATION" | "RATE_LIMITED" | "HTTP_ERROR" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR" | "AUTH_INVALID_CREDENTIALS" | "AUTH_OTP_INVALID" | "AUTH_OTP_EXPIRED" | "AUTH_OTP_TOO_MANY_ATTEMPTS" | "AUTH_OTP_RATE_LIMITED" | "AUTH_OTP_DELIVERY_UNAVAILABLE" | "AUTH_SESSION_REVOKED" | "AUTH_ACCOUNT_INACTIVE" | "AUTH_ACCOUNT_LOCKED" | "AUTH_WEAK_PASSWORD" | "STAFF_IDENTITY_TAKEN" | "STAFF_HAS_REPORTS" | "OFFICE_CODE_TAKEN" | "ROSTER_WORKER_TAKEN" | "ASSIGNMENT_EXISTS" | "HOLIDAY_DATE_TAKEN" | "LEAVE_OVERLAP" | "REGULARIZATION_EXISTS" | "WARD_CODE_TAKEN" | "INVALID_BOUNDARY" | "OUTSIDE_WARD" | "NO_ASSIGNMENT" | "ASSIGNMENT_NOT_APPROVED" | "OUTSIDE_GEOFENCE" | "LOCATION_TOO_INACCURATE" | "OUTSIDE_SHIFT_WINDOW" | "ALREADY_CHECKED_IN" | "ALREADY_CHECKED_OUT" | "NOT_CHECKED_IN" | "ON_LEAVE" | "CHALLENGE_INVALID" | "CHALLENGE_EXPIRED" | "FACE_MISMATCH" | "SPOT_CHECK_CLOSED" | "COPRESENCE_FAILED" | "FACE_PROVIDER_UNAVAILABLE" | "FACE_NOT_ENROLLED" | "FACE_ENROL_PHOTO_UNUSABLE" | "FACE_ENROL_LIMIT_REACHED" | "AADHAAR_CAPTURE_FAILED" | "AADHAAR_IDENTITY_MISSING" | "PRIVACY_CONSENT_MISSING" | "PRIVACY_NOTICE_CHANGED" | "PRIVACY_OWN_ANSWER_STANDS";
         ProblemDetailsDto: {
             /** @example urn:fieldops:error:NOT_FOUND */
             type: string;
@@ -2067,6 +2136,40 @@ export interface components {
             withinTolerance: boolean;
             distanceToEdgeMeters: number;
             bufferMeters: number;
+        };
+        FaceCaptureOptionsDto: {
+            /** @enum {string} */
+            provider: "local" | "aadhaar";
+            /** @enum {string} */
+            instructions: "ML_KIT_LIVENESS_THEN_UPLOAD_CROP" | "LAUNCH_FACERD";
+            /** @description Aadhaar only: transaction ID to echo back */
+            txn?: string;
+            /** @description Aadhaar only: PidOptions XML for the FaceRD intent extra "request" */
+            pidOptionsXml?: string;
+            /** @example in.gov.uidai.rdservice.face.CAPTURE */
+            intentAction?: string;
+        };
+        FaceEnrolmentDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            staffId: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        FaceEnrolmentListDto: {
+            items: components["schemas"]["FaceEnrolmentDto"][];
+            /**
+             * @description How many more photos can be added
+             * @example 4
+             */
+            remaining: number;
+        };
+        CreateFaceEnrolmentDto: {
+            /** Format: uuid */
+            staffId: string;
+            /** @description Base64 JPEG of the person's face (≤ 96000 chars); never stored */
+            imageBase64: string;
         };
         StandingRosterDto: {
             /** Format: uuid */
@@ -3069,39 +3172,94 @@ export interface components {
             /** @description The last 7 summarised days, newest first */
             days: components["schemas"]["PublicWardDayDto"][];
         };
-        FaceCaptureOptionsDto: {
-            /** @enum {string} */
-            provider: "local" | "aadhaar";
-            /** @enum {string} */
-            instructions: "ML_KIT_LIVENESS_THEN_UPLOAD_CROP" | "LAUNCH_FACERD";
-            /** @description Aadhaar only: transaction ID to echo back */
-            txn?: string;
-            /** @description Aadhaar only: PidOptions XML for the FaceRD intent extra "request" */
-            pidOptionsXml?: string;
-            /** @example in.gov.uidai.rdservice.face.CAPTURE */
-            intentAction?: string;
+        PrivacyNoticeSectionDto: {
+            /** @example what */
+            key: string;
+            heading: string;
+            body: string;
         };
-        FaceEnrolmentDto: {
-            /** Format: uuid */
-            id: string;
+        PrivacyNoticeTextDto: {
+            /** @enum {string} */
+            language: "mr" | "hi" | "en" | "kn";
+            title: string;
+            sections: components["schemas"]["PrivacyNoticeSectionDto"][];
+            /** @description The sentence the person agrees to */
+            consent: string;
+        };
+        PrivacyNoticeDto: {
+            /** @example 1 */
+            version: number;
+            /** @example 2026-12-14 */
+            publishedOn: string;
+            /** @description Who answers privacy questions; null until SMKMC names someone */
+            contactName: string | null;
+            contactPhone: string | null;
+            contactEmail: string | null;
+            texts: components["schemas"]["PrivacyNoticeTextDto"][];
+        };
+        ConsentStateDto: {
             /** Format: uuid */
             staffId: string;
-            /** Format: date-time */
-            createdAt: string;
-        };
-        FaceEnrolmentListDto: {
-            items: components["schemas"]["FaceEnrolmentDto"][];
+            /** @enum {string} */
+            status: "NONE" | "ACCEPTED" | "DECLINED" | "WITHDRAWN";
+            /** @description No answer yet, or the notice changed since */
+            needsAnswer: boolean;
+            /** @description Face enrolment is allowed */
+            hasConsent: boolean;
             /**
-             * @description How many more photos can be added
-             * @example 4
+             * @description The notice in force
+             * @example 1
              */
-            remaining: number;
+            currentVersion: number;
+            answeredVersion: number | null;
+            /** @enum {string|null} */
+            method: "APP" | "PAPER" | null;
+            paperRef: string | null;
+            /** Format: date-time */
+            decidedAt: string | null;
         };
-        CreateFaceEnrolmentDto: {
-            /** Format: uuid */
-            staffId: string;
-            /** @description Base64 JPEG of the person's face (≤ 96000 chars); never stored */
-            imageBase64: string;
+        AnswerPrivacyNoticeDto: {
+            /**
+             * Format: uuid
+             * @description Same value on every retry of this answer
+             */
+            clientUuid: string;
+            /**
+             * @description Version of the notice that was shown
+             * @example 1
+             */
+            noticeVersion: number;
+            /** @enum {string} */
+            decision: "ACCEPTED" | "DECLINED" | "WITHDRAWN";
+            /**
+             * @description Language the notice was read in
+             * @enum {string}
+             */
+            language: "mr" | "hi" | "en" | "kn";
+        };
+        RecordPaperConsentDto: {
+            /**
+             * Format: uuid
+             * @description Same value on every retry of this answer
+             */
+            clientUuid: string;
+            /**
+             * @description Version of the notice that was shown
+             * @example 1
+             */
+            noticeVersion: number;
+            /** @enum {string} */
+            decision: "ACCEPTED" | "DECLINED" | "WITHDRAWN";
+            /**
+             * @description Language the notice was read in
+             * @enum {string}
+             */
+            language: "mr" | "hi" | "en" | "kn";
+            /**
+             * @description Where the signed form is filed
+             * @example Ward 4 consent file, no. 17
+             */
+            paperRef: string;
         };
         SpotCheckDto: {
             /** Format: uuid */
@@ -4631,6 +4789,91 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    FaceController_captureOptions: {
+        parameters: {
+            query?: {
+                /** @description Who is being verified; defaults to the caller. Others only for inspectors and above (proxy marking). */
+                staffId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FaceCaptureOptionsDto"];
+                };
+            };
+        };
+    };
+    FaceController_listEnrolments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                staffId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FaceEnrolmentListDto"];
+                };
+            };
+        };
+    };
+    FaceController_clearEnrolments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                staffId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FaceController_enrol: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateFaceEnrolmentDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FaceEnrolmentDto"];
                 };
             };
         };
@@ -8306,12 +8549,9 @@ export interface operations {
             };
         };
     };
-    FaceController_captureOptions: {
+    PublicPrivacyController_notice: {
         parameters: {
-            query?: {
-                /** @description Who is being verified; defaults to the caller. Others only for inspectors and above (proxy marking). */
-                staffId?: string;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -8323,18 +8563,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["FaceCaptureOptionsDto"];
+                    "application/json": components["schemas"]["PrivacyNoticeDto"];
                 };
             };
         };
     };
-    FaceController_listEnrolments: {
+    PrivacyController_mine: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                staffId: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -8344,31 +8582,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["FaceEnrolmentListDto"];
+                    "application/json": components["schemas"]["ConsentStateDto"];
                 };
             };
         };
     };
-    FaceController_clearEnrolments: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                staffId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    FaceController_enrol: {
+    PrivacyController_answer: {
         parameters: {
             query?: never;
             header?: never;
@@ -8377,16 +8596,62 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateFaceEnrolmentDto"];
+                "application/json": components["schemas"]["AnswerPrivacyNoticeDto"];
             };
         };
         responses: {
-            201: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["FaceEnrolmentDto"];
+                    "application/json": components["schemas"]["ConsentStateDto"];
+                };
+            };
+        };
+    };
+    PrivacyController_of: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                staffId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsentStateDto"];
+                };
+            };
+        };
+    };
+    PrivacyController_recordPaper: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                staffId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordPaperConsentDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsentStateDto"];
                 };
             };
         };

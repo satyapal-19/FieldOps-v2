@@ -8,6 +8,7 @@ import { ErrorCode } from '../../shared/errors/error-codes';
 import { IdGenerator } from '../../shared/ids/id-generator';
 import { passwordProblems } from '../auth/auth.policy';
 import { AuthService } from '../auth/auth.service';
+import { FaceEnrolmentService } from '../face/face-enrolment.service';
 import { OfficesService } from '../offices/offices.service';
 import type { StaffProfileDto } from '../staff/dto/staff-profile.dto';
 import { Staff } from '../staff/entities/staff.entity';
@@ -70,6 +71,7 @@ export class StaffAdminService {
     private readonly wards: WardsService,
     private readonly offices: OfficesService,
     private readonly auth: AuthService,
+    private readonly enrolment: FaceEnrolmentService,
     private readonly clock: Clock,
     private readonly ids: IdGenerator,
     private readonly uow: UnitOfWork,
@@ -342,12 +344,15 @@ export class StaffAdminService {
     const updated = await this.uow.run(async (tx) => {
       const count = await this.staff.updateVersioned(id, dto.expectedVersion, changes, tx);
       if (count === 0) return 0;
+      // The privacy notice promises face data goes when someone leaves service.
+      const erased = changes.isActive === false ? await this.enrolment.eraseFor(id, tx) : 0;
       await this.audit.write(tx, {
         action: changes.isActive === false ? 'STAFF_DEACTIVATED' : 'STAFF_UPDATED',
         entityType: 'staff',
         entityId: id,
         details: {
           fields: Object.keys(changes).filter((k) => k !== 'updatedAt' && k !== 'passwordHash'),
+          ...(changes.isActive === false ? { erasedTemplates: erased } : {}),
         },
       });
       if (signOut) await this.auth.revokeAllFor(id, after.isActive ? 'ADMIN' : 'DEACTIVATED', tx);

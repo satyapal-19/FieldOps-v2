@@ -59,6 +59,11 @@ export class StaffService {
     return this.staff.findById(id, tx);
   }
 
+  /** Takes the person's row lock: changes that must not interleave queue up on it. */
+  lock(id: string, tx: EntityManager): Promise<Staff | null> {
+    return this.staff.lock(id, tx);
+  }
+
   findByPhone(phone: string): Promise<Staff | null> {
     return this.staff.findByPhone(phone);
   }

@@ -82,6 +82,19 @@ class VoiceGuide extends GetxService {
     }
   }
 
+  /// Reads a longer text aloud on request (the privacy notice), given per language.
+  /// The listener asked for it, so it works with spoken guidance switched off too.
+  Future<void> read(Map<String, List<String>> textByLanguage) async {
+    try {
+      final voice = await _prepare();
+      final parts = voice == null ? null : textByLanguage[voice.textLanguage];
+      if (voice == null || parts == null) return;
+      await _tts.speak(_shape(voice, parts));
+    } catch (e) {
+      debugPrint('Voice: $e');
+    }
+  }
+
   Future<void> stop() async {
     try {
       await _tts.stop();

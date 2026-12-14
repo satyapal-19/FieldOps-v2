@@ -18,6 +18,20 @@ const _syncTask = 'smkmc_outbox_sync';
 /// Set while a field shift is checked in: pings are sent only then.
 const _trackingKey = 'tracking_active';
 
+/// Milliseconds since the epoch after which nothing is recorded, checked out or not.
+const _untilKey = 'tracking_until';
+
+/// Location is recorded only during a checked-in shift and never past its end
+/// (the privacy notice promises it). An unknown end counts as over.
+bool trackingAllowed({required bool active, required int? untilMs, required DateTime now}) =>
+    active && untilMs != null && now.millisecondsSinceEpoch < untilMs;
+
+bool _allowedBy(SharedPreferences prefs) => trackingAllowed(
+      active: prefs.getBool(_trackingKey) ?? false,
+      untilMs: prefs.getInt(_untilKey),
+      now: DateTime.now(),
+    );
+
 /// Workmanager entry point. Runs in its own isolate, so it builds its own
 /// API client and opens the same SQLite outbox.
 @pragma('vm:entry-point')
@@ -28,8 +42,12 @@ void workmanagerCallbackDispatcher() {
       final outbox = OutboxService(await SqliteOutboxStore.open());
       if (taskName == _pingTask) {
         final prefs = await SharedPreferences.getInstance();
-        if (prefs.getBool(_trackingKey) ?? false) {
+        // The app may have changed it since this isolate last read it.
+        await prefs.reload();
+        if (_allowedBy(prefs)) {
           await LocationPingService.recordPing(outbox);
+        } else {
+          await Workmanager().cancelByUniqueName(_pingTask);
         }
       }
       await outbox.flush();
@@ -50,6 +68,9 @@ class LocationPingService {
 
   static const interval = Duration(minutes: 10);
   static const _uuid = Uuid();
+
+  /// True while this phone records its location; the app shows it on every screen.
+  final tracking = false.obs;
 
   Timer? _timer;
   StreamSubscription<ServiceStatus>? _gpsStatus;
@@ -100,9 +121,13 @@ class LocationPingService {
 
   /// After a field check-in: ping now, then every 10 minutes, in the
   /// foreground (timer) and background (Workmanager, every 15 minutes).
-  Future<void> startLiveTracking() async {
+  /// Nothing is recorded after [until], even when nobody checks out.
+  Future<void> startLiveTracking(DateTime until) async {
     final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_untilKey, until.millisecondsSinceEpoch);
     await prefs.setBool(_trackingKey, true);
+    if (!_allowedBy(prefs)) return stopLiveTracking();
+    tracking.value = true;
     _mockReported = false;
 
     await sendLivePing();
@@ -124,15 +149,34 @@ class LocationPingService {
 
   /// Only starts tracking if the stored state says a shift is checked in
   /// (app restarted during a shift).
-  Future<void> resumeIfActive() async {
+  Future<void> resumeIfActive(DateTime until) async {
     final prefs = await SharedPreferences.getInstance();
-    if (prefs.getBool(_trackingKey) ?? false) await startLiveTracking();
+    if (prefs.getBool(_trackingKey) ?? false) await startLiveTracking(until);
+  }
+
+  /// At app start: show the truth before the server has answered.
+  Future<void> restoreIndicator() async {
+    try {
+      tracking.value = _allowedBy(await SharedPreferences.getInstance());
+    } catch (e) {
+      debugPrint('[LocationPingService] state: $e');
+    }
+  }
+
+  /// The shift is over on the server: stop, if this phone still records.
+  Future<void> stopIfActive() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool(_trackingKey) ?? false) await stopLiveTracking();
   }
 
   Future<void> sendLivePing() async {
     final outbox = _outbox;
     if (outbox == null) return;
     try {
+      if (!_allowedBy(await SharedPreferences.getInstance())) {
+        await stopLiveTracking();
+        return;
+      }
       await recordPing(outbox);
       final pos = await Geolocator.getLastKnownPosition();
       if (pos != null && pos.isMocked && !_mockReported) {
@@ -170,6 +214,7 @@ class LocationPingService {
 
   /// At check-out or sign-out.
   Future<void> stopLiveTracking() async {
+    tracking.value = false;
     _timer?.cancel();
     _timer = null;
     final since = _gpsOffSince;
@@ -182,6 +227,7 @@ class LocationPingService {
     _gpsStatus = null;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_trackingKey, false);
+    await prefs.remove(_untilKey);
     try {
       await Workmanager().cancelByUniqueName(_pingTask);
     } catch (_) {}

@@ -6,6 +6,8 @@ import { UnitOfWork } from '../../shared/database/unit-of-work';
 import { AppError } from '../../shared/errors/app-error';
 import { ErrorCode } from '../../shared/errors/error-codes';
 import { IdGenerator } from '../../shared/ids/id-generator';
+import type { EntityManager } from 'typeorm';
+import { ConsentRecords } from '../privacy/consent-records';
 import type { Staff } from '../staff/entities/staff.entity';
 import { StaffService } from '../staff/staff.service';
 import type { Embedding } from './face.policy';
@@ -46,6 +48,7 @@ export class FaceEnrolmentService {
     private readonly engine: FaceEngine,
     private readonly templates: FaceTemplatesRepository,
     private readonly staff: StaffService,
+    private readonly consents: ConsentRecords,
     private readonly uow: UnitOfWork,
     private readonly clock: Clock,
     private readonly ids: IdGenerator,
@@ -59,7 +62,8 @@ export class FaceEnrolmentService {
   }
 
   async enrol(actor: AuthUser, staffId: string, image: Buffer): Promise<FaceEnrolmentDto> {
-    await this.subject(actor, staffId);
+    const person = await this.subject(actor, staffId);
+    await this.checkMayEnrol(person);
     // Models run before the transaction, so a slow analysis never holds a connection.
     const analysis = await this.engine.analyse(image);
     const problem = enrolmentPhotoProblem(analysis.faceCount);
@@ -74,6 +78,8 @@ export class FaceEnrolmentService {
     row.createdAt = this.clock.now();
 
     await this.uow.run(async (tx) => {
+      // Checked again under the lock: consent or employment may have ended meanwhile.
+      await this.checkMayEnrol(await this.staff.lock(staffId, tx), tx);
       const existing = await this.templates.findForStaff(staffId, FACE_MODEL_NAME, tx);
       if (existing.length >= MAX_ENROLMENT_PHOTOS) {
         throw new AppError(ErrorCode.FACE_ENROL_LIMIT_REACHED, undefined, { limit: MAX_ENROLMENT_PHOTOS });
@@ -100,6 +106,44 @@ export class FaceEnrolmentService {
         details: { removed },
       });
     });
+  }
+
+  /** Erases a person's face data inside the caller's transaction (leaving, or no consent). */
+  eraseFor(staffId: string, tx: EntityManager): Promise<number> {
+    return this.templates.deleteForStaff(staffId, tx);
+  }
+
+  /** Nightly safety net: face data of anyone no longer in service. Returns people cleared. */
+  async eraseLeavers(): Promise<number> {
+    const enrolled = await this.templates.staffWithTemplates();
+    const active = await this.staff.findActiveIds(enrolled);
+    let cleared = 0;
+    for (const staffId of enrolled.filter((id) => !active.has(id))) {
+      cleared += await this.uow.run(async (tx) => {
+        const person = await this.staff.lock(staffId, tx);
+        if (!person || Number(person.isActive) === 1) return 0; // back in service
+        const removed = await this.eraseFor(staffId, tx);
+        if (removed === 0) return 0;
+        await this.audit.write(tx, {
+          action: 'FACE_ENROLMENT_ERASED',
+          entityType: 'staff',
+          entityId: staffId,
+          details: { removed, reason: 'LEFT_SERVICE' },
+          actorRole: 'SYSTEM',
+        });
+        return 1;
+      });
+    }
+    return cleared;
+  }
+
+  /** Face data needs someone in service who agreed to the notice in force. */
+  private async checkMayEnrol(person: Staff | null, tx?: EntityManager): Promise<void> {
+    if (!person) throw new AppError(ErrorCode.NOT_FOUND);
+    if (Number(person.isActive) !== 1) throw new AppError(ErrorCode.AUTH_ACCOUNT_INACTIVE);
+    if (!(await this.consents.hasAccepted(person.id, tx))) {
+      throw new AppError(ErrorCode.PRIVACY_CONSENT_MISSING, undefined, { staffId: person.id });
+    }
   }
 
   private async subject(actor: AuthUser, staffId: string): Promise<Staff> {

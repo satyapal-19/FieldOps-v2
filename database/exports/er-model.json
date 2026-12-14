@@ -18,6 +18,7 @@
   "location_pings",
   "messages",
   "notifications",
+  "privacy_consents",
   "push_tokens",
   "regularization_requests",
   "route_summaries",
@@ -1644,6 +1645,76 @@
    "o": 12
   },
   {
+   "t": "privacy_consents",
+   "c": "id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 1
+  },
+  {
+   "t": "privacy_consents",
+   "c": "client_uuid",
+   "d": "character varying",
+   "n": "NO",
+   "o": 2
+  },
+  {
+   "t": "privacy_consents",
+   "c": "staff_id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 3
+  },
+  {
+   "t": "privacy_consents",
+   "c": "notice_version",
+   "d": "integer",
+   "n": "NO",
+   "o": 4
+  },
+  {
+   "t": "privacy_consents",
+   "c": "decision",
+   "d": "character varying",
+   "n": "NO",
+   "o": 5
+  },
+  {
+   "t": "privacy_consents",
+   "c": "method",
+   "d": "character varying",
+   "n": "NO",
+   "o": 6
+  },
+  {
+   "t": "privacy_consents",
+   "c": "language",
+   "d": "character varying",
+   "n": "NO",
+   "o": 7
+  },
+  {
+   "t": "privacy_consents",
+   "c": "paper_ref",
+   "d": "character varying",
+   "n": "YES",
+   "o": 8
+  },
+  {
+   "t": "privacy_consents",
+   "c": "recorded_by_id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 9
+  },
+  {
+   "t": "privacy_consents",
+   "c": "decided_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 10
+  },
+  {
    "t": "push_tokens",
    "c": "id",
    "d": "character varying",
@@ -3022,6 +3093,10 @@
   {
    "t": "notifications",
    "c": "id"
+  },
+  {
+   "t": "privacy_consents",
+   "c": "id"
   }
  ],
  "fks": [
@@ -3323,6 +3398,16 @@
   {
    "t": "uploads",
    "c": "owner_staff_id",
+   "r": "staff"
+  },
+  {
+   "t": "privacy_consents",
+   "c": "staff_id",
+   "r": "staff"
+  },
+  {
+   "t": "privacy_consents",
+   "c": "recorded_by_id",
    "r": "staff"
   }
  ]

@@ -12,6 +12,7 @@ Method | HTTP request | Description
 [**appInfoControllerGet**](PublicApi.md#appinfocontrollerget) | **GET** /api/v1/public/app-config | Mobile start-up settings: minimum version, face flow, ping cadence, server time
 [**publicComplaintsControllerSubmit**](PublicApi.md#publiccomplaintscontrollersubmit) | **POST** /api/v1/public/complaints | File a civic complaint (no sign-in); returns the tracking ID
 [**publicComplaintsControllerTrack**](PublicApi.md#publiccomplaintscontrollertrack) | **GET** /api/v1/public/complaints/{trackingId} | Track a complaint by its tracking ID (no sign-in)
+[**publicPrivacyControllerNotice**](PublicApi.md#publicprivacycontrollernotice) | **GET** /api/v1/public/privacy-notice | The staff privacy notice in every app language
 [**publicWardsControllerList**](PublicApi.md#publicwardscontrollerlist) | **GET** /api/v1/public/wards | Active wards with their boundaries (no sign-in)
 
 
@@ -122,6 +123,43 @@ Name | Type | Description  | Notes
 ### Return type
 
 [**PublicComplaintDto**](PublicComplaintDto.md)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **publicPrivacyControllerNotice**
+> PrivacyNoticeDto publicPrivacyControllerNotice()
+
+The staff privacy notice in every app language
+
+### Example
+```dart
+import 'package:fieldops_api/api.dart';
+
+final api = FieldopsApi().getPublicApi();
+
+try {
+    final response = api.publicPrivacyControllerNotice();
+    print(response);
+} catch on DioException (e) {
+    print('Exception when calling PublicApi->publicPrivacyControllerNotice: $e\n');
+}
+```
+
+### Parameters
+This endpoint does not need any parameter.
+
+### Return type
+
+[**PrivacyNoticeDto**](PrivacyNoticeDto.md)
 
 ### Authorization
 

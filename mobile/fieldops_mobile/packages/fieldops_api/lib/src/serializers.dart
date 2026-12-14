@@ -16,6 +16,7 @@ import 'package:fieldops_api/src/model/date.dart';
 
 import 'package:fieldops_api/src/model/alert_dto.dart';
 import 'package:fieldops_api/src/model/alert_page_dto.dart';
+import 'package:fieldops_api/src/model/answer_privacy_notice_dto.dart';
 import 'package:fieldops_api/src/model/app_info_dto.dart';
 import 'package:fieldops_api/src/model/approve_assignment_dto.dart';
 import 'package:fieldops_api/src/model/assign_complaint_dto.dart';
@@ -30,6 +31,7 @@ import 'package:fieldops_api/src/model/change_password_dto.dart';
 import 'package:fieldops_api/src/model/complaint_dto.dart';
 import 'package:fieldops_api/src/model/complaint_page_dto.dart';
 import 'package:fieldops_api/src/model/complaint_status_dto.dart';
+import 'package:fieldops_api/src/model/consent_state_dto.dart';
 import 'package:fieldops_api/src/model/conversation_dto.dart';
 import 'package:fieldops_api/src/model/create_assignment_dto.dart';
 import 'package:fieldops_api/src/model/create_challenge_dto.dart';
@@ -80,6 +82,9 @@ import 'package:fieldops_api/src/model/ping_batch_dto.dart';
 import 'package:fieldops_api/src/model/ping_batch_result_dto.dart';
 import 'package:fieldops_api/src/model/ping_dto.dart';
 import 'package:fieldops_api/src/model/presence_key_dto.dart';
+import 'package:fieldops_api/src/model/privacy_notice_dto.dart';
+import 'package:fieldops_api/src/model/privacy_notice_section_dto.dart';
+import 'package:fieldops_api/src/model/privacy_notice_text_dto.dart';
 import 'package:fieldops_api/src/model/problem_details_dto.dart';
 import 'package:fieldops_api/src/model/public_complaint_dto.dart';
 import 'package:fieldops_api/src/model/public_ward_attendance_dto.dart';
@@ -91,6 +96,7 @@ import 'package:fieldops_api/src/model/push_token_dto.dart';
 import 'package:fieldops_api/src/model/put_shift_dto.dart';
 import 'package:fieldops_api/src/model/ready_dto.dart';
 import 'package:fieldops_api/src/model/reassign_task_dto.dart';
+import 'package:fieldops_api/src/model/record_paper_consent_dto.dart';
 import 'package:fieldops_api/src/model/refresh_dto.dart';
 import 'package:fieldops_api/src/model/regularization_page_dto.dart';
 import 'package:fieldops_api/src/model/regularization_request_dto.dart';
@@ -143,6 +149,7 @@ part 'serializers.g.dart';
 @SerializersFor([
   AlertDto,
   AlertPageDto,
+  AnswerPrivacyNoticeDto,
   AppInfoDto,
   ApproveAssignmentDto,
   AssignComplaintDto,
@@ -157,6 +164,7 @@ part 'serializers.g.dart';
   ComplaintDto,
   ComplaintPageDto,
   ComplaintStatusDto,
+  ConsentStateDto,
   ConversationDto,
   CreateAssignmentDto,
   CreateChallengeDto,
@@ -207,6 +215,9 @@ part 'serializers.g.dart';
   PingBatchResultDto,
   PingDto,
   PresenceKeyDto,
+  PrivacyNoticeDto,
+  PrivacyNoticeSectionDto,
+  PrivacyNoticeTextDto,
   ProblemDetailsDto,
   PublicComplaintDto,
   PublicWardAttendanceDto,
@@ -218,6 +229,7 @@ part 'serializers.g.dart';
   PutShiftDto,
   ReadyDto,
   ReassignTaskDto,
+  RecordPaperConsentDto,
   RefreshDto,
   RegularizationPageDto,
   RegularizationRequestDto,

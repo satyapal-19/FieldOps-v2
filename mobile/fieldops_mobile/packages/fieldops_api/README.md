@@ -124,9 +124,14 @@ Class | Method | HTTP request | Description
 [*OfficesApi*](doc/OfficesApi.md) | [**officesControllerGet**](doc/OfficesApi.md#officescontrollerget) | **GET** /api/v1/offices/{id} | Get one office with its premises
 [*OfficesApi*](doc/OfficesApi.md) | [**officesControllerList**](doc/OfficesApi.md#officescontrollerlist) | **GET** /api/v1/offices | List corporation offices
 [*OfficesApi*](doc/OfficesApi.md) | [**officesControllerUpdate**](doc/OfficesApi.md#officescontrollerupdate) | **PATCH** /api/v1/offices/{id} | Update an office (ADMIN, optimistic locking)
+[*PrivacyApi*](doc/PrivacyApi.md) | [**privacyControllerAnswer**](doc/PrivacyApi.md#privacycontrolleranswer) | **POST** /api/v1/privacy/consents/me | Accept, decline or withdraw; anything but accepting erases my face data
+[*PrivacyApi*](doc/PrivacyApi.md) | [**privacyControllerMine**](doc/PrivacyApi.md#privacycontrollermine) | **GET** /api/v1/privacy/consents/me | My current answer to the privacy notice
+[*PrivacyApi*](doc/PrivacyApi.md) | [**privacyControllerOf**](doc/PrivacyApi.md#privacycontrollerof) | **GET** /api/v1/privacy/consents/{staffId} | A person&#39;s current answer (needed before face enrolment)
+[*PrivacyApi*](doc/PrivacyApi.md) | [**privacyControllerRecordPaper**](doc/PrivacyApi.md#privacycontrollerrecordpaper) | **POST** /api/v1/privacy/consents/{staffId}/paper | Record a signed paper form, for staff without a phone of their own
 [*PublicApi*](doc/PublicApi.md) | [**appInfoControllerGet**](doc/PublicApi.md#appinfocontrollerget) | **GET** /api/v1/public/app-config | Mobile start-up settings: minimum version, face flow, ping cadence, server time
 [*PublicApi*](doc/PublicApi.md) | [**publicComplaintsControllerSubmit**](doc/PublicApi.md#publiccomplaintscontrollersubmit) | **POST** /api/v1/public/complaints | File a civic complaint (no sign-in); returns the tracking ID
 [*PublicApi*](doc/PublicApi.md) | [**publicComplaintsControllerTrack**](doc/PublicApi.md#publiccomplaintscontrollertrack) | **GET** /api/v1/public/complaints/{trackingId} | Track a complaint by its tracking ID (no sign-in)
+[*PublicApi*](doc/PublicApi.md) | [**publicPrivacyControllerNotice**](doc/PublicApi.md#publicprivacycontrollernotice) | **GET** /api/v1/public/privacy-notice | The staff privacy notice in every app language
 [*PublicApi*](doc/PublicApi.md) | [**publicWardsControllerList**](doc/PublicApi.md#publicwardscontrollerlist) | **GET** /api/v1/public/wards | Active wards with their boundaries (no sign-in)
 [*ReportsApi*](doc/ReportsApi.md) | [**reportsControllerLive**](doc/ReportsApi.md#reportscontrollerlive) | **GET** /api/v1/live/positions | Who is checked in on a field shift right now, with their latest position
 [*ReportsApi*](doc/ReportsApi.md) | [**reportsControllerMusterRoll**](doc/ReportsApi.md#reportscontrollermusterroll) | **GET** /api/v1/reports/muster-roll | A ward&#39;s monthly muster roll: CSV (Marathi names) or printable PDF
@@ -177,6 +182,7 @@ Class | Method | HTTP request | Description
 
  - [AlertDto](doc/AlertDto.md)
  - [AlertPageDto](doc/AlertPageDto.md)
+ - [AnswerPrivacyNoticeDto](doc/AnswerPrivacyNoticeDto.md)
  - [AppInfoDto](doc/AppInfoDto.md)
  - [ApproveAssignmentDto](doc/ApproveAssignmentDto.md)
  - [AssignComplaintDto](doc/AssignComplaintDto.md)
@@ -191,6 +197,7 @@ Class | Method | HTTP request | Description
  - [ComplaintDto](doc/ComplaintDto.md)
  - [ComplaintPageDto](doc/ComplaintPageDto.md)
  - [ComplaintStatusDto](doc/ComplaintStatusDto.md)
+ - [ConsentStateDto](doc/ConsentStateDto.md)
  - [ConversationDto](doc/ConversationDto.md)
  - [CreateAssignmentDto](doc/CreateAssignmentDto.md)
  - [CreateChallengeDto](doc/CreateChallengeDto.md)
@@ -241,6 +248,9 @@ Class | Method | HTTP request | Description
  - [PingBatchResultDto](doc/PingBatchResultDto.md)
  - [PingDto](doc/PingDto.md)
  - [PresenceKeyDto](doc/PresenceKeyDto.md)
+ - [PrivacyNoticeDto](doc/PrivacyNoticeDto.md)
+ - [PrivacyNoticeSectionDto](doc/PrivacyNoticeSectionDto.md)
+ - [PrivacyNoticeTextDto](doc/PrivacyNoticeTextDto.md)
  - [ProblemDetailsDto](doc/ProblemDetailsDto.md)
  - [PublicComplaintDto](doc/PublicComplaintDto.md)
  - [PublicWardAttendanceDto](doc/PublicWardAttendanceDto.md)
@@ -252,6 +262,7 @@ Class | Method | HTTP request | Description
  - [PutShiftDto](doc/PutShiftDto.md)
  - [ReadyDto](doc/ReadyDto.md)
  - [ReassignTaskDto](doc/ReassignTaskDto.md)
+ - [RecordPaperConsentDto](doc/RecordPaperConsentDto.md)
  - [RefreshDto](doc/RefreshDto.md)
  - [RegularizationPageDto](doc/RegularizationPageDto.md)
  - [RegularizationRequestDto](doc/RegularizationRequestDto.md)

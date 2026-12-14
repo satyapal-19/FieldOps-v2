@@ -13,6 +13,7 @@ import {
   alertWardAt,
   isOutOfZone,
   logForPing,
+  pingOnShift,
   pingTimeAcceptable,
   tamperSeverity,
 } from './attendance.policy';
@@ -75,19 +76,25 @@ export class TrackingService {
 
     const stored = await this.repo.existingPingUuids(valid.map((p) => p.clientUuid));
     duplicates += stored.size;
-    const fresh = valid
+    const unseen = valid
       .filter((p) => !stored.has(p.clientUuid))
       .map((p) => ({ ...p, at: new Date(p.recordedAt) }))
       .sort((a, b) => a.at.getTime() - b.at.getTime());
-    if (fresh.length === 0) return { accepted: 0, duplicates, rejected };
+    if (unseen.length === 0) return { accepted: 0, duplicates, rejected };
 
     const dates = new Set<string>();
-    for (const p of fresh) {
+    for (const p of unseen) {
       const d = istDate(p.at);
       dates.add(d);
       dates.add(previousDay(d)); // a night shift that began the day before
     }
     const logs = await this.attendance.findForDates(actor.staffId, [...dates]);
+    const fresh = unseen.filter((p) => {
+      if (pingOnShift(logs, p.at)) return true;
+      rejected.push({ clientUuid: p.clientUuid, reason: 'OFF_SHIFT' });
+      return false;
+    });
+    if (fresh.length === 0) return { accepted: 0, duplicates, rejected };
     const fences = new Map<string, ((point: GeoPoint) => LocationCheck) | null>();
     const fenceFor = async (wardId: string) => {
       if (!fences.has(wardId)) fences.set(wardId, await this.wards.geofence(wardId));

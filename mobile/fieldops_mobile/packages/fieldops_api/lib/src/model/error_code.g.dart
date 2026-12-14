@@ -79,6 +79,12 @@ const ErrorCode _$AADHAAR_CAPTURE_FAILED =
     const ErrorCode._('AADHAAR_CAPTURE_FAILED');
 const ErrorCode _$AADHAAR_IDENTITY_MISSING =
     const ErrorCode._('AADHAAR_IDENTITY_MISSING');
+const ErrorCode _$PRIVACY_CONSENT_MISSING =
+    const ErrorCode._('PRIVACY_CONSENT_MISSING');
+const ErrorCode _$PRIVACY_NOTICE_CHANGED =
+    const ErrorCode._('PRIVACY_NOTICE_CHANGED');
+const ErrorCode _$PRIVACY_OWN_ANSWER_STANDS =
+    const ErrorCode._('PRIVACY_OWN_ANSWER_STANDS');
 
 ErrorCode _$valueOf(String name) {
   switch (name) {
@@ -188,6 +194,12 @@ ErrorCode _$valueOf(String name) {
       return _$AADHAAR_CAPTURE_FAILED;
     case 'AADHAAR_IDENTITY_MISSING':
       return _$AADHAAR_IDENTITY_MISSING;
+    case 'PRIVACY_CONSENT_MISSING':
+      return _$PRIVACY_CONSENT_MISSING;
+    case 'PRIVACY_NOTICE_CHANGED':
+      return _$PRIVACY_NOTICE_CHANGED;
+    case 'PRIVACY_OWN_ANSWER_STANDS':
+      return _$PRIVACY_OWN_ANSWER_STANDS;
     default:
       throw ArgumentError(name);
   }
@@ -247,6 +259,9 @@ final BuiltSet<ErrorCode> _$values = BuiltSet<ErrorCode>(const <ErrorCode>[
   _$FACE_ENROL_LIMIT_REACHED,
   _$AADHAAR_CAPTURE_FAILED,
   _$AADHAAR_IDENTITY_MISSING,
+  _$PRIVACY_CONSENT_MISSING,
+  _$PRIVACY_NOTICE_CHANGED,
+  _$PRIVACY_OWN_ANSWER_STANDS,
 ]);
 
 class _$ErrorCodeMeta {
@@ -305,6 +320,9 @@ class _$ErrorCodeMeta {
   ErrorCode get FACE_ENROL_LIMIT_REACHED => _$FACE_ENROL_LIMIT_REACHED;
   ErrorCode get AADHAAR_CAPTURE_FAILED => _$AADHAAR_CAPTURE_FAILED;
   ErrorCode get AADHAAR_IDENTITY_MISSING => _$AADHAAR_IDENTITY_MISSING;
+  ErrorCode get PRIVACY_CONSENT_MISSING => _$PRIVACY_CONSENT_MISSING;
+  ErrorCode get PRIVACY_NOTICE_CHANGED => _$PRIVACY_NOTICE_CHANGED;
+  ErrorCode get PRIVACY_OWN_ANSWER_STANDS => _$PRIVACY_OWN_ANSWER_STANDS;
   ErrorCode valueOf(String name) => _$valueOf(name);
   BuiltSet<ErrorCode> get values => _$values;
 }
@@ -371,6 +389,9 @@ class _$ErrorCodeSerializer implements PrimitiveSerializer<ErrorCode> {
     'FACE_ENROL_LIMIT_REACHED': 'FACE_ENROL_LIMIT_REACHED',
     'AADHAAR_CAPTURE_FAILED': 'AADHAAR_CAPTURE_FAILED',
     'AADHAAR_IDENTITY_MISSING': 'AADHAAR_IDENTITY_MISSING',
+    'PRIVACY_CONSENT_MISSING': 'PRIVACY_CONSENT_MISSING',
+    'PRIVACY_NOTICE_CHANGED': 'PRIVACY_NOTICE_CHANGED',
+    'PRIVACY_OWN_ANSWER_STANDS': 'PRIVACY_OWN_ANSWER_STANDS',
   };
   static const Map<Object, String> _fromWire = const <Object, String>{
     'VALIDATION_FAILED': 'VALIDATION_FAILED',
@@ -426,6 +447,9 @@ class _$ErrorCodeSerializer implements PrimitiveSerializer<ErrorCode> {
     'FACE_ENROL_LIMIT_REACHED': 'FACE_ENROL_LIMIT_REACHED',
     'AADHAAR_CAPTURE_FAILED': 'AADHAAR_CAPTURE_FAILED',
     'AADHAAR_IDENTITY_MISSING': 'AADHAAR_IDENTITY_MISSING',
+    'PRIVACY_CONSENT_MISSING': 'PRIVACY_CONSENT_MISSING',
+    'PRIVACY_NOTICE_CHANGED': 'PRIVACY_NOTICE_CHANGED',
+    'PRIVACY_OWN_ANSWER_STANDS': 'PRIVACY_OWN_ANSWER_STANDS',
   };
 
   @override

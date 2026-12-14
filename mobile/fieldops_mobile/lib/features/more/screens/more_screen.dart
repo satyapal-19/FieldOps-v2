@@ -7,6 +7,7 @@ import '../../../core/controllers/locale_controller.dart';
 import '../../chat/conversations_screen.dart';
 import '../../copresence/my_presence_code_screen.dart';
 import '../../copresence/team_screen.dart';
+import '../../privacy/privacy_notice_screen.dart';
 import 'attendance_history_screen.dart';
 import 'leave_screen.dart';
 
@@ -180,6 +181,12 @@ class MoreScreen extends StatelessWidget {
                     label: 'my_profile'.tr,
                     labelEn: 'Staff ID, ward and phone',
                     onTap: () => _showProfileSheet(context, auth),
+                  ),
+                  _MenuTile(
+                    icon: Icons.privacy_tip_outlined,
+                    label: 'privacy'.tr,
+                    labelEn: 'Face data and location: notice and consent',
+                    onTap: () => Get.to(() => const PrivacyNoticeScreen()),
                   ),
                   _MenuTile(
                     icon: Icons.notifications_outlined,

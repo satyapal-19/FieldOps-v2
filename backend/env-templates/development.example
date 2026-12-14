@@ -113,3 +113,8 @@ FACE_THREADS=2
 # AADHAAR_SIGNING_KEY_PATH=C:\fieldops\keys\aua-signing.key
 # AADHAAR_SIGNING_CERT_PATH=C:\fieldops\keys\aua-signing.crt
 # AADHAAR_TIMEOUT_MS=15000
+
+# Who answers privacy questions (DPDP Act 2023); printed in the public privacy notice.
+# PRIVACY_CONTACT_NAME=
+# PRIVACY_CONTACT_PHONE=
+# PRIVACY_CONTACT_EMAIL=

@@ -212,6 +212,18 @@
     "AADHAAR_IDENTITY_MISSING": {
       "en": "This person is not linked for Aadhaar face authentication",
       "mr": "ही व्यक्ती आधार चेहरा पडताळणीसाठी जोडलेली नाही"
+    },
+    "PRIVACY_CONSENT_MISSING": {
+      "en": "This person has not agreed to the privacy notice yet",
+      "mr": "या व्यक्तीने अजून गोपनीयता सूचनेला संमती दिलेली नाही"
+    },
+    "PRIVACY_NOTICE_CHANGED": {
+      "en": "The privacy notice has changed; read it again",
+      "mr": "गोपनीयता सूचना बदलली आहे; कृपया पुन्हा वाचा"
+    },
+    "PRIVACY_OWN_ANSWER_STANDS": {
+      "en": "This person said no in the app; only they can change that",
+      "mr": "या व्यक्तीने अ‍ॅपमध्ये नकार दिला आहे; तो फक्त तीच व्यक्ती बदलू शकते"
     }
   }
 }
