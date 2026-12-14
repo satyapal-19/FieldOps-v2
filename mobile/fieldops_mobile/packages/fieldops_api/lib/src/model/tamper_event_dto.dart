@@ -18,6 +18,7 @@ part 'tamper_event_dto.g.dart';
 /// * [resolvedAt] 
 /// * [lastLatitude] 
 /// * [lastLongitude] 
+/// * [lastAccuracyM] - GPS accuracy in metres of that position; leave out if unknown
 @BuiltValue()
 abstract class TamperEventDto implements Built<TamperEventDto, TamperEventDtoBuilder> {
   /// Idempotency key; resend with resolvedAt once over
@@ -39,6 +40,10 @@ abstract class TamperEventDto implements Built<TamperEventDto, TamperEventDtoBui
 
   @BuiltValueField(wireName: r'lastLongitude')
   num? get lastLongitude;
+
+  /// GPS accuracy in metres of that position; leave out if unknown
+  @BuiltValueField(wireName: r'lastAccuracyM')
+  num? get lastAccuracyM;
 
   TamperEventDto._();
 
@@ -96,6 +101,13 @@ class _$TamperEventDtoSerializer implements PrimitiveSerializer<TamperEventDto> 
       yield r'lastLongitude';
       yield serializers.serialize(
         object.lastLongitude,
+        specifiedType: const FullType(num),
+      );
+    }
+    if (object.lastAccuracyM != null) {
+      yield r'lastAccuracyM';
+      yield serializers.serialize(
+        object.lastAccuracyM,
         specifiedType: const FullType(num),
       );
     }
@@ -163,6 +175,13 @@ class _$TamperEventDtoSerializer implements PrimitiveSerializer<TamperEventDto> 
             specifiedType: const FullType(num),
           ) as num;
           result.lastLongitude = valueDes;
+          break;
+        case r'lastAccuracyM':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
+          result.lastAccuracyM = valueDes;
           break;
         default:
           unhandled.add(key);

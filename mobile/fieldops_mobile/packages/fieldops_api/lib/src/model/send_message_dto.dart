@@ -19,6 +19,7 @@ part 'send_message_dto.g.dart';
 /// * [durationSec] - VOICE: length in seconds
 /// * [latitude] 
 /// * [longitude] 
+/// * [accuracyM] - LOCATION: GPS accuracy in metres; leave out if unknown
 @BuiltValue()
 abstract class SendMessageDto implements Built<SendMessageDto, SendMessageDtoBuilder> {
   /// Made on the phone: a retry sends once
@@ -46,6 +47,10 @@ abstract class SendMessageDto implements Built<SendMessageDto, SendMessageDtoBui
 
   @BuiltValueField(wireName: r'longitude')
   num? get longitude;
+
+  /// LOCATION: GPS accuracy in metres; leave out if unknown
+  @BuiltValueField(wireName: r'accuracyM')
+  num? get accuracyM;
 
   SendMessageDto._();
 
@@ -112,6 +117,13 @@ class _$SendMessageDtoSerializer implements PrimitiveSerializer<SendMessageDto> 
       yield r'longitude';
       yield serializers.serialize(
         object.longitude,
+        specifiedType: const FullType(num),
+      );
+    }
+    if (object.accuracyM != null) {
+      yield r'accuracyM';
+      yield serializers.serialize(
+        object.accuracyM,
         specifiedType: const FullType(num),
       );
     }
@@ -186,6 +198,13 @@ class _$SendMessageDtoSerializer implements PrimitiveSerializer<SendMessageDto> 
             specifiedType: const FullType(num),
           ) as num;
           result.longitude = valueDes;
+          break;
+        case r'accuracyM':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
+          result.accuracyM = valueDes;
           break;
         default:
           unhandled.add(key);

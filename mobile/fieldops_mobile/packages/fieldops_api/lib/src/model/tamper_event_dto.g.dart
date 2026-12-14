@@ -104,6 +104,8 @@ class _$TamperEventDto extends TamperEventDto {
   final num? lastLatitude;
   @override
   final num? lastLongitude;
+  @override
+  final num? lastAccuracyM;
 
   factory _$TamperEventDto([void Function(TamperEventDtoBuilder)? updates]) =>
       (TamperEventDtoBuilder()..update(updates))._build();
@@ -114,7 +116,8 @@ class _$TamperEventDto extends TamperEventDto {
       required this.startedAt,
       this.resolvedAt,
       this.lastLatitude,
-      this.lastLongitude})
+      this.lastLongitude,
+      this.lastAccuracyM})
       : super._();
   @override
   TamperEventDto rebuild(void Function(TamperEventDtoBuilder) updates) =>
@@ -132,7 +135,8 @@ class _$TamperEventDto extends TamperEventDto {
         startedAt == other.startedAt &&
         resolvedAt == other.resolvedAt &&
         lastLatitude == other.lastLatitude &&
-        lastLongitude == other.lastLongitude;
+        lastLongitude == other.lastLongitude &&
+        lastAccuracyM == other.lastAccuracyM;
   }
 
   @override
@@ -144,6 +148,7 @@ class _$TamperEventDto extends TamperEventDto {
     _$hash = $jc(_$hash, resolvedAt.hashCode);
     _$hash = $jc(_$hash, lastLatitude.hashCode);
     _$hash = $jc(_$hash, lastLongitude.hashCode);
+    _$hash = $jc(_$hash, lastAccuracyM.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -156,7 +161,8 @@ class _$TamperEventDto extends TamperEventDto {
           ..add('startedAt', startedAt)
           ..add('resolvedAt', resolvedAt)
           ..add('lastLatitude', lastLatitude)
-          ..add('lastLongitude', lastLongitude))
+          ..add('lastLongitude', lastLongitude)
+          ..add('lastAccuracyM', lastAccuracyM))
         .toString();
   }
 }
@@ -191,6 +197,11 @@ class TamperEventDtoBuilder
   set lastLongitude(num? lastLongitude) =>
       _$this._lastLongitude = lastLongitude;
 
+  num? _lastAccuracyM;
+  num? get lastAccuracyM => _$this._lastAccuracyM;
+  set lastAccuracyM(num? lastAccuracyM) =>
+      _$this._lastAccuracyM = lastAccuracyM;
+
   TamperEventDtoBuilder() {
     TamperEventDto._defaults(this);
   }
@@ -204,6 +215,7 @@ class TamperEventDtoBuilder
       _resolvedAt = $v.resolvedAt;
       _lastLatitude = $v.lastLatitude;
       _lastLongitude = $v.lastLongitude;
+      _lastAccuracyM = $v.lastAccuracyM;
       _$v = null;
     }
     return this;
@@ -234,6 +246,7 @@ class TamperEventDtoBuilder
           resolvedAt: resolvedAt,
           lastLatitude: lastLatitude,
           lastLongitude: lastLongitude,
+          lastAccuracyM: lastAccuracyM,
         );
     replace(_$result);
     return _$result;

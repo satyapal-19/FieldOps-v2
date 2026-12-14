@@ -7259,6 +7259,66 @@
         ]
       }
     },
+    "/api/v1/assignments/{id}": {
+      "delete": {
+        "description": "An inspector can be removed once no workers are placed under them that day.",
+        "operationId": "PlacementsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ASSIGNMENT_HAS_ATTENDANCE or ASSIGNMENT_HAS_TEAM",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Take someone off a day's plan (today or later, before any attendance)",
+        "tags": [
+          "rosters"
+        ]
+      }
+    },
     "/api/v1/staff/{id}/route": {
       "get": {
         "description": "Raw points while they are kept (PING_RETENTION_DAYS), then only the nightly summary. Supervisors see their scope; everyone else only their own route for today's shift.",
@@ -8972,6 +9032,8 @@
           "OFFICE_CODE_TAKEN",
           "ROSTER_WORKER_TAKEN",
           "ASSIGNMENT_EXISTS",
+          "ASSIGNMENT_HAS_ATTENDANCE",
+          "ASSIGNMENT_HAS_TEAM",
           "HOLIDAY_DATE_TAKEN",
           "LEAVE_OVERLAP",
           "REGULARIZATION_EXISTS",
@@ -11645,6 +11707,11 @@
           "lng": {
             "type": "number",
             "example": 74.5815
+          },
+          "accuracyM": {
+            "type": "number",
+            "example": 8.5,
+            "description": "GPS accuracy in metres; leave out if unknown"
           }
         },
         "required": [
@@ -11780,6 +11847,11 @@
           "lng": {
             "type": "number",
             "example": 74.5815
+          },
+          "accuracyM": {
+            "type": "number",
+            "example": 8.5,
+            "description": "GPS accuracy in metres; leave out if unknown"
           }
         },
         "required": [
@@ -11900,6 +11972,11 @@
             "type": "number",
             "nullable": true
           },
+          "accuracyM": {
+            "type": "number",
+            "nullable": true,
+            "description": "GPS accuracy in metres"
+          },
           "resolvedAt": {
             "type": "string",
             "format": "date-time",
@@ -11931,6 +12008,7 @@
           "citizenPhone",
           "lat",
           "lng",
+          "accuracyM",
           "resolvedAt",
           "version",
           "createdAt"
@@ -12591,6 +12669,11 @@
           "lastLongitude": {
             "type": "number",
             "example": 74.5852
+          },
+          "lastAccuracyM": {
+            "type": "number",
+            "example": 8.5,
+            "description": "GPS accuracy in metres of that position; leave out if unknown"
           }
         },
         "required": [
@@ -13736,6 +13819,11 @@
             "type": "number",
             "nullable": true
           },
+          "accuracyM": {
+            "type": "number",
+            "nullable": true,
+            "description": "GPS accuracy in metres"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -13751,6 +13839,7 @@
           "durationSec",
           "latitude",
           "longitude",
+          "accuracyM",
           "createdAt"
         ]
       },
@@ -13789,6 +13878,11 @@
           },
           "longitude": {
             "type": "number"
+          },
+          "accuracyM": {
+            "type": "number",
+            "example": 8.5,
+            "description": "LOCATION: GPS accuracy in metres; leave out if unknown"
           }
         },
         "required": [

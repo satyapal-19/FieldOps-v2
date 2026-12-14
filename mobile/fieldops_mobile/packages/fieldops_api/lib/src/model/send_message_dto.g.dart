@@ -88,6 +88,8 @@ class _$SendMessageDto extends SendMessageDto {
   final num? latitude;
   @override
   final num? longitude;
+  @override
+  final num? accuracyM;
 
   factory _$SendMessageDto([void Function(SendMessageDtoBuilder)? updates]) =>
       (SendMessageDtoBuilder()..update(updates))._build();
@@ -99,7 +101,8 @@ class _$SendMessageDto extends SendMessageDto {
       this.uploadId,
       this.durationSec,
       this.latitude,
-      this.longitude})
+      this.longitude,
+      this.accuracyM})
       : super._();
   @override
   SendMessageDto rebuild(void Function(SendMessageDtoBuilder) updates) =>
@@ -118,7 +121,8 @@ class _$SendMessageDto extends SendMessageDto {
         uploadId == other.uploadId &&
         durationSec == other.durationSec &&
         latitude == other.latitude &&
-        longitude == other.longitude;
+        longitude == other.longitude &&
+        accuracyM == other.accuracyM;
   }
 
   @override
@@ -131,6 +135,7 @@ class _$SendMessageDto extends SendMessageDto {
     _$hash = $jc(_$hash, durationSec.hashCode);
     _$hash = $jc(_$hash, latitude.hashCode);
     _$hash = $jc(_$hash, longitude.hashCode);
+    _$hash = $jc(_$hash, accuracyM.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -144,7 +149,8 @@ class _$SendMessageDto extends SendMessageDto {
           ..add('uploadId', uploadId)
           ..add('durationSec', durationSec)
           ..add('latitude', latitude)
-          ..add('longitude', longitude))
+          ..add('longitude', longitude)
+          ..add('accuracyM', accuracyM))
         .toString();
   }
 }
@@ -181,6 +187,10 @@ class SendMessageDtoBuilder
   num? get longitude => _$this._longitude;
   set longitude(num? longitude) => _$this._longitude = longitude;
 
+  num? _accuracyM;
+  num? get accuracyM => _$this._accuracyM;
+  set accuracyM(num? accuracyM) => _$this._accuracyM = accuracyM;
+
   SendMessageDtoBuilder() {
     SendMessageDto._defaults(this);
   }
@@ -195,6 +205,7 @@ class SendMessageDtoBuilder
       _durationSec = $v.durationSec;
       _latitude = $v.latitude;
       _longitude = $v.longitude;
+      _accuracyM = $v.accuracyM;
       _$v = null;
     }
     return this;
@@ -225,6 +236,7 @@ class SendMessageDtoBuilder
           durationSec: durationSec,
           latitude: latitude,
           longitude: longitude,
+          accuracyM: accuracyM,
         );
     replace(_$result);
     return _$result;

@@ -117,6 +117,8 @@ class _$SubmitComplaintDto extends SubmitComplaintDto {
   final num? lat;
   @override
   final num? lng;
+  @override
+  final num? accuracyM;
 
   factory _$SubmitComplaintDto(
           [void Function(SubmitComplaintDtoBuilder)? updates]) =>
@@ -130,7 +132,8 @@ class _$SubmitComplaintDto extends SubmitComplaintDto {
       this.citizenPhone,
       this.wardId,
       this.lat,
-      this.lng})
+      this.lng,
+      this.accuracyM})
       : super._();
   @override
   SubmitComplaintDto rebuild(
@@ -152,7 +155,8 @@ class _$SubmitComplaintDto extends SubmitComplaintDto {
         citizenPhone == other.citizenPhone &&
         wardId == other.wardId &&
         lat == other.lat &&
-        lng == other.lng;
+        lng == other.lng &&
+        accuracyM == other.accuracyM;
   }
 
   @override
@@ -166,6 +170,7 @@ class _$SubmitComplaintDto extends SubmitComplaintDto {
     _$hash = $jc(_$hash, wardId.hashCode);
     _$hash = $jc(_$hash, lat.hashCode);
     _$hash = $jc(_$hash, lng.hashCode);
+    _$hash = $jc(_$hash, accuracyM.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -180,7 +185,8 @@ class _$SubmitComplaintDto extends SubmitComplaintDto {
           ..add('citizenPhone', citizenPhone)
           ..add('wardId', wardId)
           ..add('lat', lat)
-          ..add('lng', lng))
+          ..add('lng', lng)
+          ..add('accuracyM', accuracyM))
         .toString();
   }
 }
@@ -222,6 +228,10 @@ class SubmitComplaintDtoBuilder
   num? get lng => _$this._lng;
   set lng(num? lng) => _$this._lng = lng;
 
+  num? _accuracyM;
+  num? get accuracyM => _$this._accuracyM;
+  set accuracyM(num? accuracyM) => _$this._accuracyM = accuracyM;
+
   SubmitComplaintDtoBuilder() {
     SubmitComplaintDto._defaults(this);
   }
@@ -237,6 +247,7 @@ class SubmitComplaintDtoBuilder
       _wardId = $v.wardId;
       _lat = $v.lat;
       _lng = $v.lng;
+      _accuracyM = $v.accuracyM;
       _$v = null;
     }
     return this;
@@ -268,6 +279,7 @@ class SubmitComplaintDtoBuilder
           wardId: wardId,
           lat: lat,
           lng: lng,
+          accuracyM: accuracyM,
         );
     replace(_$result);
     return _$result;

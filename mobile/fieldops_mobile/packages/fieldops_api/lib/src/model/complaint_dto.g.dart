@@ -197,6 +197,8 @@ class _$ComplaintDto extends ComplaintDto {
   @override
   final num? lng;
   @override
+  final num? accuracyM;
+  @override
   final DateTime? resolvedAt;
   @override
   final num version;
@@ -219,6 +221,7 @@ class _$ComplaintDto extends ComplaintDto {
       this.citizenPhone,
       this.lat,
       this.lng,
+      this.accuracyM,
       this.resolvedAt,
       required this.version,
       required this.createdAt,
@@ -245,6 +248,7 @@ class _$ComplaintDto extends ComplaintDto {
         citizenPhone == other.citizenPhone &&
         lat == other.lat &&
         lng == other.lng &&
+        accuracyM == other.accuracyM &&
         resolvedAt == other.resolvedAt &&
         version == other.version &&
         createdAt == other.createdAt &&
@@ -264,6 +268,7 @@ class _$ComplaintDto extends ComplaintDto {
     _$hash = $jc(_$hash, citizenPhone.hashCode);
     _$hash = $jc(_$hash, lat.hashCode);
     _$hash = $jc(_$hash, lng.hashCode);
+    _$hash = $jc(_$hash, accuracyM.hashCode);
     _$hash = $jc(_$hash, resolvedAt.hashCode);
     _$hash = $jc(_$hash, version.hashCode);
     _$hash = $jc(_$hash, createdAt.hashCode);
@@ -285,6 +290,7 @@ class _$ComplaintDto extends ComplaintDto {
           ..add('citizenPhone', citizenPhone)
           ..add('lat', lat)
           ..add('lng', lng)
+          ..add('accuracyM', accuracyM)
           ..add('resolvedAt', resolvedAt)
           ..add('version', version)
           ..add('createdAt', createdAt)
@@ -338,6 +344,10 @@ class ComplaintDtoBuilder
   num? get lng => _$this._lng;
   set lng(num? lng) => _$this._lng = lng;
 
+  num? _accuracyM;
+  num? get accuracyM => _$this._accuracyM;
+  set accuracyM(num? accuracyM) => _$this._accuracyM = accuracyM;
+
   DateTime? _resolvedAt;
   DateTime? get resolvedAt => _$this._resolvedAt;
   set resolvedAt(DateTime? resolvedAt) => _$this._resolvedAt = resolvedAt;
@@ -371,6 +381,7 @@ class ComplaintDtoBuilder
       _citizenPhone = $v.citizenPhone;
       _lat = $v.lat;
       _lng = $v.lng;
+      _accuracyM = $v.accuracyM;
       _resolvedAt = $v.resolvedAt;
       _version = $v.version;
       _createdAt = $v.createdAt;
@@ -413,6 +424,7 @@ class ComplaintDtoBuilder
             citizenPhone: citizenPhone,
             lat: lat,
             lng: lng,
+            accuracyM: accuracyM,
             resolvedAt: resolvedAt,
             version: BuiltValueNullFieldError.checkNotNull(
                 version, r'ComplaintDto', 'version'),

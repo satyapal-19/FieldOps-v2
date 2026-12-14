@@ -23,6 +23,7 @@ part 'complaint_dto.g.dart';
 /// * [citizenPhone] - Masked unless you may call back
 /// * [lat] 
 /// * [lng] 
+/// * [accuracyM] - GPS accuracy in metres
 /// * [resolvedAt] 
 /// * [version] 
 /// * [createdAt] 
@@ -61,6 +62,10 @@ abstract class ComplaintDto implements Built<ComplaintDto, ComplaintDtoBuilder> 
 
   @BuiltValueField(wireName: r'lng')
   num? get lng;
+
+  /// GPS accuracy in metres
+  @BuiltValueField(wireName: r'accuracyM')
+  num? get accuracyM;
 
   @BuiltValueField(wireName: r'resolvedAt')
   DateTime? get resolvedAt;
@@ -146,6 +151,11 @@ class _$ComplaintDtoSerializer implements PrimitiveSerializer<ComplaintDto> {
     yield r'lng';
     yield object.lng == null ? null : serializers.serialize(
       object.lng,
+      specifiedType: const FullType.nullable(num),
+    );
+    yield r'accuracyM';
+    yield object.accuracyM == null ? null : serializers.serialize(
+      object.accuracyM,
       specifiedType: const FullType.nullable(num),
     );
     yield r'resolvedAt';
@@ -267,6 +277,14 @@ class _$ComplaintDtoSerializer implements PrimitiveSerializer<ComplaintDto> {
           ) as num?;
           if (valueDes == null) continue;
           result.lng = valueDes;
+          break;
+        case r'accuracyM':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(num),
+          ) as num?;
+          if (valueDes == null) continue;
+          result.accuracyM = valueDes;
           break;
         case r'resolvedAt':
           final valueDes = serializers.deserialize(

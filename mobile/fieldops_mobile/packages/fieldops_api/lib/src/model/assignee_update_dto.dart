@@ -18,6 +18,7 @@ part 'assignee_update_dto.g.dart';
 /// * [photoKey] - Storage key from the upload endpoint (after-photo on SUBMIT)
 /// * [lat] 
 /// * [lng] 
+/// * [accuracyM] - GPS accuracy in metres; leave out if unknown
 @BuiltValue()
 abstract class AssigneeUpdateDto implements Built<AssigneeUpdateDto, AssigneeUpdateDtoBuilder> {
   /// Idempotency key from the phone; a retry changes nothing
@@ -41,6 +42,10 @@ abstract class AssigneeUpdateDto implements Built<AssigneeUpdateDto, AssigneeUpd
 
   @BuiltValueField(wireName: r'lng')
   num? get lng;
+
+  /// GPS accuracy in metres; leave out if unknown
+  @BuiltValueField(wireName: r'accuracyM')
+  num? get accuracyM;
 
   AssigneeUpdateDto._();
 
@@ -100,6 +105,13 @@ class _$AssigneeUpdateDtoSerializer implements PrimitiveSerializer<AssigneeUpdat
       yield r'lng';
       yield serializers.serialize(
         object.lng,
+        specifiedType: const FullType(num),
+      );
+    }
+    if (object.accuracyM != null) {
+      yield r'accuracyM';
+      yield serializers.serialize(
+        object.accuracyM,
         specifiedType: const FullType(num),
       );
     }
@@ -167,6 +179,13 @@ class _$AssigneeUpdateDtoSerializer implements PrimitiveSerializer<AssigneeUpdat
             specifiedType: const FullType(num),
           ) as num;
           result.lng = valueDes;
+          break;
+        case r'accuracyM':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
+          result.accuracyM = valueDes;
           break;
         default:
           unhandled.add(key);

@@ -93,6 +93,8 @@ class _$MessageDto extends MessageDto {
   @override
   final num? longitude;
   @override
+  final num? accuracyM;
+  @override
   final DateTime createdAt;
 
   factory _$MessageDto([void Function(MessageDtoBuilder)? updates]) =>
@@ -108,6 +110,7 @@ class _$MessageDto extends MessageDto {
       this.durationSec,
       this.latitude,
       this.longitude,
+      this.accuracyM,
       required this.createdAt})
       : super._();
   @override
@@ -130,6 +133,7 @@ class _$MessageDto extends MessageDto {
         durationSec == other.durationSec &&
         latitude == other.latitude &&
         longitude == other.longitude &&
+        accuracyM == other.accuracyM &&
         createdAt == other.createdAt;
   }
 
@@ -145,6 +149,7 @@ class _$MessageDto extends MessageDto {
     _$hash = $jc(_$hash, durationSec.hashCode);
     _$hash = $jc(_$hash, latitude.hashCode);
     _$hash = $jc(_$hash, longitude.hashCode);
+    _$hash = $jc(_$hash, accuracyM.hashCode);
     _$hash = $jc(_$hash, createdAt.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
@@ -162,6 +167,7 @@ class _$MessageDto extends MessageDto {
           ..add('durationSec', durationSec)
           ..add('latitude', latitude)
           ..add('longitude', longitude)
+          ..add('accuracyM', accuracyM)
           ..add('createdAt', createdAt))
         .toString();
   }
@@ -207,6 +213,10 @@ class MessageDtoBuilder implements Builder<MessageDto, MessageDtoBuilder> {
   num? get longitude => _$this._longitude;
   set longitude(num? longitude) => _$this._longitude = longitude;
 
+  num? _accuracyM;
+  num? get accuracyM => _$this._accuracyM;
+  set accuracyM(num? accuracyM) => _$this._accuracyM = accuracyM;
+
   DateTime? _createdAt;
   DateTime? get createdAt => _$this._createdAt;
   set createdAt(DateTime? createdAt) => _$this._createdAt = createdAt;
@@ -227,6 +237,7 @@ class MessageDtoBuilder implements Builder<MessageDto, MessageDtoBuilder> {
       _durationSec = $v.durationSec;
       _latitude = $v.latitude;
       _longitude = $v.longitude;
+      _accuracyM = $v.accuracyM;
       _createdAt = $v.createdAt;
       _$v = null;
     }
@@ -262,6 +273,7 @@ class MessageDtoBuilder implements Builder<MessageDto, MessageDtoBuilder> {
           durationSec: durationSec,
           latitude: latitude,
           longitude: longitude,
+          accuracyM: accuracyM,
           createdAt: BuiltValueNullFieldError.checkNotNull(
               createdAt, r'MessageDto', 'createdAt'),
         );

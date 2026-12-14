@@ -14,6 +14,7 @@ Name | Type | Description | Notes
 **photoKey** | **String** | Storage key from the upload endpoint (after-photo on SUBMIT) | [optional] 
 **lat** | **num** |  | [optional] 
 **lng** | **num** |  | [optional] 
+**accuracyM** | **num** | GPS accuracy in metres; leave out if unknown | [optional] 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

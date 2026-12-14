@@ -224,6 +224,14 @@
     "PRIVACY_OWN_ANSWER_STANDS": {
       "en": "This person said no in the app; only they can change that",
       "mr": "या व्यक्तीने अ‍ॅपमध्ये नकार दिला आहे; तो फक्त तीच व्यक्ती बदलू शकते"
+    },
+    "ASSIGNMENT_HAS_ATTENDANCE": {
+      "en": "Attendance is already recorded for this placement, so it cannot be removed",
+      "mr": "या नेमणुकीसाठी हजेरी नोंदली गेली आहे, त्यामुळे ती काढता येत नाही"
+    },
+    "ASSIGNMENT_HAS_TEAM": {
+      "en": "Workers are placed under this inspector that day; remove or move them first",
+      "mr": "त्या दिवशी या निरीक्षकाखाली कामगार नेमलेले आहेत; आधी त्यांची नेमणूक काढा किंवा बदला"
     }
   }
 }

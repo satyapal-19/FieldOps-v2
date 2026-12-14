@@ -75,6 +75,8 @@ class _$AssigneeUpdateDto extends AssigneeUpdateDto {
   final num? lat;
   @override
   final num? lng;
+  @override
+  final num? accuracyM;
 
   factory _$AssigneeUpdateDto(
           [void Function(AssigneeUpdateDtoBuilder)? updates]) =>
@@ -86,7 +88,8 @@ class _$AssigneeUpdateDto extends AssigneeUpdateDto {
       this.note,
       this.photoKey,
       this.lat,
-      this.lng})
+      this.lng,
+      this.accuracyM})
       : super._();
   @override
   AssigneeUpdateDto rebuild(void Function(AssigneeUpdateDtoBuilder) updates) =>
@@ -105,7 +108,8 @@ class _$AssigneeUpdateDto extends AssigneeUpdateDto {
         note == other.note &&
         photoKey == other.photoKey &&
         lat == other.lat &&
-        lng == other.lng;
+        lng == other.lng &&
+        accuracyM == other.accuracyM;
   }
 
   @override
@@ -117,6 +121,7 @@ class _$AssigneeUpdateDto extends AssigneeUpdateDto {
     _$hash = $jc(_$hash, photoKey.hashCode);
     _$hash = $jc(_$hash, lat.hashCode);
     _$hash = $jc(_$hash, lng.hashCode);
+    _$hash = $jc(_$hash, accuracyM.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -129,7 +134,8 @@ class _$AssigneeUpdateDto extends AssigneeUpdateDto {
           ..add('note', note)
           ..add('photoKey', photoKey)
           ..add('lat', lat)
-          ..add('lng', lng))
+          ..add('lng', lng)
+          ..add('accuracyM', accuracyM))
         .toString();
   }
 }
@@ -162,6 +168,10 @@ class AssigneeUpdateDtoBuilder
   num? get lng => _$this._lng;
   set lng(num? lng) => _$this._lng = lng;
 
+  num? _accuracyM;
+  num? get accuracyM => _$this._accuracyM;
+  set accuracyM(num? accuracyM) => _$this._accuracyM = accuracyM;
+
   AssigneeUpdateDtoBuilder() {
     AssigneeUpdateDto._defaults(this);
   }
@@ -175,6 +185,7 @@ class AssigneeUpdateDtoBuilder
       _photoKey = $v.photoKey;
       _lat = $v.lat;
       _lng = $v.lng;
+      _accuracyM = $v.accuracyM;
       _$v = null;
     }
     return this;
@@ -204,6 +215,7 @@ class AssigneeUpdateDtoBuilder
           photoKey: photoKey,
           lat: lat,
           lng: lng,
+          accuracyM: accuracyM,
         );
     replace(_$result);
     return _$result;

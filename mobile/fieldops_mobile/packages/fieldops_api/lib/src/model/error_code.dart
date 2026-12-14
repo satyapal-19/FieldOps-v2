@@ -65,6 +65,10 @@ class ErrorCode extends EnumClass {
   static const ErrorCode ROSTER_WORKER_TAKEN = _$ROSTER_WORKER_TAKEN;
   @BuiltValueEnumConst(wireName: r'ASSIGNMENT_EXISTS')
   static const ErrorCode ASSIGNMENT_EXISTS = _$ASSIGNMENT_EXISTS;
+  @BuiltValueEnumConst(wireName: r'ASSIGNMENT_HAS_ATTENDANCE')
+  static const ErrorCode ASSIGNMENT_HAS_ATTENDANCE = _$ASSIGNMENT_HAS_ATTENDANCE;
+  @BuiltValueEnumConst(wireName: r'ASSIGNMENT_HAS_TEAM')
+  static const ErrorCode ASSIGNMENT_HAS_TEAM = _$ASSIGNMENT_HAS_TEAM;
   @BuiltValueEnumConst(wireName: r'HOLIDAY_DATE_TAKEN')
   static const ErrorCode HOLIDAY_DATE_TAKEN = _$HOLIDAY_DATE_TAKEN;
   @BuiltValueEnumConst(wireName: r'LEAVE_OVERLAP')

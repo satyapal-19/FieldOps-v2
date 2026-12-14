@@ -17,6 +17,7 @@ Name | Type | Description | Notes
 **durationSec** | **num** |  | 
 **latitude** | **num** |  | 
 **longitude** | **num** |  | 
+**accuracyM** | **num** | GPS accuracy in metres | 
 **createdAt** | [**DateTime**](DateTime.md) |  | 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)

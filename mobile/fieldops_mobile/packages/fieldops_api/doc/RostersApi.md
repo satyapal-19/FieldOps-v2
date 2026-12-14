@@ -9,6 +9,7 @@ All URIs are relative to *http://localhost*
 
 Method | HTTP request | Description
 ------------- | ------------- | -------------
+[**placementsControllerRemove**](RostersApi.md#placementscontrollerremove) | **DELETE** /api/v1/assignments/{id} | Take someone off a day&#39;s plan (today or later, before any attendance)
 [**rostersControllerApprove**](RostersApi.md#rosterscontrollerapprove) | **POST** /api/v1/assignments/{id}/approve | Approve a self-service assignment (never your own)
 [**rostersControllerAssign**](RostersApi.md#rosterscontrollerassign) | **POST** /api/v1/assignments | Place an inspector in a ward or a worker in a team for a day (approved at once)
 [**rostersControllerCreateRoster**](RostersApi.md#rosterscontrollercreateroster) | **POST** /api/v1/rosters/standing | Put a worker in an inspector&#39;s standing squad (ward from the inspector)
@@ -18,6 +19,48 @@ Method | HTTP request | Description
 [**rostersControllerSelfAssign**](RostersApi.md#rosterscontrollerselfassign) | **POST** /api/v1/assignments/self | Self-pick a ward (inspector) or self-join a team (worker); starts unapproved
 [**rostersControllerUpdateRoster**](RostersApi.md#rosterscontrollerupdateroster) | **PATCH** /api/v1/rosters/standing/{id} | Move a worker to another inspector, or (de)activate the row
 
+
+# **placementsControllerRemove**
+> placementsControllerRemove(id)
+
+Take someone off a day's plan (today or later, before any attendance)
+
+An inspector can be removed once no workers are placed under them that day.
+
+### Example
+```dart
+import 'package:fieldops_api/api.dart';
+
+final api = FieldopsApi().getRostersApi();
+final String id = id_example; // String | 
+
+try {
+    api.placementsControllerRemove(id);
+} catch on DioException (e) {
+    print('Exception when calling RostersApi->placementsControllerRemove: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **id** | **String**|  | 
+
+### Return type
+
+void (empty response body)
+
+### Authorization
+
+[bearer](../README.md#bearer)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **rostersControllerApprove**
 > AssignmentDto rostersControllerApprove(id, approveAssignmentDto)

@@ -1274,6 +1274,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assignments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Take someone off a day's plan (today or later, before any attendance)
+         * @description An inspector can be removed once no workers are placed under them that day.
+         */
+        delete: operations["PlacementsController_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/staff/{id}/route": {
         parameters: {
             query?: never;
@@ -1685,7 +1705,7 @@ export interface components {
             pendingMigrations: boolean;
         };
         /** @enum {string} */
-        ErrorCode: "VALIDATION_FAILED" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "VERSION_CONFLICT" | "PAYLOAD_TOO_LARGE" | "RULE_VIOLATION" | "RATE_LIMITED" | "HTTP_ERROR" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR" | "AUTH_INVALID_CREDENTIALS" | "AUTH_OTP_INVALID" | "AUTH_OTP_EXPIRED" | "AUTH_OTP_TOO_MANY_ATTEMPTS" | "AUTH_OTP_RATE_LIMITED" | "AUTH_OTP_DELIVERY_UNAVAILABLE" | "AUTH_SESSION_REVOKED" | "AUTH_ACCOUNT_INACTIVE" | "AUTH_ACCOUNT_LOCKED" | "AUTH_WEAK_PASSWORD" | "STAFF_IDENTITY_TAKEN" | "STAFF_HAS_REPORTS" | "OFFICE_CODE_TAKEN" | "ROSTER_WORKER_TAKEN" | "ASSIGNMENT_EXISTS" | "HOLIDAY_DATE_TAKEN" | "LEAVE_OVERLAP" | "REGULARIZATION_EXISTS" | "WARD_CODE_TAKEN" | "INVALID_BOUNDARY" | "OUTSIDE_WARD" | "NO_ASSIGNMENT" | "ASSIGNMENT_NOT_APPROVED" | "OUTSIDE_GEOFENCE" | "LOCATION_TOO_INACCURATE" | "OUTSIDE_SHIFT_WINDOW" | "ALREADY_CHECKED_IN" | "ALREADY_CHECKED_OUT" | "NOT_CHECKED_IN" | "ON_LEAVE" | "CHALLENGE_INVALID" | "CHALLENGE_EXPIRED" | "FACE_MISMATCH" | "SPOT_CHECK_CLOSED" | "COPRESENCE_FAILED" | "FACE_PROVIDER_UNAVAILABLE" | "FACE_NOT_ENROLLED" | "FACE_ENROL_PHOTO_UNUSABLE" | "FACE_ENROL_LIMIT_REACHED" | "AADHAAR_CAPTURE_FAILED" | "AADHAAR_IDENTITY_MISSING" | "PRIVACY_CONSENT_MISSING" | "PRIVACY_NOTICE_CHANGED" | "PRIVACY_OWN_ANSWER_STANDS";
+        ErrorCode: "VALIDATION_FAILED" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "VERSION_CONFLICT" | "PAYLOAD_TOO_LARGE" | "RULE_VIOLATION" | "RATE_LIMITED" | "HTTP_ERROR" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR" | "AUTH_INVALID_CREDENTIALS" | "AUTH_OTP_INVALID" | "AUTH_OTP_EXPIRED" | "AUTH_OTP_TOO_MANY_ATTEMPTS" | "AUTH_OTP_RATE_LIMITED" | "AUTH_OTP_DELIVERY_UNAVAILABLE" | "AUTH_SESSION_REVOKED" | "AUTH_ACCOUNT_INACTIVE" | "AUTH_ACCOUNT_LOCKED" | "AUTH_WEAK_PASSWORD" | "STAFF_IDENTITY_TAKEN" | "STAFF_HAS_REPORTS" | "OFFICE_CODE_TAKEN" | "ROSTER_WORKER_TAKEN" | "ASSIGNMENT_EXISTS" | "ASSIGNMENT_HAS_ATTENDANCE" | "ASSIGNMENT_HAS_TEAM" | "HOLIDAY_DATE_TAKEN" | "LEAVE_OVERLAP" | "REGULARIZATION_EXISTS" | "WARD_CODE_TAKEN" | "INVALID_BOUNDARY" | "OUTSIDE_WARD" | "NO_ASSIGNMENT" | "ASSIGNMENT_NOT_APPROVED" | "OUTSIDE_GEOFENCE" | "LOCATION_TOO_INACCURATE" | "OUTSIDE_SHIFT_WINDOW" | "ALREADY_CHECKED_IN" | "ALREADY_CHECKED_OUT" | "NOT_CHECKED_IN" | "ON_LEAVE" | "CHALLENGE_INVALID" | "CHALLENGE_EXPIRED" | "FACE_MISMATCH" | "SPOT_CHECK_CLOSED" | "COPRESENCE_FAILED" | "FACE_PROVIDER_UNAVAILABLE" | "FACE_NOT_ENROLLED" | "FACE_ENROL_PHOTO_UNUSABLE" | "FACE_ENROL_LIMIT_REACHED" | "AADHAAR_CAPTURE_FAILED" | "AADHAAR_IDENTITY_MISSING" | "PRIVACY_CONSENT_MISSING" | "PRIVACY_NOTICE_CHANGED" | "PRIVACY_OWN_ANSWER_STANDS";
         ProblemDetailsDto: {
             /** @example urn:fieldops:error:NOT_FOUND */
             type: string;
@@ -2770,6 +2790,11 @@ export interface components {
             lat?: number;
             /** @example 74.5815 */
             lng?: number;
+            /**
+             * @description GPS accuracy in metres; leave out if unknown
+             * @example 8.5
+             */
+            accuracyM?: number;
         };
         SupervisorActionDto: {
             /** @example 3 */
@@ -2827,6 +2852,11 @@ export interface components {
             lat?: number;
             /** @example 74.5815 */
             lng?: number;
+            /**
+             * @description GPS accuracy in metres; leave out if unknown
+             * @example 8.5
+             */
+            accuracyM?: number;
         };
         PublicComplaintDto: {
             /** @example SMK-2026-7K3QX9 */
@@ -2859,6 +2889,8 @@ export interface components {
             citizenPhone: string | null;
             lat: number | null;
             lng: number | null;
+            /** @description GPS accuracy in metres */
+            accuracyM: number | null;
             /** Format: date-time */
             resolvedAt: string | null;
             version: number;
@@ -3104,6 +3136,11 @@ export interface components {
             lastLatitude?: number;
             /** @example 74.5852 */
             lastLongitude?: number;
+            /**
+             * @description GPS accuracy in metres of that position; leave out if unknown
+             * @example 8.5
+             */
+            lastAccuracyM?: number;
         };
         TamperBatchDto: {
             events: components["schemas"]["TamperEventDto"][];
@@ -3469,6 +3506,8 @@ export interface components {
             durationSec: number | null;
             latitude: number | null;
             longitude: number | null;
+            /** @description GPS accuracy in metres */
+            accuracyM: number | null;
             /** Format: date-time */
             createdAt: string;
         };
@@ -3491,6 +3530,11 @@ export interface components {
             durationSec?: number;
             latitude?: number;
             longitude?: number;
+            /**
+             * @description LOCATION: GPS accuracy in metres; leave out if unknown
+             * @example 8.5
+             */
+            accuracyM?: number;
         };
         DirectDto: {
             /** Format: uuid */
@@ -8441,6 +8485,50 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    PlacementsController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description ASSIGNMENT_HAS_ATTENDANCE or ASSIGNMENT_HAS_TEAM */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

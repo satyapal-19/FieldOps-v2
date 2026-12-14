@@ -21,6 +21,7 @@ part 'message_dto.g.dart';
 /// * [durationSec] 
 /// * [latitude] 
 /// * [longitude] 
+/// * [accuracyM] - GPS accuracy in metres
 /// * [createdAt] 
 @BuiltValue()
 abstract class MessageDto implements Built<MessageDto, MessageDtoBuilder> {
@@ -52,6 +53,10 @@ abstract class MessageDto implements Built<MessageDto, MessageDtoBuilder> {
 
   @BuiltValueField(wireName: r'longitude')
   num? get longitude;
+
+  /// GPS accuracy in metres
+  @BuiltValueField(wireName: r'accuracyM')
+  num? get accuracyM;
 
   @BuiltValueField(wireName: r'createdAt')
   DateTime get createdAt;
@@ -122,6 +127,11 @@ class _$MessageDtoSerializer implements PrimitiveSerializer<MessageDto> {
     yield r'longitude';
     yield object.longitude == null ? null : serializers.serialize(
       object.longitude,
+      specifiedType: const FullType.nullable(num),
+    );
+    yield r'accuracyM';
+    yield object.accuracyM == null ? null : serializers.serialize(
+      object.accuracyM,
       specifiedType: const FullType.nullable(num),
     );
     yield r'createdAt';
@@ -218,6 +228,14 @@ class _$MessageDtoSerializer implements PrimitiveSerializer<MessageDto> {
           ) as num?;
           if (valueDes == null) continue;
           result.longitude = valueDes;
+          break;
+        case r'accuracyM':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(num),
+          ) as num?;
+          if (valueDes == null) continue;
+          result.accuracyM = valueDes;
           break;
         case r'createdAt':
           final valueDes = serializers.deserialize(

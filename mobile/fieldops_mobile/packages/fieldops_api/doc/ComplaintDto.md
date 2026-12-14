@@ -18,6 +18,7 @@ Name | Type | Description | Notes
 **citizenPhone** | **String** | Masked unless you may call back | 
 **lat** | **num** |  | 
 **lng** | **num** |  | 
+**accuracyM** | **num** | GPS accuracy in metres | 
 **resolvedAt** | [**DateTime**](DateTime.md) |  | 
 **version** | **num** |  | 
 **createdAt** | [**DateTime**](DateTime.md) |  | 
