@@ -19,7 +19,7 @@ export function ComplaintForm({ wards }: { wards: Ward[] }) {
   // One id per form: a double tap or a retry files the complaint once.
   const [clientUuid, setClientUuid] = useState(() => crypto.randomUUID());
   const [f, setF] = useState({ category: 'GARBAGE' as Category, description: '', wardId: '', citizenName: '', citizenPhone: '' });
-  const [point, setPoint] = useState<{ lat: number; lng: number } | null>(null);
+  const [point, setPoint] = useState<{ lat: number; lng: number; accuracyM?: number } | null>(null);
   const [locating, setLocating] = useState(false);
 
   const submit = useMutation({
@@ -35,6 +35,7 @@ export function ComplaintForm({ wards }: { wards: Ward[] }) {
             citizenPhone: f.citizenPhone.trim() || undefined,
             lat: point?.lat,
             lng: point?.lng,
+            accuracyM: point?.accuracyM,
           },
         }),
       ),
@@ -45,7 +46,13 @@ export function ComplaintForm({ wards }: { wards: Ward[] }) {
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       (p) => {
-        setPoint({ lat: Number(p.coords.latitude.toFixed(6)), lng: Number(p.coords.longitude.toFixed(6)) });
+        const { latitude, longitude, accuracy } = p.coords;
+        setPoint({
+          lat: Number(latitude.toFixed(6)),
+          lng: Number(longitude.toFixed(6)),
+          // Computers without GPS can be off by many km; the API takes at most 100 km.
+          accuracyM: accuracy > 0 ? Math.min(Number(accuracy.toFixed(1)), 100_000) : undefined,
+        });
         setLocating(false);
       },
       () => setLocating(false),
@@ -106,7 +113,7 @@ export function ComplaintForm({ wards }: { wards: Ward[] }) {
             options={wards.map((w) => ({ value: w.id, label: `${w.code} · ${pick({ en: w.name, mr: w.nameMr })}` }))}
           />
         </Field>
-        <Field label={L('Location', 'ठिकाण')} hint={point ? `${point.lat}, ${point.lng}` : undefined}>
+        <Field label={L('Location', 'ठिकाण')} hint={point ? `${point.lat}, ${point.lng}${point.accuracyM ? ` (±${Math.round(point.accuracyM)} m)` : ''}` : undefined}>
           <button type="button" className="btn-secondary mt-1 w-full py-2" onClick={locate} disabled={locating}>
             {point ? L('Location added ✓', 'ठिकाण जोडले ✓') : locating ? t('loading') : L('Use my current location', 'माझे सध्याचे ठिकाण वापरा')}
           </button>

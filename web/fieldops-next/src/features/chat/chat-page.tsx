@@ -172,7 +172,7 @@ export function ChatPage() {
                           rel="noreferrer"
                           href={`https://www.openstreetmap.org/?mlat=${m.latitude}&mlon=${m.longitude}#map=18/${m.latitude}/${m.longitude}`}
                         >
-                          📍 {m.latitude.toFixed(5)}, {m.longitude.toFixed(5)}
+                          📍 {m.latitude.toFixed(5)}, {m.longitude.toFixed(5)} {m.accuracyM !== null ? `(±${Math.round(m.accuracyM)} m)` : ''}
                         </a>
                       ) : null}
                       <p className="mt-1 text-right text-[10px] text-slate-500">{istDateTime(m.createdAt, lang)}</p>

@@ -11,6 +11,7 @@ import 'package:workmanager/workmanager.dart';
 import '../api/api_service.dart';
 import '../outbox/outbox_service.dart';
 import '../outbox/sqlite_outbox_store.dart';
+import 'gps_accuracy.dart';
 
 const _pingTask = 'smkmc_location_ping';
 const _syncTask = 'smkmc_outbox_sync';
@@ -114,7 +115,8 @@ class LocationPingService {
         ..startedAt = (startedAt ?? DateTime.now()).toUtc()
         ..resolvedAt = resolvedAt?.toUtc()
         ..lastLatitude = last?.latitude
-        ..lastLongitude = last?.longitude);
+        ..lastLongitude = last?.longitude
+        ..lastAccuracyM = sendableAccuracy(last?.accuracy));
 
   OutboxService? get _outbox =>
       Get.isRegistered<OutboxService>() ? Get.find<OutboxService>() : null;

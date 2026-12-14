@@ -8,6 +8,7 @@ import '../../../core/api/api_service.dart';
 import '../../../core/controllers/auth_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/notify.dart';
+import '../../../core/services/gps_accuracy.dart';
 
 /// Staff report a civic problem they see on their round through the same
 /// public complaint endpoint citizens use; the ward office turns it into a task.
@@ -70,7 +71,8 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
           ..citizenPhone = _auth.phone
           ..wardId = _auth.profile.value?.homeWardId
           ..lat = _pos?.latitude
-          ..lng = _pos?.longitude),
+          ..lng = _pos?.longitude
+          ..accuracyM = sendableAccuracy(_pos?.accuracy)),
       );
       setState(() {
         _trackingId = res.data!.trackingId;
