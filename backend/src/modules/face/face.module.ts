@@ -12,6 +12,7 @@ import {
   UnconfiguredSigner,
   XmlDsigSigner,
 } from './aadhaar/aadhaar-gateways';
+import { NotificationsModule } from '../notifications/notifications.module';
 import { ConsentRecordsModule } from '../privacy/consent-records';
 import { StaffModule } from '../staff/staff.module';
 import { FaceTemplate } from './entities/face-template.entity';
@@ -29,7 +30,7 @@ import { OnnxFaceEngine } from './local/onnx-face.engine';
  * To plug in a real implementation, override the matching provider token below.
  */
 @Module({
-  imports: [TypeOrmModule.forFeature([FaceTemplate]), StaffModule, ConsentRecordsModule],
+  imports: [TypeOrmModule.forFeature([FaceTemplate]), StaffModule, ConsentRecordsModule, NotificationsModule],
   controllers: [FaceController],
   providers: [
     FaceTemplatesRepository,

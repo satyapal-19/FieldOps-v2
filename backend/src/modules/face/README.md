@@ -27,7 +27,8 @@ answers `FACE_PROVIDER_UNAVAILABLE` until they are there; no restart is needed a
 Do not use the other files in the AuraFace repository (`2d106det.onnx`, `scrfd_*`, `1k3d68.onnx`,
 `genderage.onnx`): they match InsightFace's non-commercial packs.
 
-Enrol with `POST /face/enrolments` (ADMIN, or WARD_INSPECTOR for field staff of their ward). The
+Enrol with `POST /face/enrolments` (ADMIN, WARD_INSPECTOR for field staff of their ward, or INSPECTOR
+for workers who report to them; the ward inspector is then notified). Only the first two may clear. The
 person must have agreed to the privacy notice first (`modules/privacy`), else
 `PRIVACY_CONSENT_MISSING`; refusing, withdrawing or leaving service erases the templates.
 `scripts/face-smoke.mjs` runs the real models through a local API; Jest cannot, because ONNX Runtime

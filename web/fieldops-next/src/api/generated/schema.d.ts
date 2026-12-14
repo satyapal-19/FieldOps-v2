@@ -465,6 +465,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My inbox, newest first, with the unread count (the app polls this) */
+        get: operations["NotificationsController_inbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark some or all of my messages read */
+        post: operations["NotificationsController_markRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/devices/push-token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Register this phone's FCM token for my pushes (after sign-in) */
+        put: operations["NotificationsController_register"];
+        post?: never;
+        /** Stop pushes to this phone (before sign-out) */
+        delete: operations["NotificationsController_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/rosters/standing": {
         parameters: {
             query?: never;
@@ -567,58 +619,6 @@ export interface paths {
         /** Create a day's assignments from the standing squads (safe to repeat) */
         post: operations["RostersController_generate"];
         delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/notifications": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** My inbox, newest first, with the unread count (the app polls this) */
-        get: operations["NotificationsController_inbox"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/notifications/read": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Mark some or all of my messages read */
-        post: operations["NotificationsController_markRead"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/devices/push-token": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Register this phone's FCM token for my pushes (after sign-in) */
-        put: operations["NotificationsController_register"];
-        post?: never;
-        /** Stop pushes to this phone (before sign-out) */
-        delete: operations["NotificationsController_remove"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2282,6 +2282,47 @@ export interface components {
             /** @description Base64 JPEG of the person's face (≤ 96000 chars); never stored */
             imageBase64: string;
         };
+        NotificationDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "SPOT_CHECK" | "ALERT" | "TASK" | "CHAT" | "REQUEST" | "SYSTEM";
+            /** @enum {string} */
+            priority: "HIGH" | "NORMAL";
+            title: string;
+            titleMr: string | null;
+            body: string | null;
+            bodyMr: string | null;
+            refType: string | null;
+            refId: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            readAt: string | null;
+        };
+        InboxDto: {
+            /** @description Newest first */
+            items: components["schemas"]["NotificationDto"][];
+            unreadCount: number;
+        };
+        MarkReadDto: {
+            /** @description These messages; omit with all=true */
+            ids?: string[];
+            /** @description Mark every unread message read */
+            all?: boolean;
+        };
+        MarkedDto: {
+            marked: number;
+        };
+        PushTokenDto: {
+            /** @description FCM registration token of this phone */
+            token: string;
+            /** @enum {string} */
+            platform: "ANDROID" | "IOS";
+        };
+        RemovePushTokenDto: {
+            token: string;
+        };
         StandingRosterDto: {
             /** Format: uuid */
             id: string;
@@ -2425,47 +2466,6 @@ export interface components {
             date: string;
             /** @description Rows created from standing squads */
             created: number;
-        };
-        NotificationDto: {
-            /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            kind: "SPOT_CHECK" | "ALERT" | "TASK" | "CHAT" | "REQUEST" | "SYSTEM";
-            /** @enum {string} */
-            priority: "HIGH" | "NORMAL";
-            title: string;
-            titleMr: string | null;
-            body: string | null;
-            bodyMr: string | null;
-            refType: string | null;
-            refId: string | null;
-            /** Format: date-time */
-            createdAt: string;
-            /** Format: date-time */
-            readAt: string | null;
-        };
-        InboxDto: {
-            /** @description Newest first */
-            items: components["schemas"]["NotificationDto"][];
-            unreadCount: number;
-        };
-        MarkReadDto: {
-            /** @description These messages; omit with all=true */
-            ids?: string[];
-            /** @description Mark every unread message read */
-            all?: boolean;
-        };
-        MarkedDto: {
-            marked: number;
-        };
-        PushTokenDto: {
-            /** @description FCM registration token of this phone */
-            token: string;
-            /** @enum {string} */
-            platform: "ANDROID" | "IOS";
-        };
-        RemovePushTokenDto: {
-            token: string;
         };
         ShiftDto: {
             /** Format: uuid */
@@ -5167,6 +5167,127 @@ export interface operations {
             };
         };
     };
+    NotificationsController_inbox: {
+        parameters: {
+            query?: {
+                unreadOnly?: boolean;
+                /** @description Older than this (paging back) */
+                before?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    NotificationsController_markRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkReadDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarkedDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    NotificationsController_register: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushTokenDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    NotificationsController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemovePushTokenDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
     RostersController_listRosters: {
         parameters: {
             query?: {
@@ -5684,127 +5805,6 @@ export interface operations {
             };
             /** @description RULE_VIOLATION */
             422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
-    NotificationsController_inbox: {
-        parameters: {
-            query?: {
-                unreadOnly?: boolean;
-                /** @description Older than this (paging back) */
-                before?: string;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InboxDto"];
-                };
-            };
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
-    NotificationsController_markRead: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MarkReadDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MarkedDto"];
-                };
-            };
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
-    NotificationsController_register: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PushTokenDto"];
-            };
-        };
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
-    NotificationsController_remove: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RemovePushTokenDto"];
-            };
-        };
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            401: {
                 headers: {
                     [name: string]: unknown;
                 };

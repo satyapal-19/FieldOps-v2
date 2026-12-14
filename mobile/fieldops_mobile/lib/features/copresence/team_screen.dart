@@ -10,6 +10,7 @@ import '../../core/ui/notify.dart';
 import '../attendance/attendance_rules.dart';
 import '../attendance/screens/checkin_flow_screen.dart';
 import 'add_worker_screen.dart';
+import 'enrol_face_screen.dart';
 
 class _Member {
   final StaffProfileDto person;
@@ -108,6 +109,14 @@ class _TeamScreenState extends State<TeamScreen> {
                     itemBuilder: (context, i) {
                       final m = team[i];
                       return ListTile(
+                        // Someone else's worker can be on the team for a day; only their own inspector enrols them.
+                        leading: m.person.reportsToId == Get.find<AuthController>().staffId
+                            ? IconButton(
+                                tooltip: 'worker_face_title'.tr,
+                                icon: const Icon(Icons.face_retouching_natural),
+                                onPressed: () => Get.to<void>(() => EnrolFaceScreen(worker: m.person)),
+                              )
+                            : const SizedBox(width: 48),
                         tileColor: AppColors.surface,
                         title: Text(m.person.fullName),
                         subtitle: Text(

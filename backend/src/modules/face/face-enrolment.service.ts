@@ -1,12 +1,14 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { AuditWriter } from '../../shared/audit/audit-writer';
 import type { AuthUser } from '../../shared/auth/auth-user';
+import { Role } from '../../shared/auth/roles';
 import { Clock } from '../../shared/clock/clock';
 import { UnitOfWork } from '../../shared/database/unit-of-work';
 import { AppError } from '../../shared/errors/app-error';
 import { ErrorCode } from '../../shared/errors/error-codes';
 import { IdGenerator } from '../../shared/ids/id-generator';
 import type { EntityManager } from 'typeorm';
+import { NotificationsService } from '../notifications/notifications.service';
 import { ConsentRecords } from '../privacy/consent-records';
 import type { Staff } from '../staff/entities/staff.entity';
 import { StaffService } from '../staff/staff.service';
@@ -14,6 +16,7 @@ import type { Embedding } from './face.policy';
 import type { FaceEnrolmentDto, FaceEnrolmentListDto } from './dto/face-enrolment.dto';
 import { FaceTemplate } from './entities/face-template.entity';
 import {
+  canEnrolFace,
   canManageEnrolment,
   decodeEmbedding,
   encodeEmbedding,
@@ -44,6 +47,8 @@ export class DbFaceTemplateStore extends FaceTemplateStore {
 /** Adds, lists and clears a person's enrolment photos. Photos are dropped once embedded. */
 @Injectable()
 export class FaceEnrolmentService {
+  private readonly logger = new Logger(FaceEnrolmentService.name);
+
   constructor(
     private readonly engine: FaceEngine,
     private readonly templates: FaceTemplatesRepository,
@@ -53,16 +58,17 @@ export class FaceEnrolmentService {
     private readonly clock: Clock,
     private readonly ids: IdGenerator,
     private readonly audit: AuditWriter,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async list(actor: AuthUser, staffId: string): Promise<FaceEnrolmentListDto> {
-    await this.subject(actor, staffId);
+    await this.subject(actor, staffId, canEnrolFace);
     const rows = await this.templates.findForStaff(staffId, FACE_MODEL_NAME);
     return { items: rows.map(toDto), remaining: Math.max(0, MAX_ENROLMENT_PHOTOS - rows.length) };
   }
 
   async enrol(actor: AuthUser, staffId: string, image: Buffer): Promise<FaceEnrolmentDto> {
-    const person = await this.subject(actor, staffId);
+    const person = await this.subject(actor, staffId, canEnrolFace);
     await this.checkMayEnrol(person);
     // Models run before the transaction, so a slow analysis never holds a connection.
     const analysis = await this.engine.analyse(image);
@@ -92,11 +98,40 @@ export class FaceEnrolmentService {
         details: { templateId: row.id, modelName: row.modelName },
       });
     });
+    if (actor.role === Role.INSPECTOR) await this.tellWardInspector(actor, person);
     return toDto(row);
   }
 
+  /**
+   * An inspector registers and enrols the same worker, so the ward inspector is told each time and
+   * can check the person is real. The photo is already saved: a failed message never undoes it.
+   */
+  private async tellWardInspector(actor: AuthUser, person: Staff): Promise<void> {
+    try {
+      const [by, wardInspector] = await Promise.all([
+        this.staff.findById(actor.staffId),
+        person.homeWardId ? this.staff.findWardInspector(person.homeWardId) : null,
+      ]);
+      if (!wardInspector) return;
+      const en = by?.fullName ?? actor.role;
+      const mr = by?.fullNameMr ?? en;
+      await this.notifications.notify([wardInspector.id], {
+        kind: 'SYSTEM',
+        priority: 'NORMAL',
+        title: `Face photo added: ${person.fullName} (${person.employeeCode})`,
+        titleMr: `चेहऱ्याचा फोटो जोडला: ${person.fullNameMr ?? person.fullName} (${person.employeeCode})`,
+        body: `Added by ${en}. Please check that this is the right person.`,
+        bodyMr: `${mr} यांनी जोडला. हीच योग्य व्यक्ती असल्याची कृपया खात्री करा.`,
+        refType: 'STAFF',
+        refId: person.id,
+      });
+    } catch (error) {
+      this.logger.error({ err: error }, 'Could not notify about a face enrolment');
+    }
+  }
+
   async clear(actor: AuthUser, staffId: string): Promise<void> {
-    await this.subject(actor, staffId);
+    await this.subject(actor, staffId, canManageEnrolment);
     await this.uow.run(async (tx) => {
       const removed = await this.templates.deleteForStaff(staffId, tx);
       await this.audit.write(tx, {
@@ -146,10 +181,14 @@ export class FaceEnrolmentService {
     }
   }
 
-  private async subject(actor: AuthUser, staffId: string): Promise<Staff> {
+  private async subject(
+    actor: AuthUser,
+    staffId: string,
+    may: typeof canEnrolFace,
+  ): Promise<Staff> {
     const person = await this.staff.findById(staffId);
     if (!person) throw new AppError(ErrorCode.NOT_FOUND, undefined, { staffId });
-    if (!canManageEnrolment(actor, person)) throw new AppError(ErrorCode.FORBIDDEN);
+    if (!may(actor, person)) throw new AppError(ErrorCode.FORBIDDEN);
     return person;
   }
 }
