@@ -4,6 +4,14 @@
  */
 export const TILE_URL = process.env.NEXT_PUBLIC_TILE_URL ?? 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
+/**
+ * Our pack holds zoom 12 to 18. Further out (the whole city) its tiles are shown smaller, and
+ * further in larger, instead of a grey map. The public server has every zoom.
+ */
+export const TILE_OPTIONS = process.env.NEXT_PUBLIC_TILE_URL
+  ? { minZoom: 10, minNativeZoom: 12, maxNativeZoom: 18 }
+  : {};
+
 export const TILE_ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 

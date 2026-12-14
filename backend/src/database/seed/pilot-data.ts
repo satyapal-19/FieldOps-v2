@@ -2,7 +2,7 @@
  * Test data for trying the app in the field: approximate SMKMC prabhags, a test ward around a
  * chosen village, and one real tester with an inspector and ward inspector above them.
  *
- * NOT official limits. The 20 prabhags are a plain grid over the Sangli-Miraj-Kupwad area,
+ * NOT official limits. The 20 prabhags are approximate (see smkmc-wards-data.ts),
  * replaced through PATCH /wards/:id when official GeoJSON arrives. Safe to run again: it updates
  * what exists. Never runs in production.
  */
@@ -19,6 +19,7 @@ import { StaffAdminService } from '../../modules/staff-admin/staff-admin.service
 import { StaffService } from '../../modules/staff/staff.service';
 import type { Zone } from '../../modules/wards/wards.policy';
 import { WardsService } from '../../modules/wards/wards.service';
+import { approximatePrabhags } from './smkmc-wards-data';
 
 export interface PilotOptions {
   testerName: string;
@@ -26,15 +27,6 @@ export interface PilotOptions {
   /** JPEG to enrol for the tester; skipped when absent or the tester is already enrolled. */
   photoPath?: string;
 }
-
-const GRID = { west: 74.53, south: 16.79, columns: 5, rows: 4, cellLng: 0.032, cellLat: 0.0275 };
-
-/** Rough centres, used only to give each grid cell a zone. */
-const ZONE_CENTRES: { zone: Zone; lat: number; lng: number }[] = [
-  { zone: 'SANGLI', lat: 16.855, lng: 74.57 },
-  { zone: 'MIRAJ', lat: 16.82, lng: 74.645 },
-  { zone: 'KUPWAD', lat: 16.875, lng: 74.625 },
-];
 
 /** Test ward: a square of about 4.3 km around Chincholi Bhose, Pandharpur taluka (OSM village point). */
 const TEST_WARD = { code: '1919', lat: 17.7001, lng: 75.3114, halfSide: 0.02 };
@@ -52,33 +44,6 @@ function square(west: number, south: number, east: number, north: number): Recor
     [west, south],
   ];
   return { type: 'Polygon', coordinates: [ring] };
-}
-
-function nearestZone(lat: number, lng: number): Zone {
-  const distance = (c: { lat: number; lng: number }): number => (c.lat - lat) ** 2 + (c.lng - lng) ** 2;
-  return ZONE_CENTRES.reduce((best, c) => (distance(c) < distance(best) ? c : best)).zone;
-}
-
-/** Numbered from the north-west corner, row by row. Exported for its test. */
-export function prabhagGrid(): { code: string; name: string; nameMr: string; zone: Zone; boundary: Record<string, unknown> }[] {
-  const marathiDigits = '०१२३४५६७८९';
-  const wards = [];
-  for (let row = 0; row < GRID.rows; row++) {
-    for (let column = 0; column < GRID.columns; column++) {
-      const n = row * GRID.columns + column + 1;
-      const west = GRID.west + column * GRID.cellLng;
-      const north = GRID.south + (GRID.rows - row) * GRID.cellLat;
-      const south = north - GRID.cellLat;
-      wards.push({
-        code: `W${String(n).padStart(2, '0')}`,
-        name: `Prabhag ${n}`,
-        nameMr: `प्रभाग ${String(n).replace(/\d/g, (d) => marathiDigits[Number(d)])}`,
-        zone: nearestZone((south + north) / 2, west + GRID.cellLng / 2),
-        boundary: square(west, south, west + GRID.cellLng, north),
-      });
-    }
-  }
-  return wards;
 }
 
 export async function seedPilotData(app: INestApplicationContext, options: PilotOptions): Promise<Record<string, unknown>> {
@@ -111,7 +76,7 @@ export async function seedPilotData(app: INestApplicationContext, options: Pilot
       expectedVersion: existing.version,
     });
   };
-  const grid = prabhagGrid();
+  const grid = approximatePrabhags();
   for (const def of grid) await upsertWard(def);
 
   const { lat, lng, halfSide } = TEST_WARD;

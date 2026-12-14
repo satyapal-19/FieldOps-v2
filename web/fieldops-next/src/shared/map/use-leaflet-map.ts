@@ -2,7 +2,7 @@
 
 import L from 'leaflet';
 import { useEffect, useRef, useState } from 'react';
-import { TILE_ATTRIBUTION, TILE_URL } from './tiles';
+import { TILE_ATTRIBUTION, TILE_OPTIONS, TILE_URL } from './tiles';
 
 /** Creates a Leaflet map with our tile layer in the returned element; removed on unmount. */
 export function useLeafletMap(center: L.LatLngTuple, zoom: number) {
@@ -13,7 +13,7 @@ export function useLeafletMap(center: L.LatLngTuple, zoom: number) {
   useEffect(() => {
     if (!element.current) return;
     const created = L.map(element.current, { scrollWheelZoom: true }).setView(start.current.center, start.current.zoom);
-    L.tileLayer(TILE_URL, { attribution: TILE_ATTRIBUTION }).addTo(created);
+    L.tileLayer(TILE_URL, { ...TILE_OPTIONS, attribution: TILE_ATTRIBUTION }).addTo(created);
     setMap(created);
     return () => {
       setMap(null);

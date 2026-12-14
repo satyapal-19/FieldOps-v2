@@ -21,7 +21,7 @@ import type { ListTasksQueryDto } from '../../modules/tasks/dto/task.dto';
 import { TasksService } from '../../modules/tasks/tasks.service';
 import type { Zone } from '../../modules/wards/wards.policy';
 import { WardsService } from '../../modules/wards/wards.service';
-import { prabhagGrid } from './pilot-data';
+import { approximatePrabhags } from './smkmc-wards-data';
 
 export interface DemoOptions {
   /** The main staff member's mobile number (a worker in the demo ward). */
@@ -102,7 +102,7 @@ export async function seedDemoData(app: INestApplicationContext, options: DemoOp
     if (!existing) return wards.create(def);
     return wards.update(existing.id, { name: def.name, nameMr: def.nameMr, zone: def.zone, boundary: def.boundary, expectedVersion: existing.version });
   };
-  for (const w of prabhagGrid()) {
+  for (const w of approximatePrabhags()) {
     await upsertWard({ ...w, code: w.code.replace(/^W/, 'D'), name: `${w.name} (demo)`, nameMr: `${w.nameMr} (डेमो)` });
   }
   const { lat, lng, halfSide } = DEMO_WARD;

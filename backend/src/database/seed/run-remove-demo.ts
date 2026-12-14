@@ -39,7 +39,7 @@ const ORDER: Record<StaffRole, number> = {
   [Role.ADMIN]: 4,
 };
 
-const isDemoStaff = (code: string) => code.startsWith('DEMO-') || TEST_STAFF.includes(code);
+const isDemoStaff = (code: string) => code.startsWith('DEMO-') || code.startsWith('TST-') || TEST_STAFF.includes(code);
 
 async function run(): Promise<void> {
   const apply = process.argv.includes('--apply');
@@ -58,7 +58,7 @@ async function run(): Promise<void> {
     const actor: AuthUser = { staffId: realAdmin.id, role: Role.ADMIN, sessionId: 'remove-demo', homeWardId: null, officeId: null };
 
     const people: Staff[] = [];
-    for (const search of ['DEMO-', '-1919']) {
+    for (const search of ['DEMO-', 'TST-', '-1919']) {
       const [rows] = await staff.findPage({ search, isActive: true }, 0, 500);
       people.push(...rows.filter((r) => isDemoStaff(r.employeeCode) && !people.some((p) => p.id === r.id)));
     }

@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { NestFactory } from '@nestjs/core';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../../src/app.module';
-import { prabhagGrid } from '../../src/database/seed/pilot-data';
+import { approximatePrabhags } from '../../src/database/seed/smkmc-wards-data';
 import { DailyAssignment } from '../../src/modules/rosters/entities/daily-assignment.entity';
 import { Staff } from '../../src/modules/staff/entities/staff.entity';
 import { Ward } from '../../src/modules/wards/entities/ward.entity';
@@ -89,7 +89,7 @@ async function run(): Promise<void> {
       updatedAt: joined,
     }) as DailyAssignment;
 
-  const grid = prabhagGrid();
+  const grid = approximatePrabhags();
   const wards: Ward[] = grid.map((g) => ({
     id: randomUUID(),
     code: g.code,
