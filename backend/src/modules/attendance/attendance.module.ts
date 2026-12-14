@@ -21,6 +21,7 @@ import { LocationPing } from './entities/location-ping.entity';
 import { RouteSummary } from './entities/route-summary.entity';
 import { TamperEvent } from './entities/tamper-event.entity';
 import { WardDailySummary } from './entities/ward-daily-summary.entity';
+import { PlacementsController } from './placements.controller';
 import { ReportsController } from './reports.controller';
 import { ReportsService } from './reports.service';
 import { RouteController } from './route.controller';
@@ -54,7 +55,7 @@ import { TrackingService } from './tracking.service';
     ConsentRecordsModule,
     AlertsModule,
   ],
-  controllers: [AttendanceController, RouteController, ReportsController],
+  controllers: [AttendanceController, PlacementsController, RouteController, ReportsController],
   providers: [
     AttendanceRepository,
     AttendanceService,

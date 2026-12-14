@@ -202,6 +202,15 @@ export class RostersRepository {
     return rows.length;
   }
 
+  /** Workers placed under this inspector on a date (their own row not counted). */
+  countTeam(date: string, inspectorId: string, tx: EntityManager): Promise<number> {
+    return this.ar(tx).countBy({ shiftDate: date, inspectorId, staffRole: 'WORKER' });
+  }
+
+  async deleteAssignment(id: string, tx: EntityManager): Promise<number> {
+    return (await this.ar(tx).delete({ id })).affected ?? 0;
+  }
+
   async approve(
     id: string,
     expectedVersion: number,

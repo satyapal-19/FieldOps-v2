@@ -430,10 +430,37 @@ export class RostersService {
         throw new AppError(ErrorCode.FORBIDDEN);
       rosters = rosters.filter((r) => r.wardId === actor.homeWardId);
     }
-    const ids = [...new Set(rosters.flatMap((r) => [r.inspectorId, r.workerId]))];
-    const active = await this.staff.findActiveIds(ids);
+    const wardId = actor.role === Role.ADMIN ? null : actor.homeWardId;
+    return { date, created: await this.placeSquads(rosters, date, actor.staffId, wardId) };
+  }
 
-    const created = await this.uow.run(async (tx) => {
+  /**
+   * Scheduled: places every standing squad for a day, approved, as the system. People a
+   * supervisor placed already stay where they are. Returns a one-line result for job_locks.
+   */
+  async placeAllSquads(date: string): Promise<string> {
+    const created = await this.placeSquads(await this.repo.findActiveRosters(), date, null, null);
+    return `placed ${created} people for ${date}`;
+  }
+
+  private async placeSquads(
+    squads: StandingRoster[],
+    date: string,
+    byId: string | null,
+    wardId: string | null,
+  ): Promise<number> {
+    const ids = [...new Set(squads.flatMap((r) => [r.inspectorId, r.workerId]))];
+    const active = await this.staff.findActiveIds(ids);
+    // The ward may have a new ward inspector since the squad was made.
+    const rosters: StandingRoster[] = [];
+    const inCharge = new Map<string, string | undefined>();
+    for (const r of squads) {
+      if (!inCharge.has(r.wardId))
+        inCharge.set(r.wardId, (await this.staff.findWardInspector(r.wardId))?.id);
+      rosters.push({ ...r, wardInspectorId: inCharge.get(r.wardId) ?? r.wardInspectorId });
+    }
+
+    return this.uow.run(async (tx) => {
       const placed = new Map(
         (await this.repo.findPlacements(date, tx)).map((p) => [
           p.staffId,
@@ -442,21 +469,54 @@ export class RostersService {
       );
       const plan = planFromStandingRosters(rosters, placed, active);
       const rows = plan.map((p) =>
-        this.newAssignment(date, p, 'STANDING_ROSTER', actor.staffId, null, true),
+        this.newAssignment(date, p, 'STANDING_ROSTER', byId, null, true),
       );
       await this.repo.insertAssignments(rows, tx);
       await this.audit.write(tx, {
         action: 'ASSIGNMENTS_GENERATED',
         entityType: 'daily_assignment',
-        details: {
-          date,
-          created: rows.length,
-          wardId: actor.role === Role.ADMIN ? null : actor.homeWardId,
-        },
+        ...(byId ? {} : { actorRole: 'SYSTEM' }),
+        details: { date, created: rows.length, wardId },
       });
       return rows.length;
     });
-    return { date, created };
+  }
+
+  /** One placement, for the attendance module (which knows whether the day has begun). */
+  async placementToRemove(actor: AuthUser, id: string): Promise<DailyAssignment> {
+    const row = await this.repo.findAssignment(id);
+    if (!row || !canManageWard(actor, row.wardId)) {
+      throw new AppError(ErrorCode.NOT_FOUND, 'Assignment not found', { id });
+    }
+    rule(() => checkAssignmentDate(row.shiftDate, this.today(), false));
+    return row;
+  }
+
+  /**
+   * Takes someone off a day's plan, so they can be placed elsewhere or stay home. The caller has
+   * checked that no attendance hangs on it (AttendanceService.removePlacement).
+   */
+  async removePlacement(row: DailyAssignment): Promise<void> {
+    await this.uow.run(async (tx) => {
+      if (
+        row.staffRole === 'INSPECTOR' &&
+        (await this.repo.countTeam(row.shiftDate, row.staffId, tx)) > 0
+      ) {
+        throw new AppError(ErrorCode.ASSIGNMENT_HAS_TEAM);
+      }
+      if ((await this.repo.deleteAssignment(row.id, tx)) === 0) return; // someone else did
+      await this.audit.write(tx, {
+        action: 'ASSIGNMENT_REMOVED',
+        entityType: 'daily_assignment',
+        entityId: row.id,
+        details: {
+          date: row.shiftDate,
+          staffId: row.staffId,
+          wardId: row.wardId,
+          mode: row.assignmentMode,
+        },
+      });
+    });
   }
 
   // ------------------------------------------------------------ helpers
@@ -529,7 +589,8 @@ export class RostersService {
       inspectorId: string;
     },
     mode: AssignmentMode,
-    assignedById: string,
+    /** Null when the nightly job places the squads. */
+    assignedById: string | null,
     clientUuid: string | null,
     approved: boolean,
   ): DailyAssignment {

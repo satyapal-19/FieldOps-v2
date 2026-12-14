@@ -36,6 +36,8 @@ export enum ErrorCode {
   // Rosters and assignments
   ROSTER_WORKER_TAKEN = 'ROSTER_WORKER_TAKEN',
   ASSIGNMENT_EXISTS = 'ASSIGNMENT_EXISTS',
+  ASSIGNMENT_HAS_ATTENDANCE = 'ASSIGNMENT_HAS_ATTENDANCE',
+  ASSIGNMENT_HAS_TEAM = 'ASSIGNMENT_HAS_TEAM',
 
   // Calendar
   HOLIDAY_DATE_TAKEN = 'HOLIDAY_DATE_TAKEN',
@@ -148,6 +150,14 @@ export const ERROR_DEFINITIONS: Record<ErrorCode, ErrorDefinition> = {
   [ErrorCode.ASSIGNMENT_EXISTS]: {
     status: 409,
     title: 'This person already has an assignment for that day',
+  },
+  [ErrorCode.ASSIGNMENT_HAS_ATTENDANCE]: {
+    status: 409,
+    title: 'Attendance is already recorded for this placement',
+  },
+  [ErrorCode.ASSIGNMENT_HAS_TEAM]: {
+    status: 409,
+    title: 'Workers are placed under this inspector that day; remove or move them first',
   },
 
   [ErrorCode.HOLIDAY_DATE_TAKEN]: { status: 409, title: 'There is already a holiday on this date' },
