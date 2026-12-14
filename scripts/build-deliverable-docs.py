@@ -320,7 +320,7 @@ bullets(d, [
     'Tasks: see your work, and send updates with a photo. Updates wait and send themselves if there is no network.',
     'Leave: apply for leave and see your requests.',
     'Messages: your team for the day, ward and corporation notices, and messages to your supervisor, including photos and voice notes.',
-    'Map: see your ward boundary, your location and today\'s route. Tap Satellite for a picture from space; it is stored in the app and needs no network. It shows roads, fields and the river, not single houses.',
+    'Map: see every ward with its code (yours has the thick line), your location and today\'s route. The round button goes to where you are. Tap Satellite for a picture from space; it is stored in the app and needs no network. It shows roads, fields and the river, not single houses. If SMKMC has turned on Google\'s map, a sharper picture appears while you are online, and the stored one when you are not.',
     'My presence code: show this to your inspector if they mark you. It changes every 30 seconds.',
     'Voice: the app speaks every step of the face check in Marathi, Hindi, English or Kannada. For the clearest voice, install the Marathi and Hindi voices once: Settings, Text-to-speech output, Speech Services by Google, Install voice data. The speaker button turns the voice off.',
 ])
@@ -330,7 +330,7 @@ bullets(d, [
     'My team shows who is placed under you today and their status.',
     'To mark a team member who cannot do it themselves: tap Check In next to their name, scan their presence code or type the six digits, then point the camera at their face. They must be with you.',
     'Corrections to review (on the home screen or under More) lists your workers\' attendance corrections, longest waiting first. Answer within 24 hours: after that the ward inspector is told. A rejection needs a reason.',
-    'To add a new worker to your squad: My team, Add worker. Fill in the employee code, name and mobile number, and check the department and shift. The worker is active at once and in today\'s team if you are placed today. Before their first check-in they must sign in and agree to the privacy notice, and the ward inspector must enrol their face.',
+    'To add a new worker to your squad: My team, Add worker. Fill in the employee code, name and mobile number, and check the department and shift. The worker is active at once and in today\'s team if you are placed today. Before their first check-in they must sign in and agree to the privacy notice. Then tap the face icon next to their name in My team and take 3 to 5 photos of their face. The ward inspector is told about each photo and can clear wrong ones.',
     'You get alerts when a team member is late, has not checked in, or misses a spot check.',
 ])
 h1(d, 'Ward inspector and office staff (web dashboard)')
@@ -540,6 +540,7 @@ bullets(d, [
     'When someone refuses or withdraws, their face data is deleted at once and they cannot check in with the app. Their office must record attendance on the paper muster. Deleted data remains in backups until those expire, up to 12 months.',
     'Every answer is kept in the privacy_consents table with the notice version, language, time and who recorded it, and in the audit log.',
     'Set PRIVACY_CONTACT_NAME, PRIVACY_CONTACT_PHONE and PRIVACY_CONTACT_EMAIL. Until then the notice sends people to their ward office.',
+    'The optional Google satellite map (off unless the app is built with a key) lets Google see which map area a phone is viewing. It opens on the ward or the whole city, and goes to the person only when they tap the my-location button. The privacy notice does not mention Google yet: before turning it on, have the legal officer decide whether the notice needs a new version.',
     'Field staff locations are recorded only while they are checked in: the app stops at check-out or an hour after the shift ends, and the server discards positions from outside a shift.',
     'Before real use, SMKMC\'s legal officer must approve the notice, and a native speaker must check each translation. A change of meaning needs a new notice version (backend/src/modules/privacy/privacy-notice.ts), which asks everyone again.',
 ])
@@ -595,6 +596,19 @@ para(d, 'Release builds for staff phones go through deploy\\build-apk.ps1, which
 code(d, """
 powershell -ExecutionPolicy Bypass -File deploy\\build-apk.ps1 -ApiBaseUrl https://<site name> -VersionCode 2 -VersionName 1.0.1
 """)
+h2(d, 'Google satellite map (optional)')
+para(d, 'Without a key the app never contacts Google and shows the satellite pictures stored inside it. With a key, the Satellite button shows Google\'s sharper pictures while the phone is online. To turn it on:')
+steps(d, [
+    'In Google Cloud, create a project for SMKMC with a billing account, and enable only Maps SDK for Android.',
+    'Create an API key. Under Application restrictions choose Android apps and add the package com.smkmc.fieldops_mobile with the SHA-1 of the release key (command below). Under API restrictions choose only Maps SDK for Android. Anyone can read the key inside an app, so these restrictions are what protect it.',
+    'Set a budget alert on the billing account.',
+    'Build with -GoogleMapsKey, or set GOOGLE_MAPS_KEY in the build PC\'s environment. Never write the key into a file in Git.',
+])
+code(d, """
+keytool -list -v -keystore C:\\fieldops-signing\\fieldops-release.jks -alias fieldops
+powershell -ExecutionPolicy Bypass -File deploy\\build-apk.ps1 -ApiBaseUrl https://<site name> -VersionCode 3 -VersionName 1.0.2 -GoogleMapsKey <key>
+""")
+para(d, 'If the key or its restrictions are wrong, Google shows an empty map with only its logo. Build without the key to go back to the stored pictures.')
 h1(d, 'API clients')
 para(d, 'The web types and Dart client are generated from the API. After changing an endpoint, run these at the repository root. Never edit the generated folders.')
 code(d, """
@@ -656,6 +670,7 @@ table(d, ['Service', 'Use', 'State'], [
     ['SMKC SMS gateway', 'OTP sign-in and high-priority messages', 'Needs configuring. Field staff cannot sign in without it in production'],
     ['Firebase Cloud Messaging', 'Push to wake the app', 'Off. Carries IDs only, no names or places'],
     ['WhatsApp through SMKC\'s gateway', 'Notifications', 'Off'],
+    ['Google Maps SDK for Android', 'Sharper satellite pictures while online', 'Off unless the app is built with a key. The app sends Google no names, attendance or GPS records, but Google sees which map area a phone views, its internet address and device details'],
     ['UIDAI Aadhaar FaceRD', 'Optional face provider', 'Off. Needs SMKC\'s AUA onboarding; the phone side is not built'],
 ], [5, 6, 5.5])
 h1(d, '16. Paid services, APIs and subscriptions')
@@ -666,6 +681,7 @@ table(d, ['Item', 'Paid?', 'Note'], [
     ['SMS gateway', 'Yes, per message, through SMKC\'s provider', 'Needed for OTP sign-in'],
     ['TLS certificate', 'Depends on SMKC\'s supplier', ''],
     ['Google Play', 'One-time developer fee, if used', 'The app can also be installed from SMKC\'s own download page'],
+    ['Google Maps SDK for Android', 'No charge listed', 'Optional. Google\'s price list showed unlimited free use in December 2026, but it needs a Google Cloud billing account. Check the price list before turning it on. The app works without it'],
     ['FCM, OpenStreetMap data', 'No charge', 'The offline tile pack avoids relying on the public tile server and its usage policy'],
 ], [5, 5.5, 6])
 h1(d, '17. Database-specific features used')
