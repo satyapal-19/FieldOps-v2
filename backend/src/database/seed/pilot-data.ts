@@ -1,6 +1,7 @@
 /**
  * Test data for trying the app in the field: approximate SMKMC prabhags, a test ward around a
- * chosen village, and one real tester with an inspector and ward inspector above them.
+ * chosen village, and one real tester with an inspector and ward inspector above them. Those two
+ * are placeholders unless real people are named for them too.
  *
  * NOT official limits. The 20 prabhags are approximate (see smkmc-wards-data.ts),
  * replaced through PATCH /wards/:id when official GeoJSON arrives. Safe to run again: it updates
@@ -21,9 +22,17 @@ import type { Zone } from '../../modules/wards/wards.policy';
 import { WardsService } from '../../modules/wards/wards.service';
 import { approximatePrabhags } from './smkmc-wards-data';
 
+export interface PilotPerson {
+  name: string;
+  phone: string;
+}
+
 export interface PilotOptions {
   testerName: string;
   testerPhone: string;
+  /** Real people for the two supervisor roles; placeholders when absent. */
+  inspector?: PilotPerson;
+  wardInspector?: PilotPerson;
   /** JPEG to enrol for the tester; skipped when absent or the tester is already enrolled. */
   photoPath?: string;
 }
@@ -88,11 +97,25 @@ export async function seedPilotData(app: INestApplicationContext, options: Pilot
     boundary: square(lng - halfSide, lat - halfSide, lng + halfSide, lat + halfSide),
   });
 
-  const upsertStaff = async (employeeCode: string, fullName: string, phone: string, role: StaffRole, reportsToId: string, password?: string) => {
-    const existing = await find(employeeCode);
+  const upsertStaff = async (code: string, fullName: string, phone: string, role: StaffRole, reportsToId: string, password?: string) => {
+    // The phone identifies a real person: they keep their record (face, consent, history) when
+    // their role changes. Otherwise the record with this code is reused while it has this role.
+    const codeHolder = await find(code);
+    const existing = (await staff.findByPhone(phone)) ?? (codeHolder?.role === role ? codeHolder : null);
     if (existing) {
-      return staffAdmin.update(admin, existing.id, { expectedVersion: existing.version, fullName, phone, ...SHIFT });
+      if (existing.role !== role && existing.homeWardId !== testWard.id) {
+        throw new Error(`${phone} already belongs to ${existing.employeeCode} (${existing.role}) outside the test ward.`);
+      }
+      return staffAdmin.update(admin, existing.id, {
+        expectedVersion: existing.version,
+        fullName,
+        phone,
+        ...SHIFT,
+        ...(existing.role !== role || existing.reportsToId !== reportsToId ? { role, reportsToId } : {}),
+      });
     }
+    // The code's first holder now has another role, so this person takes a code from their phone.
+    const employeeCode = codeHolder ? `${code}-${phone.slice(-4)}` : code;
     return staffAdmin.create(admin, {
       employeeCode,
       fullName,
@@ -105,14 +128,24 @@ export async function seedPilotData(app: INestApplicationContext, options: Pilot
       ...(password ? { initialPassword: password } : {}),
     });
   };
-  const wardInspector = await upsertStaff('SMK-WI-1919', 'Test Ward Inspector 1919', '6000019191', Role.WARD_INSPECTOR, admin.staffId, config.seedWebPassword || undefined);
-  const inspector = await upsertStaff('SMK-IN-1919', 'Test Inspector 1919', '6000019192', Role.INSPECTOR, wardInspector.id);
+  const wardLead = options.wardInspector ?? { name: 'Test Ward Inspector 1919', phone: '6000019191' };
+  const squadLead = options.inspector ?? { name: 'Test Inspector 1919', phone: '6000019192' };
+  const wardInspector = await upsertStaff('SMK-WI-1919', wardLead.name, wardLead.phone, Role.WARD_INSPECTOR, admin.staffId, config.seedWebPassword || undefined);
+  const inspector = await upsertStaff('SMK-IN-1919', squadLead.name, squadLead.phone, Role.INSPECTOR, wardInspector.id);
   const tester = await upsertStaff('SMK-WK-1919', options.testerName, options.testerPhone, Role.WORKER, inspector.id);
 
   const existingRoster = (await rosters.listRosters(admin, { wardId: testWard.id, page: 1, pageSize: 50 })).items.find(
     (r) => r.workerId === tester.id,
   );
-  if (!existingRoster) await rosters.createRoster(admin, { workerId: tester.id, inspectorId: inspector.id });
+  if (!existingRoster) {
+    await rosters.createRoster(admin, { workerId: tester.id, inspectorId: inspector.id });
+  } else if (existingRoster.inspectorId !== inspector.id || !existingRoster.isActive) {
+    await rosters.updateRoster(admin, existingRoster.id, {
+      expectedVersion: existingRoster.version,
+      inspectorId: inspector.id,
+      isActive: true,
+    });
+  }
 
   const wardActor: AuthUser = { staffId: wardInspector.id, role: Role.WARD_INSPECTOR, sessionId: 'seed', homeWardId: testWard.id, officeId: null };
   let placements = 0;
@@ -138,7 +171,7 @@ export async function seedPilotData(app: INestApplicationContext, options: Pilot
   return {
     prabhags: grid.length,
     testWard: { id: testWard.id, code: testWard.code },
-    tester: { id: tester.id, employeeCode: 'SMK-WK-1919', phone: options.testerPhone },
+    team: [wardInspector, inspector, tester].map((p) => ({ role: p.role, employeeCode: p.employeeCode, fullName: p.fullName, phone: p.phone })),
     placementsCreated: placements,
     faceTemplates: enrolled,
     privacyNoticeAccepted: consent,
