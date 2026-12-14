@@ -84,5 +84,6 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/
+    - assets/satellite/
     - assets/error_messages.json
 

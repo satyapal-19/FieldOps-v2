@@ -2,6 +2,8 @@ import 'package:get/get.dart';
 
 class AppTranslations extends Translations {
   static final Map<String, String> _mr = {
+    'map_streets': 'नकाशा',
+    'map_satellite': 'उपग्रह',
     'fix_FACE_NOT_MATCHED': 'चेहरा जुळला नाही',
     'fix_GPS_FAILED': 'लोकेशन मिळाले नाही',
     'appeal_button': 'हे चालत नाही: वरिष्ठांना कळवा',
@@ -343,6 +345,8 @@ class AppTranslations extends Translations {
   };
 
   static final Map<String, String> _hi = {
+    'map_streets': 'नक्शा',
+    'map_satellite': 'उपग्रह',
     'correction_reason': 'सुधार का कारण',
     'explanation_required': 'कृपया कारण लिखें (कम से कम 10 अक्षर)',
     'date': 'दिनांक',
@@ -598,6 +602,8 @@ class AppTranslations extends Translations {
   };
 
   static final Map<String, String> _en = {
+    'map_streets': 'Map',
+    'map_satellite': 'Satellite',
     'fix_FACE_NOT_MATCHED': 'Face not matched',
     'fix_GPS_FAILED': 'Location not found',
     'appeal_button': 'This is not working: tell my supervisor',
@@ -939,6 +945,8 @@ class AppTranslations extends Translations {
   };
 
   static final Map<String, String> _kn = {
+    'map_streets': 'ನಕ್ಷೆ',
+    'map_satellite': 'ಉಪಗ್ರಹ',
     'correction_reason': 'ತಿದ್ದುಪಡಿಯ ಕಾರಣ',
     'explanation_required': 'ದಯವಿಟ್ಟು ಕಾರಣ ಬರೆಯಿರಿ (ಕನಿಷ್ಠ 10 ಅಕ್ಷರ)',
     'date': 'ದಿನಾಂಕ',

@@ -1,0 +1,26 @@
+{
+ "minZoom": 11,
+ "maxZoom": 15,
+ "taken": "2026-12-09",
+ "areas": [
+  {
+   "name": "smkmc",
+   "bounds": [
+    74.5,
+    16.76,
+    74.72,
+    16.93
+   ]
+  },
+  {
+   "name": "test-ward",
+   "bounds": [
+    75.27,
+    17.66,
+    75.35,
+    17.74
+   ]
+  }
+ ],
+ "attribution": "Contains modified Copernicus Sentinel data 2026"
+}

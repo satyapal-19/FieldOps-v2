@@ -7,6 +7,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/api/api_service.dart';
 import '../../../core/api/env.dart';
@@ -16,6 +17,7 @@ import '../../../core/ui/notify.dart';
 import '../../attendance/attendance_rules.dart';
 import '../geojson.dart';
 import '../pack_tile_provider.dart';
+import '../satellite_pack.dart';
 import '../tile_area.dart';
 import '../tile_source.dart';
 import '../tile_store.dart';
@@ -33,6 +35,7 @@ class BeatMapScreen extends StatefulWidget {
 }
 
 class _BeatMapScreenState extends State<BeatMapScreen> {
+  static const _satelliteKey = 'map_satellite';
   static const _tileOverride = String.fromEnvironment('TILE_URL');
   // Sangli city centre, only until the first fix or ward arrives.
   static const _fallbackCentre = LatLng(16.8524, 74.5815);
@@ -47,12 +50,35 @@ class _BeatMapScreenState extends State<BeatMapScreen> {
   TilePackInfo? _pack;
   TileStore? _store;
   PackTileProvider? _provider;
+  SatellitePack? _satellitePack;
+  bool _satellite = false;
 
   @override
   void initState() {
     super.initState();
     _loadTiles();
+    _loadSatellite();
     _load();
+  }
+
+  Future<void> _loadSatellite() async {
+    final pack = await SatellitePack.load();
+    var on = false;
+    try {
+      on = (await SharedPreferences.getInstance()).getBool(_satelliteKey) ?? false;
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _satellitePack = pack;
+      _satellite = on && pack != null;
+    });
+  }
+
+  Future<void> _showSatellite(bool on) async {
+    setState(() => _satellite = on);
+    try {
+      await (await SharedPreferences.getInstance()).setBool(_satelliteKey, on);
+    } catch (_) {}
   }
 
   Future<void> _loadTiles() async {
@@ -189,6 +215,7 @@ class _BeatMapScreenState extends State<BeatMapScreen> {
           for (final r in _rings) ...r.map((p) => (p.latitude, p.longitude)),
           if (_me != null) (_me!.latitude, _me!.longitude),
         ]);
+    final satellite = _satellite ? _satellitePack : null;
     return Scaffold(
       appBar: AppBar(
         title: Text(wardName.isEmpty ? 'nav_map'.tr : wardName),
@@ -225,13 +252,24 @@ class _BeatMapScreenState extends State<BeatMapScreen> {
                   _ => null,
                 },
               ),
+            // Over the street map, which still shows wherever there are no pictures.
+            if (satellite != null)
+              for (final [west, south, east, north] in satellite.areas)
+                TileLayer(
+                  urlTemplate: SatellitePack.tileAsset,
+                  tileProvider: AssetTileProvider(),
+                  minNativeZoom: satellite.minZoom,
+                  maxNativeZoom: satellite.maxZoom,
+                  tileBounds: LatLngBounds(LatLng(south, west), LatLng(north, east)),
+                ),
             PolygonLayer(polygons: [
               for (final r in _rings)
                 Polygon(
                   points: r,
-                  color: AppColors.primary.withValues(alpha: 0.12),
-                  borderColor: AppColors.primary,
-                  borderStrokeWidth: 2,
+                  // Green on green fields would vanish, so the edge is yellow over pictures.
+                  color: satellite == null ? AppColors.primary.withValues(alpha: 0.12) : Colors.transparent,
+                  borderColor: satellite == null ? AppColors.primary : Colors.yellowAccent,
+                  borderStrokeWidth: satellite == null ? 2 : 3,
                 ),
             ]),
             if (route.length > 1)
@@ -247,9 +285,31 @@ class _BeatMapScreenState extends State<BeatMapScreen> {
                   child: const Icon(Icons.my_location, color: AppColors.error, size: 30),
                 ),
               ]),
-            const RichAttributionWidget(attributions: [TextSourceAttribution('OpenStreetMap contributors')]),
+            RichAttributionWidget(attributions: [
+              const TextSourceAttribution('OpenStreetMap contributors'),
+              if (satellite != null) TextSourceAttribution('${satellite.attribution} (${satellite.taken})'),
+            ]),
           ],
         ),
+        if (_satellitePack != null)
+          Positioned(
+            left: 12,
+            bottom: 12,
+            child: Material(
+              color: AppColors.surface,
+              elevation: 2,
+              borderRadius: BorderRadius.circular(24),
+              child: SegmentedButton<bool>(
+                showSelectedIcon: false,
+                segments: [
+                  ButtonSegment(value: false, icon: const Icon(Icons.map_outlined), label: Text('map_streets'.tr)),
+                  ButtonSegment(value: true, icon: const Icon(Icons.satellite_alt), label: Text('map_satellite'.tr)),
+                ],
+                selected: {_satellite},
+                onSelectionChanged: (s) => _showSatellite(s.first),
+              ),
+            ),
+          ),
         if (_loading) const LinearProgressIndicator(),
         if (_route != null)
           // At the top, so it never covers the OpenStreetMap attribution at the bottom.
