@@ -506,6 +506,8 @@ class LeaveApi {
   /// * [to] 
   /// * [page] 
   /// * [pageSize] 
+  /// * [overdue] - true: unanswered past the time limit
+  /// * [toReview] - true: leave out your own requests (you cannot review them)
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -522,6 +524,8 @@ class LeaveApi {
     String? to,
     int? page = 1,
     int? pageSize = 50,
+    bool? overdue,
+    bool? toReview,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -555,6 +559,8 @@ class LeaveApi {
       if (to != null) r'to': encodeQueryParameter(_serializers, to, const FullType(String)),
       if (page != null) r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (pageSize != null) r'pageSize': encodeQueryParameter(_serializers, pageSize, const FullType(int)),
+      if (overdue != null) r'overdue': encodeQueryParameter(_serializers, overdue, const FullType(bool)),
+      if (toReview != null) r'toReview': encodeQueryParameter(_serializers, toReview, const FullType(bool)),
     };
 
     final _response = await _dio.request<Object>(
@@ -698,8 +704,8 @@ class LeaveApi {
     );
   }
 
-  /// Ask to correct one of the last 7 days (for yourself; retry-safe with clientUuid)
-  /// 
+  /// Ask to correct today or one of the last 7 days (for yourself; retry-safe)
+  /// The line manager is notified. Unanswered past the time limit, it goes to the next senior.
   ///
   /// Parameters:
   /// * [createRegularizationDto] 

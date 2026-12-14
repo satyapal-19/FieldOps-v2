@@ -13,6 +13,9 @@ import { UploadVoiceNotes1793577600100 } from './1793577600100-upload-voice-note
 import { CreateFaceTemplates1793664000000 } from './1793664000000-create-face-templates';
 import { AlertNotCheckedIn1793664000100 } from './1793664000100-alert-not-checked-in';
 import { StaffLoginLock1793750400000 } from './1793750400000-staff-login-lock';
+import { CreatePrivacyConsents1797206400000 } from './1797206400000-create-privacy-consents';
+import { AppealTimeLimit1797292800000 } from './1797292800000-appeal-time-limit';
+import { GpsAccuracy1797379200000 } from './1797379200000-gps-accuracy';
 
 /** Every migration, oldest first. Add new migrations at the end. */
 export const MIGRATIONS = [
@@ -31,4 +34,7 @@ export const MIGRATIONS = [
   CreateFaceTemplates1793664000000,
   AlertNotCheckedIn1793664000100,
   StaffLoginLock1793750400000,
+  CreatePrivacyConsents1797206400000,
+  AppealTimeLimit1797292800000,
+  GpsAccuracy1797379200000,
 ];

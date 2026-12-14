@@ -35,6 +35,7 @@ describe('face enrolment (e2e)', () => {
       ['WI1', Role.WARD_INSPECTOR, w1, 'ADM'],
       ['WI2', Role.WARD_INSPECTOR, w2, 'ADM'],
       ['IN1', Role.INSPECTOR, w1, 'WI1'],
+      ['IN2', Role.INSPECTOR, w1, 'WI1'],
       ['WK1', Role.WORKER, w1, 'IN1'],
     ];
     for (const [key, role, homeWardId, manager] of people) {
@@ -52,8 +53,17 @@ describe('face enrolment (e2e)', () => {
     await t?.app.close();
   });
 
+  const agree = (key: string) =>
+    http
+      .post('/api/v1/privacy/consents/me')
+      .set('Authorization', tok[key])
+      .send({ clientUuid: randomUUID(), noticeVersion: 1, decision: 'ACCEPTED', language: 'mr' })
+      .expect(200);
+
   const post = (who: string, body: Record<string, unknown>) =>
     http.post('/api/v1/face/enrolments').set('Authorization', tok[who]).send(body);
+
+  beforeAll(() => agree('WK1'));
 
   it('needs a signed-in caller', async () => {
     await http.post('/api/v1/face/enrolments').send({}).expect(401);
@@ -63,10 +73,25 @@ describe('face enrolment (e2e)', () => {
 
   it.each([
     ['the worker themself', 'WK1'],
-    ['their inspector', 'IN1'],
+    ['another inspector of the ward', 'IN2'],
     ['a ward inspector of another ward', 'WI2'],
   ])('is refused to %s', async (_name, who) => {
     await post(who, { staffId: s.WK1.id, imageBase64: IMAGE }).expect(403);
+  });
+
+  it("lets an inspector enrol their own worker, tells the ward inspector, but not clear", async () => {
+    const url = `/api/v1/face/enrolments/${s.WK1.id}`;
+    await post('IN1', { staffId: s.WK1.id, imageBase64: IMAGE }).expect(201);
+    const list = await http.get(url).set('Authorization', tok.IN1).expect(200);
+    expect(list.body.items).toHaveLength(1);
+    await http.get(url).set('Authorization', tok.IN2).expect(403);
+
+    const inbox = await http.get('/api/v1/notifications').set('Authorization', tok.WI1).expect(200);
+    expect(inbox.body.items[0].refId).toBe(s.WK1.id);
+
+    await http.delete(url).set('Authorization', tok.IN1).expect(403);
+    await http.get(`/api/v1/privacy/consents/${s.WK1.id}`).set('Authorization', tok.IN1).expect(403);
+    await http.delete(url).set('Authorization', tok.WI1).expect(204);
   });
 
   it('refuses a photo without exactly one face, and an unknown person', async () => {

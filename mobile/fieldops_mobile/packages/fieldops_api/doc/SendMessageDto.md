@@ -15,6 +15,7 @@ Name | Type | Description | Notes
 **durationSec** | **num** | VOICE: length in seconds | [optional] 
 **latitude** | **num** |  | [optional] 
 **longitude** | **num** |  | [optional] 
+**accuracyM** | **num** | LOCATION: GPS accuracy in metres; leave out if unknown | [optional] 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

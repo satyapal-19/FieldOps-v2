@@ -78,6 +78,19 @@ export function PlanningPage() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['assignments'] }),
   });
 
+  const remove = useMutation({
+    mutationFn: (a: Assignment) => unwrap(api.DELETE('/api/v1/assignments/{id}', { params: { path: { id: a.id } } })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['assignments'] }),
+  });
+  const askRemove = (a: Assignment) => {
+    const who = names.name(a.staffId);
+    const question = L(
+      `Take ${who} off the plan for ${a.date}? They cannot check in that day unless you place them again.`,
+      `${a.date} च्या नियोजनातून ${who} यांना काढायचे? पुन्हा नेमणूक केल्याशिवाय त्यांना त्या दिवशी चेक-इन करता येणार नाही.`,
+    );
+    if (window.confirm(question)) remove.mutate(a);
+  };
+
   const dayColumns: Column<Assignment>[] = [
     { key: 'who', header: t('staffMember'), cell: (a) => names.name(a.staffId) },
     { key: 'role', header: t('role'), cell: (a) => (a.staffRole === 'INSPECTOR' ? L('Inspector', 'निरीक्षक') : L('Worker', 'कामगार')) },
@@ -96,6 +109,19 @@ export function PlanningPage() {
           </button>
         ),
     },
+    ...(date >= istToday()
+      ? [
+          {
+            key: 'remove',
+            header: L('Change', 'बदल'),
+            cell: (a: Assignment) => (
+              <button type="button" className="btn-secondary" disabled={remove.isPending} onClick={() => askRemove(a)}>
+                {L('Remove', 'काढा')}
+              </button>
+            ),
+          },
+        ]
+      : []),
   ];
   const squadColumns: Column<Squad>[] = [
     { key: 'worker', header: L('Worker', 'कामगार'), cell: (s) => names.name(s.workerId) },
@@ -180,7 +206,15 @@ export function PlanningPage() {
           {L(`${generate.data.created} assignments created for ${generate.data.date}.`, `${generate.data.date} साठी ${generate.data.created} नेमणुका तयार केल्या.`)}
         </p>
       ) : null}
-      {[generate, approve].map((m, i) => (m.isError ? <ErrorBanner key={i} error={m.error} /> : null))}
+      {tab === 'day' ? (
+        <p className="mb-3 text-sm text-slate-600">
+          {L(
+            'Standing squads are placed for the next day automatically at about 8 pm. To move someone, remove them and place them again.',
+            'कायम पथकांची पुढील दिवसाची नेमणूक रात्री सुमारे ८ वाजता आपोआप होते. एखाद्याला बदलण्यासाठी आधी काढा आणि पुन्हा नेमणूक करा.',
+          )}
+        </p>
+      ) : null}
+      {[generate, approve, remove].map((m, i) => (m.isError ? <ErrorBanner key={i} error={m.error} /> : null))}
       {tab === 'day' ? (
         <>
           {day.isError ? <ErrorBanner error={day.error} onRetry={() => day.refetch()} /> : null}

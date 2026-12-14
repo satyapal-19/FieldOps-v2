@@ -9,7 +9,7 @@ import 'package:fieldops_api/api.dart';
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **clientUuid** | **String** |  | [optional] 
-**attendanceDate** | **String** | One of the last 7 days (IST) | 
+**attendanceDate** | **String** | Today or one of the last 7 days (IST) | 
 **reasonType** | **String** |  | 
 **explanation** | **String** |  | 
 

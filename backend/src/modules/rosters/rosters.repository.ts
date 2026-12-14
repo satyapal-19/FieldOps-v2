@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Between, EntityManager, Repository } from 'typeorm';
+import { Between, EntityManager, MoreThanOrEqual, Repository } from 'typeorm';
 import { isUniqueViolation } from '../../shared/database/db-errors';
 import { AppError } from '../../shared/errors/app-error';
 import { ErrorCode } from '../../shared/errors/error-codes';
@@ -57,6 +57,10 @@ export class RostersRepository {
 
   findActiveRosters(): Promise<StandingRoster[]> {
     return this.rosters.find({ where: { isActive: true } });
+  }
+
+  findActiveRostersOfWorker(workerId: string, tx: EntityManager): Promise<StandingRoster[]> {
+    return this.rr(tx).find({ where: { workerId, isActive: true } });
   }
 
   async insertRoster(row: StandingRoster, tx?: EntityManager): Promise<void> {
@@ -153,6 +157,58 @@ export class RostersRepository {
       if (isUniqueViolation(error)) throw new AppError(ErrorCode.ASSIGNMENT_EXISTS);
       throw error;
     }
+  }
+
+  /** An inspector's own approved placements in a ward, from this IST date on. */
+  findLeadPlacements(
+    inspectorId: string,
+    wardId: string,
+    fromDate: string,
+    tx: EntityManager,
+  ): Promise<DailyAssignment[]> {
+    return this.ar(tx).find({
+      where: {
+        staffId: inspectorId,
+        staffRole: 'INSPECTOR',
+        wardId,
+        isApproved: true,
+        shiftDate: MoreThanOrEqual(fromDate),
+      },
+    });
+  }
+
+  /** From this IST date on, the person's worker placements become inspector placements. */
+  async leadOwnPlacements(
+    staffId: string,
+    fromDate: string,
+    at: Date,
+    tx: EntityManager,
+  ): Promise<number> {
+    const rows = await this.ar(tx).find({
+      where: { staffId, staffRole: 'WORKER', shiftDate: MoreThanOrEqual(fromDate) },
+      select: { id: true, version: true },
+    });
+    for (const row of rows) {
+      await this.ar(tx).update(
+        { id: row.id },
+        {
+          staffRole: 'INSPECTOR',
+          inspectorId: staffId,
+          version: Number(row.version) + 1,
+          updatedAt: at,
+        },
+      );
+    }
+    return rows.length;
+  }
+
+  /** Workers placed under this inspector on a date (their own row not counted). */
+  countTeam(date: string, inspectorId: string, tx: EntityManager): Promise<number> {
+    return this.ar(tx).countBy({ shiftDate: date, inspectorId, staffRole: 'WORKER' });
+  }
+
+  async deleteAssignment(id: string, tx: EntityManager): Promise<number> {
+    return (await this.ar(tx).delete({ id })).affected ?? 0;
   }
 
   async approve(

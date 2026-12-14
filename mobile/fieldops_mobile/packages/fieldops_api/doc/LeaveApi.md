@@ -16,7 +16,7 @@ Method | HTTP request | Description
 [**leaveControllerListLeave**](LeaveApi.md#leavecontrollerlistleave) | **GET** /api/v1/leave | Leave requests: your own, plus those you review
 [**leaveControllerListRegularizations**](LeaveApi.md#leavecontrollerlistregularizations) | **GET** /api/v1/regularizations | Attendance regularization requests: your own, plus those you review
 [**leaveControllerRequestLeave**](LeaveApi.md#leavecontrollerrequestleave) | **POST** /api/v1/leave | Ask for leave (for yourself; retry-safe with clientUuid)
-[**leaveControllerRequestRegularization**](LeaveApi.md#leavecontrollerrequestregularization) | **POST** /api/v1/regularizations | Ask to correct one of the last 7 days (for yourself; retry-safe with clientUuid)
+[**leaveControllerRequestRegularization**](LeaveApi.md#leavecontrollerrequestregularization) | **POST** /api/v1/regularizations | Ask to correct today or one of the last 7 days (for yourself; retry-safe)
 [**leaveControllerReviewLeave**](LeaveApi.md#leavecontrollerreviewleave) | **POST** /api/v1/leave/{id}/review | Approve or reject a pending leave request (line manager; never your own)
 [**leaveControllerReviewRegularization**](LeaveApi.md#leavecontrollerreviewregularization) | **POST** /api/v1/regularizations/{id}/review | Approve or reject a pending regularization (line manager; never your own)
 
@@ -241,7 +241,7 @@ Name | Type | Description  | Notes
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **leaveControllerListRegularizations**
-> RegularizationPageDto leaveControllerListRegularizations(status, staffId, from, to, page, pageSize)
+> RegularizationPageDto leaveControllerListRegularizations(status, staffId, from, to, page, pageSize, overdue, toReview)
 
 Attendance regularization requests: your own, plus those you review
 
@@ -256,9 +256,11 @@ final String from = 2026-11-01; // String |
 final String to = 2026-11-30; // String | 
 final int page = 56; // int | 
 final int pageSize = 56; // int | 
+final bool overdue = true; // bool | true: unanswered past the time limit
+final bool toReview = true; // bool | true: leave out your own requests (you cannot review them)
 
 try {
-    final response = api.leaveControllerListRegularizations(status, staffId, from, to, page, pageSize);
+    final response = api.leaveControllerListRegularizations(status, staffId, from, to, page, pageSize, overdue, toReview);
     print(response);
 } catch on DioException (e) {
     print('Exception when calling LeaveApi->leaveControllerListRegularizations: $e\n');
@@ -275,6 +277,8 @@ Name | Type | Description  | Notes
  **to** | **String**|  | [optional] 
  **page** | **int**|  | [optional] [default to 1]
  **pageSize** | **int**|  | [optional] [default to 50]
+ **overdue** | **bool**| true: unanswered past the time limit | [optional] 
+ **toReview** | **bool**| true: leave out your own requests (you cannot review them) | [optional] 
 
 ### Return type
 
@@ -335,7 +339,9 @@ Name | Type | Description  | Notes
 # **leaveControllerRequestRegularization**
 > RegularizationRequestDto leaveControllerRequestRegularization(createRegularizationDto)
 
-Ask to correct one of the last 7 days (for yourself; retry-safe with clientUuid)
+Ask to correct today or one of the last 7 days (for yourself; retry-safe)
+
+The line manager is notified. Unanswered past the time limit, it goes to the next senior.
 
 ### Example
 ```dart

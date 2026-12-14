@@ -65,6 +65,10 @@ class ErrorCode extends EnumClass {
   static const ErrorCode ROSTER_WORKER_TAKEN = _$ROSTER_WORKER_TAKEN;
   @BuiltValueEnumConst(wireName: r'ASSIGNMENT_EXISTS')
   static const ErrorCode ASSIGNMENT_EXISTS = _$ASSIGNMENT_EXISTS;
+  @BuiltValueEnumConst(wireName: r'ASSIGNMENT_HAS_ATTENDANCE')
+  static const ErrorCode ASSIGNMENT_HAS_ATTENDANCE = _$ASSIGNMENT_HAS_ATTENDANCE;
+  @BuiltValueEnumConst(wireName: r'ASSIGNMENT_HAS_TEAM')
+  static const ErrorCode ASSIGNMENT_HAS_TEAM = _$ASSIGNMENT_HAS_TEAM;
   @BuiltValueEnumConst(wireName: r'HOLIDAY_DATE_TAKEN')
   static const ErrorCode HOLIDAY_DATE_TAKEN = _$HOLIDAY_DATE_TAKEN;
   @BuiltValueEnumConst(wireName: r'LEAVE_OVERLAP')
@@ -117,6 +121,12 @@ class ErrorCode extends EnumClass {
   static const ErrorCode AADHAAR_CAPTURE_FAILED = _$AADHAAR_CAPTURE_FAILED;
   @BuiltValueEnumConst(wireName: r'AADHAAR_IDENTITY_MISSING')
   static const ErrorCode AADHAAR_IDENTITY_MISSING = _$AADHAAR_IDENTITY_MISSING;
+  @BuiltValueEnumConst(wireName: r'PRIVACY_CONSENT_MISSING')
+  static const ErrorCode PRIVACY_CONSENT_MISSING = _$PRIVACY_CONSENT_MISSING;
+  @BuiltValueEnumConst(wireName: r'PRIVACY_NOTICE_CHANGED')
+  static const ErrorCode PRIVACY_NOTICE_CHANGED = _$PRIVACY_NOTICE_CHANGED;
+  @BuiltValueEnumConst(wireName: r'PRIVACY_OWN_ANSWER_STANDS')
+  static const ErrorCode PRIVACY_OWN_ANSWER_STANDS = _$PRIVACY_OWN_ANSWER_STANDS;
 
   static Serializer<ErrorCode> get serializer => _$errorCodeSerializer;
 

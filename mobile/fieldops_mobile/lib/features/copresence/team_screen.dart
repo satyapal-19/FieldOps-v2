@@ -9,6 +9,8 @@ import '../../core/theme/app_theme.dart';
 import '../../core/ui/notify.dart';
 import '../attendance/attendance_rules.dart';
 import '../attendance/screens/checkin_flow_screen.dart';
+import 'add_worker_screen.dart';
+import 'enrol_face_screen.dart';
 
 class _Member {
   final StaffProfileDto person;
@@ -78,12 +80,22 @@ class _TeamScreenState extends State<TeamScreen> {
     _load();
   }
 
+  Future<void> _addWorker() async {
+    await Get.to<bool>(() => const AddWorkerScreen());
+    _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final team = _team;
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(title: Text('my_team'.tr)),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _addWorker,
+        icon: const Icon(Icons.person_add_alt_1),
+        label: Text('add_worker'.tr),
+      ),
       body: team == null
           ? const Center(child: CircularProgressIndicator())
           : team.isEmpty
@@ -91,11 +103,20 @@ class _TeamScreenState extends State<TeamScreen> {
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView.separated(
+                    padding: const EdgeInsets.only(bottom: 88), // the button must not cover a row
                     itemCount: team.length,
                     separatorBuilder: (_, __) => const Divider(height: 1),
                     itemBuilder: (context, i) {
                       final m = team[i];
                       return ListTile(
+                        // Someone else's worker can be on the team for a day; only their own inspector enrols them.
+                        leading: m.person.reportsToId == Get.find<AuthController>().staffId
+                            ? IconButton(
+                                tooltip: 'worker_face_title'.tr,
+                                icon: const Icon(Icons.face_retouching_natural),
+                                onPressed: () => Get.to<void>(() => EnrolFaceScreen(worker: m.person)),
+                              )
+                            : const SizedBox(width: 48),
                         tileColor: AppColors.surface,
                         title: Text(m.person.fullName),
                         subtitle: Text(

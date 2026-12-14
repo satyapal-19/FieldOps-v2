@@ -60,6 +60,7 @@ class ApiService extends GetxService {
   TasksApi get tasks => client.getTasksApi();
   LeaveApi get leave => client.getLeaveApi();
   WardsApi get wards => client.getWardsApi();
+  PrivacyApi get privacy => client.getPrivacyApi();
   PublicApi get public => client.getPublicApi();
   AlertsApi get alerts => client.getAlertsApi();
   UploadsApi get uploads => client.getUploadsApi();

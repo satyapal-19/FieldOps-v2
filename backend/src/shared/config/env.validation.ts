@@ -40,11 +40,19 @@ export interface Env {
   SMS_SENDER_ID: string;
   SMS_DLT_TEMPLATE_ID: string;
   SMS_TIMEOUT_MS: number;
+  TWILIO_ACCOUNT_SID?: string;
+  TWILIO_AUTH_TOKEN?: string;
+  TWILIO_VERIFY_SERVICE_SID?: string;
   RATE_LIMIT_PER_MINUTE: number;
   SIGN_IN_RATE_LIMIT_PER_MINUTE: number;
   TRUST_PROXY: string;
   JOBS_ENABLED: boolean;
   PING_RETENTION_DAYS: number;
+  REGULARIZATION_REVIEW_HOURS: number;
+  SILENT_GAP_ALERTS: 'info' | 'alert';
+  PRIVACY_CONTACT_NAME?: string;
+  PRIVACY_CONTACT_PHONE?: string;
+  PRIVACY_CONTACT_EMAIL?: string;
   SEED_WEB_PASSWORD?: string;
   MOBILE_MIN_VERSION_CODE: number;
   MOBILE_LATEST_VERSION_CODE: number;
@@ -85,7 +93,7 @@ export interface Env {
 }
 
 export type FaceProvider = 'local' | 'aadhaar';
-export type OtpSenderKind = 'log' | 'sms_http' | 'disabled';
+export type OtpSenderKind = 'log' | 'sms_http' | 'twilio_verify' | 'disabled';
 
 /** Required only when FACE_PROVIDER=aadhaar. */
 const aadhaarRequired = () =>
@@ -94,6 +102,16 @@ const aadhaarRequired = () =>
     then: Joi.required(),
     otherwise: Joi.optional(),
   });
+
+/** Required only when OTP_SENDER=twilio_verify. */
+const twilioRequired = (pattern: RegExp, problem: string) =>
+  Joi.string()
+    .allow('')
+    .when('OTP_SENDER', {
+      is: 'twilio_verify',
+      then: Joi.string().invalid('').pattern(pattern).required(),
+    })
+    .messages({ 'string.pattern.base': problem });
 
 const isProduction = { is: 'production' } as const;
 
@@ -158,13 +176,14 @@ const schema = Joi.object<Env>({
   AUTH_MAX_SESSIONS_PER_STAFF: Joi.number().integer().min(1).max(20).default(5),
 
   // OTP delivery: 'log' prints codes to the server log (never in production),
-  // 'sms_http' calls SMKC's SMS gateway, 'disabled' turns OTP sign-in off.
+  // 'sms_http' calls SMKC's SMS gateway, 'twilio_verify' uses Twilio until that gateway is
+  // approved, 'disabled' turns OTP sign-in off.
   OTP_SENDER: Joi.string().when('NODE_ENV', {
     ...isProduction,
-    then: Joi.string().valid('sms_http', 'disabled').default('disabled').messages({
+    then: Joi.string().valid('sms_http', 'twilio_verify', 'disabled').default('disabled').messages({
       'any.only': 'OTP_SENDER=log is not allowed in production (it writes codes to the log)',
     }),
-    otherwise: Joi.string().valid('log', 'sms_http', 'disabled').default('log'),
+    otherwise: Joi.string().valid('log', 'sms_http', 'twilio_verify', 'disabled').default('log'),
   }),
   OTP_TTL_SECONDS: Joi.number().integer().min(60).max(900).default(300),
   OTP_MAX_ATTEMPTS: Joi.number().integer().min(1).max(10).default(5),
@@ -196,6 +215,16 @@ const schema = Joi.object<Env>({
   SMS_SENDER_ID: Joi.string().allow('').default(''),
   SMS_DLT_TEMPLATE_ID: Joi.string().allow('').default(''),
   SMS_TIMEOUT_MS: Joi.number().integer().min(1000).max(30000).default(8000),
+  // The account SID with its auth token, or an API key SID with its secret (can be revoked alone).
+  TWILIO_ACCOUNT_SID: twilioRequired(
+    /^(AC|SK)[0-9a-f]{32}$/i,
+    'TWILIO_ACCOUNT_SID must be AC (account) or SK (API key) + 32 hex digits',
+  ),
+  TWILIO_AUTH_TOKEN: twilioRequired(/^\S+$/, 'TWILIO_AUTH_TOKEN must not contain spaces'),
+  TWILIO_VERIFY_SERVICE_SID: twilioRequired(
+    /^VA[0-9a-f]{32}$/i,
+    'TWILIO_VERIFY_SERVICE_SID must be VA + 32 hex digits',
+  ),
 
   // Requests per minute. Tests get high limits so suites never trip them.
   RATE_LIMIT_PER_MINUTE: Joi.number()
@@ -231,6 +260,15 @@ const schema = Joi.object<Env>({
   }),
   // Raw location pings are purged after this many days (SMKC policy); route summaries stay.
   PING_RETENTION_DAYS: Joi.number().integer().min(7).max(365).default(90),
+  // A correction request nobody answered for this long goes to the next senior.
+  REGULARIZATION_REVIEW_HOURS: Joi.number().integer().min(1).max(168).default(24),
+  // Phones that go silent: 'info' lists them quietly (battery savers cause most of them),
+  // 'alert' tells supervisors. Keep 'info' until the pilot has measured the false alarms.
+  SILENT_GAP_ALERTS: Joi.string().valid('info', 'alert').default('info'),
+  // Who answers privacy questions (DPDP Act 2023): printed in the public privacy notice.
+  PRIVACY_CONTACT_NAME: Joi.string().allow('').max(100).optional(),
+  PRIVACY_CONTACT_PHONE: Joi.string().allow('').max(20).optional(),
+  PRIVACY_CONTACT_EMAIL: Joi.string().allow('').email().optional(),
   // Mobile app: builds below the minimum must update before use (Android versionCode).
   MOBILE_MIN_VERSION_CODE: Joi.number().integer().min(1).default(1),
   MOBILE_LATEST_VERSION_CODE: Joi.number()
@@ -320,6 +358,10 @@ export function validateEnv(raw: Record<string, unknown>): Env {
   // One leaked secret must not forge both kinds of token (the OTP HMAC also uses the refresh one).
   if (env.NODE_ENV === 'production' && env.JWT_ACCESS_SECRET === env.JWT_REFRESH_SECRET) {
     problems.push('- JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must be different in production');
+  }
+  // The fixed code would silently win, and anyone knowing a phone number could still sign in.
+  if (env.OTP_SENDER === 'twilio_verify' && env.OTP_FIXED_CODE) {
+    problems.push('- OTP_FIXED_CODE must be removed when OTP_SENDER=twilio_verify');
   }
   if (problems.length > 0) {
     throw new Error(`Invalid environment configuration:\n${problems.join('\n')}`);

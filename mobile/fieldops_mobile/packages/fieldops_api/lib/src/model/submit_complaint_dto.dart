@@ -20,6 +20,7 @@ part 'submit_complaint_dto.g.dart';
 /// * [wardId] - If known; otherwise found from the location
 /// * [lat] 
 /// * [lng] 
+/// * [accuracyM] - GPS accuracy in metres; leave out if unknown
 @BuiltValue()
 abstract class SubmitComplaintDto implements Built<SubmitComplaintDto, SubmitComplaintDtoBuilder> {
   /// Makes a double-submitted form a duplicate
@@ -49,6 +50,10 @@ abstract class SubmitComplaintDto implements Built<SubmitComplaintDto, SubmitCom
 
   @BuiltValueField(wireName: r'lng')
   num? get lng;
+
+  /// GPS accuracy in metres; leave out if unknown
+  @BuiltValueField(wireName: r'accuracyM')
+  num? get accuracyM;
 
   SubmitComplaintDto._();
 
@@ -122,6 +127,13 @@ class _$SubmitComplaintDtoSerializer implements PrimitiveSerializer<SubmitCompla
       yield r'lng';
       yield serializers.serialize(
         object.lng,
+        specifiedType: const FullType(num),
+      );
+    }
+    if (object.accuracyM != null) {
+      yield r'accuracyM';
+      yield serializers.serialize(
+        object.accuracyM,
         specifiedType: const FullType(num),
       );
     }
@@ -203,6 +215,13 @@ class _$SubmitComplaintDtoSerializer implements PrimitiveSerializer<SubmitCompla
             specifiedType: const FullType(num),
           ) as num;
           result.lng = valueDes;
+          break;
+        case r'accuracyM':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
+          result.accuracyM = valueDes;
           break;
         default:
           unhandled.add(key);

@@ -11,10 +11,11 @@ export default async function CitizenLayout({ children }: { children: ReactNode 
     ['/citizen', CITIZEN_TEXT.fileComplaint],
     ['/citizen/track', CITIZEN_TEXT.track],
     ['/citizen/wards', CITIZEN_TEXT.wards],
+    ['/citizen/privacy', CITIZEN_TEXT.staffPrivacy],
   ] as const;
   return (
     <div className="min-h-screen">
-      <header className="bg-smkc text-white">
+      <header className="bg-smkc text-white print:hidden">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div>
             <p className="text-xs text-blue-100">

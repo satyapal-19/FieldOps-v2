@@ -246,6 +246,39 @@ describe('validateEnv', () => {
       expect(env.SMS_GATEWAY_URL).toContain('{phone}');
     });
 
+    it('accepts Twilio Verify in production, only complete and without a fixed code', () => {
+      const twilio = {
+        ...prod,
+        OTP_SENDER: 'twilio_verify',
+        TWILIO_ACCOUNT_SID: `AC${'0'.repeat(32)}`,
+        TWILIO_AUTH_TOKEN: 'token',
+        TWILIO_VERIFY_SERVICE_SID: `VA${'0'.repeat(32)}`,
+      };
+      expect(validateEnv(twilio).OTP_SENDER).toBe('twilio_verify');
+      const apiKey = `SK${'0'.repeat(32)}`;
+      expect(validateEnv({ ...twilio, TWILIO_ACCOUNT_SID: apiKey }).TWILIO_ACCOUNT_SID).toBe(apiKey);
+      for (const key of ['TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'TWILIO_VERIFY_SERVICE_SID']) {
+        expect(() => validateEnv({ ...twilio, [key]: undefined })).toThrow(key);
+        expect(() => validateEnv({ ...twilio, [key]: '' })).toThrow(key);
+      }
+      expect(() => validateEnv({ ...twilio, TWILIO_VERIFY_SERVICE_SID: 'VA123' })).toThrow(/32 hex/);
+      expect(() => validateEnv({ ...twilio, OTP_FIXED_CODE: '123456' })).toThrow(
+        /OTP_FIXED_CODE must be removed/,
+      );
+      // Left blank while another sender is in use.
+      expect(validateEnv({ ...prod, TWILIO_AUTH_TOKEN: '' }).OTP_SENDER).toBe('disabled');
+    });
+
+    it('gives appeals a day and keeps silent phones quiet unless told otherwise', () => {
+      const env = validateEnv(prod);
+      expect(env.REGULARIZATION_REVIEW_HOURS).toBe(24);
+      expect(env.SILENT_GAP_ALERTS).toBe('info');
+      expect(() => validateEnv({ ...prod, SILENT_GAP_ALERTS: 'loud' })).toThrow(/SILENT_GAP_ALERTS/);
+      expect(() => validateEnv({ ...prod, REGULARIZATION_REVIEW_HOURS: 0 })).toThrow(
+        /REGULARIZATION_REVIEW_HOURS/,
+      );
+    });
+
     it('uses high rate limits in test and normal ones elsewhere', () => {
       expect(validateEnv({ ...base, NODE_ENV: 'test' }).SIGN_IN_RATE_LIMIT_PER_MINUTE).toBe(100000);
       expect(validateEnv({ ...base, NODE_ENV: 'development' }).SIGN_IN_RATE_LIMIT_PER_MINUTE).toBe(

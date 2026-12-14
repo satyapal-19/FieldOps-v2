@@ -108,6 +108,7 @@ erDiagram
     integer version
     timestamp created_at
     timestamp updated_at
+    numeric accuracy_m
   }
   conversation_participants {
     varchar conversation_id PK
@@ -247,6 +248,7 @@ erDiagram
     numeric lng
     timestamp created_at
     timestamp deleted_at
+    numeric accuracy_m
   }
   notifications {
     varchar id PK
@@ -261,6 +263,18 @@ erDiagram
     varchar ref_id
     timestamp created_at
     timestamp read_at
+  }
+  privacy_consents {
+    varchar id PK
+    varchar client_uuid
+    varchar staff_id FK
+    integer notice_version
+    varchar decision
+    varchar method
+    varchar language
+    varchar paper_ref
+    varchar recorded_by_id FK
+    timestamp decided_at
   }
   push_tokens {
     varchar id PK
@@ -284,6 +298,7 @@ erDiagram
     integer version
     timestamp created_at
     timestamp updated_at
+    timestamp escalated_at
   }
   route_summaries {
     varchar id PK
@@ -386,6 +401,7 @@ erDiagram
     numeric last_lat
     numeric last_lng
     timestamp created_at
+    numeric last_accuracy_m
   }
   task_updates {
     varchar id PK
@@ -399,6 +415,7 @@ erDiagram
     numeric lat
     numeric lng
     timestamp created_at
+    numeric accuracy_m
   }
   tasks {
     varchar id PK
@@ -526,3 +543,5 @@ erDiagram
   staff ||--o{ route_summaries : "staff_id"
   wards ||--o{ route_summaries : "ward_id"
   staff ||--o{ uploads : "owner_staff_id"
+  staff ||--o{ privacy_consents : "staff_id"
+  staff ||--o{ privacy_consents : "recorded_by_id"

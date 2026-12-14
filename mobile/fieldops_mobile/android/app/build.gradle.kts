@@ -1,9 +1,33 @@
+import java.util.Base64
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("kotlin-android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// Release signing: android/key.properties (git-ignored) points at the SMKC keystore.
+//   storeFile=C:/fieldops-signing/fieldops-release.jks
+//   storePassword=...   keyAlias=fieldops   keyPassword=...
+// Without it, release builds fall back to the debug key: fine on a test phone, never for
+// staff phones (a debug-signed app cannot be updated by a properly signed one).
+val keyProperties = Properties().apply {
+    val file = rootProject.file("key.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+val hasReleaseKey = keyProperties.getProperty("storeFile") != null
+
+// Google's satellite map (optional): flutter build --dart-define=GOOGLE_MAPS_KEY=... Flutter hands
+// the defines over as base64, so the app and its manifest get the key from one place.
+val googleMapsKey = (project.findProperty("dart-defines") as String?).orEmpty()
+    .split(",")
+    .filter { it.isNotBlank() }
+    .map { String(Base64.getDecoder().decode(it)) }
+    .firstOrNull { it.startsWith("GOOGLE_MAPS_KEY=") }
+    ?.substringAfter("=")
+    .orEmpty()
 
 android {
     namespace = "com.smkmc.fieldops_mobile"
@@ -28,13 +52,23 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["googleMapsKey"] = googleMapsKey
+    }
+
+    signingConfigs {
+        if (hasReleaseKey) {
+            create("release") {
+                storeFile = file(keyProperties.getProperty("storeFile"))
+                storePassword = keyProperties.getProperty("storePassword")
+                keyAlias = keyProperties.getProperty("keyAlias")
+                keyPassword = keyProperties.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (hasReleaseKey) "release" else "debug")
         }
     }
 }

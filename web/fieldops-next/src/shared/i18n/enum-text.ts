@@ -77,6 +77,8 @@ export const LEAVE_TYPE_TEXT: Labels<Schemas['LeaveRequestDto']['leaveType']> = 
 };
 
 export const REGULARIZATION_REASON_TEXT: Labels<Schemas['RegularizationRequestDto']['reasonType']> = {
+  FACE_NOT_MATCHED: { en: 'Face not matched', mr: 'चेहरा जुळला नाही' },
+  GPS_FAILED: { en: 'Location not found', mr: 'लोकेशन मिळाले नाही' },
   BATTERY_DEAD: { en: 'Battery dead', mr: 'बॅटरी संपली' },
   APP_CRASH: { en: 'App crashed', mr: 'अॅप बंद पडले' },
   FIELD_RESCUE_DUTY: { en: 'Rescue duty', mr: 'बचाव कार्य' },

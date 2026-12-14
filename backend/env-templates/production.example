@@ -8,15 +8,23 @@ LOG_LEVEL=info
 CORS_ORIGINS=https://fieldops.example.smkc.gov.in
 SWAGGER_ENABLED=false
 
-DB_TYPE=oracle
-DB_HOST=db-host-on-private-network
-DB_PORT=1521
+# PostgreSQL 16 or later. Keep it on this machine or a private network, never on the Internet.
+DB_TYPE=postgres
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=fieldops
 DB_USERNAME=fieldops_app
 DB_PASSWORD=set-on-server-only
-DB_SERVICE_NAME=FIELDOPS
+# Connections per API process. With 2 processes keep 2 x this below max_connections (default 100).
 DB_POOL_MAX=40
 DB_SLOW_QUERY_MS=500
+# true when the database is on another machine: encrypts the connection and checks the server's
+# certificate, which must come from an authority this machine trusts.
 DB_SSL=false
+# On Oracle 12c instead (same code and migrations), replace DB_TYPE, DB_PORT and DB_NAME with:
+# DB_TYPE=oracle
+# DB_PORT=1521
+# DB_SERVICE_NAME=FIELDOPS
 
 # Must be false in production; the server refuses to start otherwise.
 AUTH_TEST_LOGIN_ENABLED=false
@@ -29,7 +37,7 @@ JWT_REFRESH_SECRET=
 JWT_ACCESS_TTL_SECONDS=900
 AUTH_REFRESH_TTL_DAYS=30
 AUTH_MAX_SESSIONS_PER_STAFF=5
-# OTP delivery: sms_http (SMKC's SMS gateway) or disabled. 'log' is refused in production.
+# OTP delivery: sms_http (SMKC's SMS gateway), twilio_verify (interim) or disabled. 'log' is refused in production.
 OTP_SENDER=disabled
 OTP_TTL_SECONDS=300
 OTP_MAX_ATTEMPTS=5
@@ -37,6 +45,13 @@ OTP_MAX_PER_15_MIN=3
 # Trials before the SMS gateway exists: every OTP is this 6-digit code and nothing is sent.
 # Anyone who knows a staff phone number can then sign in as them. Remove it before real use.
 # OTP_FIXED_CODE=123456
+# Only when OTP_SENDER=twilio_verify (interim, until SMKC's SMS gateway is approved). From the
+# Twilio console: an API key's SID (SK...) and secret, or the account's SID (AC...) and auth token,
+# and a Verify service with 6-digit codes. scripts\set-twilio-env.ps1 asks for them and saves them.
+# Remove OTP_FIXED_CODE. A trial account only sends to numbers verified in the console.
+# TWILIO_ACCOUNT_SID=
+# TWILIO_AUTH_TOKEN=
+# TWILIO_VERIFY_SERVICE_SID=
 # Wrong passwords in a row before web sign-in locks, and for how long.
 AUTH_MAX_FAILED_LOGINS=5
 AUTH_LOCK_MINUTES=15
@@ -118,3 +133,13 @@ FACE_THREADS=2
 # AADHAAR_SIGNING_KEY_PATH=C:\fieldops\keys\aua-signing.key
 # AADHAAR_SIGNING_CERT_PATH=C:\fieldops\keys\aua-signing.crt
 # AADHAAR_TIMEOUT_MS=15000
+
+# Hours a supervisor has to answer a correction request before it goes to the next senior.
+REGULARIZATION_REVIEW_HOURS=24
+# Silent phones: info = listed quietly (pilot), alert = supervisors are notified.
+SILENT_GAP_ALERTS=info
+
+# Who answers privacy questions (DPDP Act 2023); printed in the public privacy notice.
+# PRIVACY_CONTACT_NAME=
+# PRIVACY_CONTACT_PHONE=
+# PRIVACY_CONTACT_EMAIL=

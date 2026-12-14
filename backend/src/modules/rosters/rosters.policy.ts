@@ -54,6 +54,23 @@ export function checkAssignmentDate(date: string, todayIst: string, selfService:
   if (ahead > limit) throw new RosterRuleError('date', `Can assign at most ${limit} day(s) ahead`);
 }
 
+/** The nightly job plans tomorrow from this hour (IST): late enough for the day's squad changes. */
+export const PLAN_TOMORROW_FROM_HOUR = 20;
+/** Until this hour it still plans today, for a server that was down the evening before. */
+export const PLAN_TODAY_UNTIL_HOUR = 6;
+
+/**
+ * The day the nightly job should place at this moment, or null in between: placing people in the
+ * middle of a working day would mark them absent for a shift nobody had told them about.
+ */
+export function dayToPlan(now: Date): string | null {
+  const ist = new Date(now.getTime() + 330 * 60_000);
+  const hour = ist.getUTCHours();
+  if (hour < PLAN_TODAY_UNTIL_HOUR) return ist.toISOString().slice(0, 10);
+  if (hour < PLAN_TOMORROW_FROM_HOUR) return null;
+  return new Date(ist.getTime() + 86_400_000).toISOString().slice(0, 10);
+}
+
 /** ADMIN manages every ward; a WARD_INSPECTOR only their own. */
 export function canManageWard(actor: AuthUser, wardId: string): boolean {
   return (

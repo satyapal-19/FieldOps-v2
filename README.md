@@ -10,7 +10,7 @@
 
 The project is moving to the SMKC Round 2 technology stack:
 **Flutter and Next.js clients → NestJS REST API → repository layer → portable SQL
-(PostgreSQL in development, Oracle 12c in production).** The apps never access the database directly.
+(PostgreSQL; the same code and migrations also run on Oracle, for a later move to Oracle 12c).** The apps never access the database directly.
 
 See `docs/` for the revamp action plan and architecture guidelines, and `docs/PROJECT_CONTEXT.md`
 for a one-page summary of decisions and status. AI coding assistants read `CLAUDE.md`.
@@ -52,7 +52,7 @@ npm install && npm run dev
 | Web            | Next.js (App Router) + Tailwind + TanStack Query              |
 | Backend        | Node.js + NestJS (modular monolith), REST + OpenAPI           |
 | Data access    | TypeORM repositories + portable migrations                   |
-| Database       | PostgreSQL 16 (dev) · Oracle 12c (production)                 |
+| Database       | PostgreSQL 16+ · kept portable to Oracle 12c                  |
 | Maps           | OpenStreetMap · flutter_map (mobile) · Leaflet (web)          |
 | Auth           | Backend JWT + RBAC + CORS; OTP for field staff                |
 

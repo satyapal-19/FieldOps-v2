@@ -11,6 +11,9 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(AlertDtoAlertTypeEnum.serializer)
       ..add(AlertDtoSeverityEnum.serializer)
       ..add(AlertPageDto.serializer)
+      ..add(AnswerPrivacyNoticeDto.serializer)
+      ..add(AnswerPrivacyNoticeDtoDecisionEnum.serializer)
+      ..add(AnswerPrivacyNoticeDtoLanguageEnum.serializer)
       ..add(AppInfoDto.serializer)
       ..add(AppInfoDtoFaceProviderEnum.serializer)
       ..add(ApproveAssignmentDto.serializer)
@@ -36,6 +39,9 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(ComplaintPageDto.serializer)
       ..add(ComplaintStatusDto.serializer)
       ..add(ComplaintStatusDtoActionEnum.serializer)
+      ..add(ConsentStateDto.serializer)
+      ..add(ConsentStateDtoMethodEnum.serializer)
+      ..add(ConsentStateDtoStatusEnum.serializer)
       ..add(ConversationDto.serializer)
       ..add(ConversationDtoTypeEnum.serializer)
       ..add(CreateAssignmentDto.serializer)
@@ -73,6 +79,11 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(HealthDto.serializer)
       ..add(HolidayDto.serializer)
       ..add(HolidayDtoHolidayTypeEnum.serializer)
+      ..add(ImportStaffDto.serializer)
+      ..add(ImportStaffResultDto.serializer)
+      ..add(ImportStaffRowDto.serializer)
+      ..add(ImportStaffRowResultDto.serializer)
+      ..add(ImportStaffRowResultDtoStatusEnum.serializer)
       ..add(InboxDto.serializer)
       ..add(LeavePageDto.serializer)
       ..add(LeaveRequestDto.serializer)
@@ -84,6 +95,7 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(LocationCheckDto.serializer)
       ..add(LocationCheckResultDto.serializer)
       ..add(LogoutDto.serializer)
+      ..add(MakeInspectorDto.serializer)
       ..add(MarkReadDto.serializer)
       ..add(MarkedDto.serializer)
       ..add(MessageDto.serializer)
@@ -103,6 +115,10 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(PingBatchResultDto.serializer)
       ..add(PingDto.serializer)
       ..add(PresenceKeyDto.serializer)
+      ..add(PrivacyNoticeDto.serializer)
+      ..add(PrivacyNoticeSectionDto.serializer)
+      ..add(PrivacyNoticeTextDto.serializer)
+      ..add(PrivacyNoticeTextDtoLanguageEnum.serializer)
       ..add(ProblemDetailsDto.serializer)
       ..add(PublicComplaintDto.serializer)
       ..add(PublicComplaintDtoCategoryEnum.serializer)
@@ -120,7 +136,12 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(PutShiftDtoShiftTypeEnum.serializer)
       ..add(ReadyDto.serializer)
       ..add(ReassignTaskDto.serializer)
+      ..add(RecordPaperConsentDto.serializer)
+      ..add(RecordPaperConsentDtoDecisionEnum.serializer)
+      ..add(RecordPaperConsentDtoLanguageEnum.serializer)
       ..add(RefreshDto.serializer)
+      ..add(RegisterWorkerDto.serializer)
+      ..add(RegisteredWorkerDto.serializer)
       ..add(RegularizationPageDto.serializer)
       ..add(RegularizationRequestDto.serializer)
       ..add(RegularizationRequestDtoReasonTypeEnum.serializer)
@@ -210,6 +231,13 @@ Serializers _$serializers = (Serializers().toBuilder()
           const FullType(BuiltList, const [const FullType(FaceEnrolmentDto)]),
           () => ListBuilder<FaceEnrolmentDto>())
       ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(ImportStaffRowDto)]),
+          () => ListBuilder<ImportStaffRowDto>())
+      ..addBuilderFactory(
+          const FullType(
+              BuiltList, const [const FullType(ImportStaffRowResultDto)]),
+          () => ListBuilder<ImportStaffRowResultDto>())
+      ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(LeaveRequestDto)]),
           () => ListBuilder<LeaveRequestDto>())
       ..addBuilderFactory(
@@ -221,6 +249,14 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(PingDto)]),
           () => ListBuilder<PingDto>())
+      ..addBuilderFactory(
+          const FullType(
+              BuiltList, const [const FullType(PrivacyNoticeSectionDto)]),
+          () => ListBuilder<PrivacyNoticeSectionDto>())
+      ..addBuilderFactory(
+          const FullType(
+              BuiltList, const [const FullType(PrivacyNoticeTextDto)]),
+          () => ListBuilder<PrivacyNoticeTextDto>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(PublicWardDayDto)]),
           () => ListBuilder<PublicWardDayDto>())

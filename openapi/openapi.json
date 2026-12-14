@@ -1012,6 +1012,269 @@
         ]
       }
     },
+    "/api/v1/staff/workers": {
+      "post": {
+        "description": "The worker joins the standing squad and, when the inspector is already placed today, today's team. Administrators are notified. Check-in also needs an enrolled face.",
+        "operationId": "StaffAdminController_registerWorker",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterWorkerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisteredWorkerDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STAFF_IDENTITY_TAKEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "RULE_VIOLATION",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Register a worker under you (ward inspector, inspector); active at once",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff/{id}/make-inspector": {
+      "post": {
+        "description": "They report to you, leave their squad, lead their own placements from today, and sign in again. Administrators are notified.",
+        "operationId": "StaffAdminController_makeInspector",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MakeInspectorDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffProfileDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "VERSION_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "RULE_VIOLATION",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Make a worker of your ward an inspector (ward inspector)",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff/import": {
+      "post": {
+        "description": "Codes instead of ids (wardCode, officeCode, reportsToCode). Each row is created on its own with every rule of POST /staff; managers first. Rows already on file come back as EXISTS, so the same file can be sent again after fixing the failed rows.",
+        "operationId": "StaffAdminController_importStaff",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportStaffDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportStaffResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create staff from a spreadsheet (ADMIN, up to 500 rows per request)",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
     "/api/v1/wards": {
       "get": {
         "operationId": "WardsController_list",
@@ -1845,6 +2108,336 @@
         "summary": "Is a point inside the office premises or its buffer?",
         "tags": [
           "offices"
+        ]
+      }
+    },
+    "/api/v1/face/capture-options": {
+      "get": {
+        "operationId": "FaceController_captureOptions",
+        "parameters": [
+          {
+            "name": "staffId",
+            "required": false,
+            "in": "query",
+            "description": "Who is being verified; defaults to the caller. Others only for inspectors and above (proxy marking).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FaceCaptureOptionsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Which face capture flow the app should run (local or Aadhaar FaceRD)",
+        "tags": [
+          "face"
+        ]
+      }
+    },
+    "/api/v1/face/enrolments/{staffId}": {
+      "get": {
+        "operationId": "FaceController_listEnrolments",
+        "parameters": [
+          {
+            "name": "staffId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FaceEnrolmentListDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A person's enrolled face photos (dates only; never the photo or embedding)",
+        "tags": [
+          "face"
+        ]
+      },
+      "delete": {
+        "operationId": "FaceController_clearEnrolments",
+        "parameters": [
+          {
+            "name": "staffId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove all of a person's enrolment photos, so they can be enrolled again",
+        "tags": [
+          "face"
+        ]
+      }
+    },
+    "/api/v1/face/enrolments": {
+      "post": {
+        "operationId": "FaceController_enrol",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFaceEnrolmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FaceEnrolmentDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add one enrolment photo (up to 5); the photo is embedded and dropped",
+        "tags": [
+          "face"
+        ]
+      }
+    },
+    "/api/v1/notifications": {
+      "get": {
+        "operationId": "NotificationsController_inbox",
+        "parameters": [
+          {
+            "name": "unreadOnly",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "description": "Older than this (paging back)",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 30,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InboxDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My inbox, newest first, with the unread count (the app polls this)",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/v1/notifications/read": {
+      "post": {
+        "operationId": "NotificationsController_markRead",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkReadDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarkedDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mark some or all of my messages read",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/v1/devices/push-token": {
+      "put": {
+        "operationId": "NotificationsController_register",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushTokenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Register this phone's FCM token for my pushes (after sign-in)",
+        "tags": [
+          "notifications"
+        ]
+      },
+      "delete": {
+        "operationId": "NotificationsController_remove",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemovePushTokenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Stop pushes to this phone (before sign-out)",
+        "tags": [
+          "notifications"
         ]
       }
     },
@@ -3901,6 +4494,24 @@
               "default": 50,
               "type": "integer"
             }
+          },
+          {
+            "name": "overdue",
+            "required": false,
+            "in": "query",
+            "description": "true: unanswered past the time limit",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "toReview",
+            "required": false,
+            "in": "query",
+            "description": "true: leave out your own requests (you cannot review them)",
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -3966,6 +4577,7 @@
         ]
       },
       "post": {
+        "description": "The line manager is notified. Unanswered past the time limit, it goes to the next senior.",
         "operationId": "LeaveController_requestRegularization",
         "parameters": [],
         "requestBody": {
@@ -4045,7 +4657,7 @@
             "bearer": []
           }
         ],
-        "summary": "Ask to correct one of the last 7 days (for yourself; retry-safe with clientUuid)",
+        "summary": "Ask to correct today or one of the last 7 days (for yourself; retry-safe)",
         "tags": [
           "leave"
         ]
@@ -6067,199 +6679,6 @@
         ]
       }
     },
-    "/api/v1/notifications": {
-      "get": {
-        "operationId": "NotificationsController_inbox",
-        "parameters": [
-          {
-            "name": "unreadOnly",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "default": false,
-              "type": "boolean"
-            }
-          },
-          {
-            "name": "before",
-            "required": false,
-            "in": "query",
-            "description": "Older than this (paging back)",
-            "schema": {
-              "format": "date-time",
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100,
-              "default": 30,
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InboxDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "My inbox, newest first, with the unread count (the app polls this)",
-        "tags": [
-          "notifications"
-        ]
-      }
-    },
-    "/api/v1/notifications/read": {
-      "post": {
-        "operationId": "NotificationsController_markRead",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MarkReadDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MarkedDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Mark some or all of my messages read",
-        "tags": [
-          "notifications"
-        ]
-      }
-    },
-    "/api/v1/devices/push-token": {
-      "put": {
-        "operationId": "NotificationsController_register",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PushTokenDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": ""
-          },
-          "401": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Register this phone's FCM token for my pushes (after sign-in)",
-        "tags": [
-          "notifications"
-        ]
-      },
-      "delete": {
-        "operationId": "NotificationsController_remove",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RemovePushTokenDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": ""
-          },
-          "401": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Stop pushes to this phone (before sign-out)",
-        "tags": [
-          "notifications"
-        ]
-      }
-    },
     "/api/v1/attendance/presence-key": {
       "get": {
         "operationId": "AttendanceController_presenceKey",
@@ -6840,6 +7259,66 @@
         ]
       }
     },
+    "/api/v1/assignments/{id}": {
+      "delete": {
+        "description": "An inspector can be removed once no workers are placed under them that day.",
+        "operationId": "PlacementsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ASSIGNMENT_HAS_ATTENDANCE or ASSIGNMENT_HAS_TEAM",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Take someone off a day's plan (today or later, before any attendance)",
+        "tags": [
+          "rosters"
+        ]
+      }
+    },
     "/api/v1/staff/{id}/route": {
       "get": {
         "description": "Raw points while they are kept (PING_RETENTION_DAYS), then only the nightly summary. Supervisors see their scope; everyone else only their own route for today's shift.",
@@ -7407,63 +7886,39 @@
         ]
       }
     },
-    "/api/v1/face/capture-options": {
+    "/api/v1/public/privacy-notice": {
       "get": {
-        "operationId": "FaceController_captureOptions",
-        "parameters": [
-          {
-            "name": "staffId",
-            "required": false,
-            "in": "query",
-            "description": "Who is being verified; defaults to the caller. Others only for inspectors and above (proxy marking).",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
+        "operationId": "PublicPrivacyController_notice",
+        "parameters": [],
         "responses": {
           "200": {
             "description": "",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FaceCaptureOptionsDto"
+                  "$ref": "#/components/schemas/PrivacyNoticeDto"
                 }
               }
             }
           }
         },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Which face capture flow the app should run (local or Aadhaar FaceRD)",
+        "summary": "The staff privacy notice in every app language",
         "tags": [
-          "face"
+          "public"
         ]
       }
     },
-    "/api/v1/face/enrolments/{staffId}": {
+    "/api/v1/privacy/consents/me": {
       "get": {
-        "operationId": "FaceController_listEnrolments",
-        "parameters": [
-          {
-            "name": "staffId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
+        "operationId": "PrivacyController_mine",
+        "parameters": [],
         "responses": {
           "200": {
             "description": "",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FaceEnrolmentListDto"
+                  "$ref": "#/components/schemas/ConsentStateDto"
                 }
               }
             }
@@ -7474,60 +7929,31 @@
             "bearer": []
           }
         ],
-        "summary": "A person's enrolled face photos (dates only; never the photo or embedding)",
+        "summary": "My current answer to the privacy notice",
         "tags": [
-          "face"
+          "privacy"
         ]
       },
-      "delete": {
-        "operationId": "FaceController_clearEnrolments",
-        "parameters": [
-          {
-            "name": "staffId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Remove all of a person's enrolment photos, so they can be enrolled again",
-        "tags": [
-          "face"
-        ]
-      }
-    },
-    "/api/v1/face/enrolments": {
       "post": {
-        "operationId": "FaceController_enrol",
+        "operationId": "PrivacyController_answer",
         "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateFaceEnrolmentDto"
+                "$ref": "#/components/schemas/AnswerPrivacyNoticeDto"
               }
             }
           }
         },
         "responses": {
-          "201": {
+          "200": {
             "description": "",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FaceEnrolmentDto"
+                  "$ref": "#/components/schemas/ConsentStateDto"
                 }
               }
             }
@@ -7538,9 +7964,91 @@
             "bearer": []
           }
         ],
-        "summary": "Add one enrolment photo (up to 5); the photo is embedded and dropped",
+        "summary": "Accept, decline or withdraw; anything but accepting erases my face data",
         "tags": [
-          "face"
+          "privacy"
+        ]
+      }
+    },
+    "/api/v1/privacy/consents/{staffId}": {
+      "get": {
+        "operationId": "PrivacyController_of",
+        "parameters": [
+          {
+            "name": "staffId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentStateDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A person's current answer (needed before face enrolment)",
+        "tags": [
+          "privacy"
+        ]
+      }
+    },
+    "/api/v1/privacy/consents/{staffId}/paper": {
+      "post": {
+        "operationId": "PrivacyController_recordPaper",
+        "parameters": [
+          {
+            "name": "staffId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordPaperConsentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentStateDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Record a signed paper form, for staff without a phone of their own",
+        "tags": [
+          "privacy"
         ]
       }
     },
@@ -8524,6 +9032,8 @@
           "OFFICE_CODE_TAKEN",
           "ROSTER_WORKER_TAKEN",
           "ASSIGNMENT_EXISTS",
+          "ASSIGNMENT_HAS_ATTENDANCE",
+          "ASSIGNMENT_HAS_TEAM",
           "HOLIDAY_DATE_TAKEN",
           "LEAVE_OVERLAP",
           "REGULARIZATION_EXISTS",
@@ -8549,7 +9059,10 @@
           "FACE_ENROL_PHOTO_UNUSABLE",
           "FACE_ENROL_LIMIT_REACHED",
           "AADHAAR_CAPTURE_FAILED",
-          "AADHAAR_IDENTITY_MISSING"
+          "AADHAAR_IDENTITY_MISSING",
+          "PRIVACY_CONSENT_MISSING",
+          "PRIVACY_NOTICE_CHANGED",
+          "PRIVACY_OWN_ANSWER_STANDS"
         ]
       },
       "ProblemDetailsDto": {
@@ -8963,6 +9476,227 @@
           "fullName",
           "phone",
           "role"
+        ]
+      },
+      "RegisterWorkerDto": {
+        "type": "object",
+        "properties": {
+          "employeeCode": {
+            "type": "string",
+            "example": "SMK-W-0042",
+            "description": "2-20 letters, digits or hyphens; stored upper-case"
+          },
+          "fullName": {
+            "type": "string",
+            "example": "Sunil Patil"
+          },
+          "fullNameMr": {
+            "type": "string",
+            "example": "सुनील पाटील"
+          },
+          "phone": {
+            "type": "string",
+            "example": "9812345678",
+            "description": "Indian mobile; the worker signs in with it"
+          },
+          "department": {
+            "type": "string",
+            "example": "Sanitation",
+            "description": "Defaults to the inspector's"
+          },
+          "shiftStart": {
+            "type": "string",
+            "example": "06:00",
+            "description": "IST HH:MM; defaults to the inspector's"
+          },
+          "shiftEnd": {
+            "type": "string",
+            "example": "14:00",
+            "description": "IST HH:MM; defaults to the inspector's"
+          },
+          "inspectorId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Ward inspectors: whose squad the worker joins. Inspectors leave it out."
+          }
+        },
+        "required": [
+          "employeeCode",
+          "fullName",
+          "phone"
+        ]
+      },
+      "RegisteredWorkerDto": {
+        "type": "object",
+        "properties": {
+          "staff": {
+            "$ref": "#/components/schemas/StaffProfileDto"
+          },
+          "placedToday": {
+            "type": "boolean",
+            "description": "Placed for today already. Otherwise the day placement follows when the inspector is placed."
+          }
+        },
+        "required": [
+          "staff",
+          "placedToday"
+        ]
+      },
+      "MakeInspectorDto": {
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "number",
+            "example": 1,
+            "description": "The version you last read; stale versions get 409"
+          }
+        },
+        "required": [
+          "expectedVersion"
+        ]
+      },
+      "ImportStaffRowDto": {
+        "type": "object",
+        "properties": {
+          "employeeCode": {
+            "type": "string",
+            "example": "SMK-W-0042"
+          },
+          "fullName": {
+            "type": "string",
+            "example": "Sunil Patil"
+          },
+          "fullNameMr": {
+            "type": "string",
+            "example": "सुनील पाटील"
+          },
+          "phone": {
+            "type": "string",
+            "example": "9812345678"
+          },
+          "role": {
+            "type": "string",
+            "example": "WORKER",
+            "description": "ADMIN, WARD_INSPECTOR, INSPECTOR, WORKER or OFFICE_STAFF"
+          },
+          "wardCode": {
+            "type": "string",
+            "example": "W01",
+            "description": "Required for WARD_INSPECTOR, INSPECTOR, WORKER"
+          },
+          "officeCode": {
+            "type": "string",
+            "example": "HQ",
+            "description": "Required for OFFICE_STAFF"
+          },
+          "reportsToCode": {
+            "type": "string",
+            "example": "SMK-I-0007",
+            "description": "Line manager's employee code: an existing person or one earlier in this import"
+          },
+          "department": {
+            "type": "string",
+            "example": "Sanitation"
+          },
+          "shiftStart": {
+            "type": "string",
+            "example": "06:00"
+          },
+          "shiftEnd": {
+            "type": "string",
+            "example": "14:00"
+          },
+          "initialPassword": {
+            "type": "string",
+            "description": "Web roles only (ADMIN, WARD_INSPECTOR, OFFICE_STAFF). Delete the file after importing.",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "employeeCode",
+          "fullName",
+          "phone",
+          "role"
+        ]
+      },
+      "ImportStaffDto": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "description": "Up to 500 rows per request, in file order",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportStaffRowDto"
+            }
+          }
+        },
+        "required": [
+          "rows"
+        ]
+      },
+      "ImportStaffRowResultDto": {
+        "type": "object",
+        "properties": {
+          "row": {
+            "type": "number",
+            "description": "1-based data row in the request (header not counted)"
+          },
+          "employeeCode": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "CREATED",
+              "EXISTS",
+              "FAILED"
+            ],
+            "description": "EXISTS: that employee code is already on file (left unchanged)"
+          },
+          "code": {
+            "type": "string",
+            "description": "Error code when FAILED"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why the row failed (English)"
+          },
+          "staffId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "row",
+          "employeeCode",
+          "status"
+        ]
+      },
+      "ImportStaffResultDto": {
+        "type": "object",
+        "properties": {
+          "created": {
+            "type": "number"
+          },
+          "existing": {
+            "type": "number"
+          },
+          "failed": {
+            "type": "number"
+          },
+          "results": {
+            "description": "One entry per row, in row order",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportStaffRowResultDto"
+            }
+          }
+        },
+        "required": [
+          "created",
+          "existing",
+          "failed",
+          "results"
         ]
       },
       "UpdateStaffDto": {
@@ -9511,6 +10245,249 @@
           "withinTolerance",
           "distanceToEdgeMeters",
           "bufferMeters"
+        ]
+      },
+      "FaceCaptureOptionsDto": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "local",
+              "aadhaar"
+            ]
+          },
+          "instructions": {
+            "type": "string",
+            "enum": [
+              "ML_KIT_LIVENESS_THEN_UPLOAD_CROP",
+              "LAUNCH_FACERD"
+            ]
+          },
+          "txn": {
+            "type": "string",
+            "description": "Aadhaar only: transaction ID to echo back"
+          },
+          "pidOptionsXml": {
+            "type": "string",
+            "description": "Aadhaar only: PidOptions XML for the FaceRD intent extra \"request\""
+          },
+          "intentAction": {
+            "type": "string",
+            "example": "in.gov.uidai.rdservice.face.CAPTURE"
+          }
+        },
+        "required": [
+          "provider",
+          "instructions"
+        ]
+      },
+      "FaceEnrolmentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "staffId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "staffId",
+          "createdAt"
+        ]
+      },
+      "FaceEnrolmentListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FaceEnrolmentDto"
+            }
+          },
+          "remaining": {
+            "type": "number",
+            "description": "How many more photos can be added",
+            "example": 4
+          }
+        },
+        "required": [
+          "items",
+          "remaining"
+        ]
+      },
+      "CreateFaceEnrolmentDto": {
+        "type": "object",
+        "properties": {
+          "staffId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "imageBase64": {
+            "type": "string",
+            "description": "Base64 JPEG of the person's face (≤ 96000 chars); never stored"
+          }
+        },
+        "required": [
+          "staffId",
+          "imageBase64"
+        ]
+      },
+      "NotificationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "SPOT_CHECK",
+              "ALERT",
+              "TASK",
+              "CHAT",
+              "REQUEST",
+              "SYSTEM"
+            ]
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "HIGH",
+              "NORMAL"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "titleMr": {
+            "type": "string",
+            "nullable": true
+          },
+          "body": {
+            "type": "string",
+            "nullable": true
+          },
+          "bodyMr": {
+            "type": "string",
+            "nullable": true
+          },
+          "refType": {
+            "type": "string",
+            "nullable": true
+          },
+          "refId": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "readAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "priority",
+          "title",
+          "titleMr",
+          "body",
+          "bodyMr",
+          "refType",
+          "refId",
+          "createdAt",
+          "readAt"
+        ]
+      },
+      "InboxDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Newest first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificationDto"
+            }
+          },
+          "unreadCount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "unreadCount"
+        ]
+      },
+      "MarkReadDto": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "description": "These messages; omit with all=true",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "all": {
+            "type": "boolean",
+            "description": "Mark every unread message read"
+          }
+        }
+      },
+      "MarkedDto": {
+        "type": "object",
+        "properties": {
+          "marked": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "marked"
+        ]
+      },
+      "PushTokenDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "FCM registration token of this phone"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "ANDROID",
+              "IOS"
+            ]
+          }
+        },
+        "required": [
+          "token",
+          "platform"
+        ]
+      },
+      "RemovePushTokenDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
         ]
       },
       "StandingRosterDto": {
@@ -10326,6 +11303,8 @@
           "reasonType": {
             "type": "string",
             "enum": [
+              "FACE_NOT_MATCHED",
+              "GPS_FAILED",
               "BATTERY_DEAD",
               "APP_CRASH",
               "FIELD_RESCUE_DUTY",
@@ -10335,6 +11314,21 @@
           },
           "explanation": {
             "type": "string"
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The line manager answers by then"
+          },
+          "isOverdue": {
+            "type": "boolean",
+            "description": "Unanswered past dueAt"
+          },
+          "escalatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Passed to the next senior because nobody answered in time"
           }
         },
         "required": [
@@ -10348,7 +11342,10 @@
           "createdAt",
           "attendanceDate",
           "reasonType",
-          "explanation"
+          "explanation",
+          "dueAt",
+          "isOverdue",
+          "escalatedAt"
         ]
       },
       "RegularizationPageDto": {
@@ -10387,11 +11384,13 @@
           "attendanceDate": {
             "type": "string",
             "example": "2026-11-01",
-            "description": "One of the last 7 days (IST)"
+            "description": "Today or one of the last 7 days (IST)"
           },
           "reasonType": {
             "type": "string",
             "enum": [
+              "FACE_NOT_MATCHED",
+              "GPS_FAILED",
               "BATTERY_DEAD",
               "APP_CRASH",
               "FIELD_RESCUE_DUTY",
@@ -10708,6 +11707,11 @@
           "lng": {
             "type": "number",
             "example": 74.5815
+          },
+          "accuracyM": {
+            "type": "number",
+            "example": 8.5,
+            "description": "GPS accuracy in metres; leave out if unknown"
           }
         },
         "required": [
@@ -10843,6 +11847,11 @@
           "lng": {
             "type": "number",
             "example": 74.5815
+          },
+          "accuracyM": {
+            "type": "number",
+            "example": 8.5,
+            "description": "GPS accuracy in metres; leave out if unknown"
           }
         },
         "required": [
@@ -10963,6 +11972,11 @@
             "type": "number",
             "nullable": true
           },
+          "accuracyM": {
+            "type": "number",
+            "nullable": true,
+            "description": "GPS accuracy in metres"
+          },
           "resolvedAt": {
             "type": "string",
             "format": "date-time",
@@ -10994,6 +12008,7 @@
           "citizenPhone",
           "lat",
           "lng",
+          "accuracyM",
           "resolvedAt",
           "version",
           "createdAt"
@@ -11202,155 +12217,6 @@
             "example": "Spoke to the worker; phone battery had died."
           }
         }
-      },
-      "NotificationDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "SPOT_CHECK",
-              "ALERT",
-              "TASK",
-              "CHAT",
-              "REQUEST",
-              "SYSTEM"
-            ]
-          },
-          "priority": {
-            "type": "string",
-            "enum": [
-              "HIGH",
-              "NORMAL"
-            ]
-          },
-          "title": {
-            "type": "string"
-          },
-          "titleMr": {
-            "type": "string",
-            "nullable": true
-          },
-          "body": {
-            "type": "string",
-            "nullable": true
-          },
-          "bodyMr": {
-            "type": "string",
-            "nullable": true
-          },
-          "refType": {
-            "type": "string",
-            "nullable": true
-          },
-          "refId": {
-            "type": "string",
-            "nullable": true
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "readAt": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          }
-        },
-        "required": [
-          "id",
-          "kind",
-          "priority",
-          "title",
-          "titleMr",
-          "body",
-          "bodyMr",
-          "refType",
-          "refId",
-          "createdAt",
-          "readAt"
-        ]
-      },
-      "InboxDto": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "description": "Newest first",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/NotificationDto"
-            }
-          },
-          "unreadCount": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "items",
-          "unreadCount"
-        ]
-      },
-      "MarkReadDto": {
-        "type": "object",
-        "properties": {
-          "ids": {
-            "description": "These messages; omit with all=true",
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "all": {
-            "type": "boolean",
-            "description": "Mark every unread message read"
-          }
-        }
-      },
-      "MarkedDto": {
-        "type": "object",
-        "properties": {
-          "marked": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "marked"
-        ]
-      },
-      "PushTokenDto": {
-        "type": "object",
-        "properties": {
-          "token": {
-            "type": "string",
-            "description": "FCM registration token of this phone"
-          },
-          "platform": {
-            "type": "string",
-            "enum": [
-              "ANDROID",
-              "IOS"
-            ]
-          }
-        },
-        "required": [
-          "token",
-          "platform"
-        ]
-      },
-      "RemovePushTokenDto": {
-        "type": "object",
-        "properties": {
-          "token": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "token"
-        ]
       },
       "PresenceKeyDto": {
         "type": "object",
@@ -11803,6 +12669,11 @@
           "lastLongitude": {
             "type": "number",
             "example": 74.5852
+          },
+          "lastAccuracyM": {
+            "type": "number",
+            "example": 8.5,
+            "description": "GPS accuracy in metres of that position; leave out if unknown"
           }
         },
         "required": [
@@ -12400,98 +13271,244 @@
           "days"
         ]
       },
-      "FaceCaptureOptionsDto": {
+      "PrivacyNoticeSectionDto": {
         "type": "object",
         "properties": {
-          "provider": {
+          "key": {
             "type": "string",
-            "enum": [
-              "local",
-              "aadhaar"
-            ]
+            "example": "what"
           },
-          "instructions": {
-            "type": "string",
-            "enum": [
-              "ML_KIT_LIVENESS_THEN_UPLOAD_CROP",
-              "LAUNCH_FACERD"
-            ]
+          "heading": {
+            "type": "string"
           },
-          "txn": {
-            "type": "string",
-            "description": "Aadhaar only: transaction ID to echo back"
-          },
-          "pidOptionsXml": {
-            "type": "string",
-            "description": "Aadhaar only: PidOptions XML for the FaceRD intent extra \"request\""
-          },
-          "intentAction": {
-            "type": "string",
-            "example": "in.gov.uidai.rdservice.face.CAPTURE"
+          "body": {
+            "type": "string"
           }
         },
         "required": [
-          "provider",
-          "instructions"
+          "key",
+          "heading",
+          "body"
         ]
       },
-      "FaceEnrolmentDto": {
+      "PrivacyNoticeTextDto": {
         "type": "object",
         "properties": {
-          "id": {
+          "language": {
             "type": "string",
-            "format": "uuid"
+            "enum": [
+              "mr",
+              "hi",
+              "en",
+              "kn"
+            ]
           },
-          "staffId": {
-            "type": "string",
-            "format": "uuid"
+          "title": {
+            "type": "string"
           },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "id",
-          "staffId",
-          "createdAt"
-        ]
-      },
-      "FaceEnrolmentListDto": {
-        "type": "object",
-        "properties": {
-          "items": {
+          "sections": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/FaceEnrolmentDto"
+              "$ref": "#/components/schemas/PrivacyNoticeSectionDto"
             }
           },
-          "remaining": {
-            "type": "number",
-            "description": "How many more photos can be added",
-            "example": 4
+          "consent": {
+            "type": "string",
+            "description": "The sentence the person agrees to"
           }
         },
         "required": [
-          "items",
-          "remaining"
+          "language",
+          "title",
+          "sections",
+          "consent"
         ]
       },
-      "CreateFaceEnrolmentDto": {
+      "PrivacyNoticeDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "example": 1
+          },
+          "publishedOn": {
+            "type": "string",
+            "example": "2026-12-14"
+          },
+          "contactName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Who answers privacy questions; null until SMKMC names someone"
+          },
+          "contactPhone": {
+            "type": "string",
+            "nullable": true
+          },
+          "contactEmail": {
+            "type": "string",
+            "nullable": true
+          },
+          "texts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrivacyNoticeTextDto"
+            }
+          }
+        },
+        "required": [
+          "version",
+          "publishedOn",
+          "contactName",
+          "contactPhone",
+          "contactEmail",
+          "texts"
+        ]
+      },
+      "ConsentStateDto": {
         "type": "object",
         "properties": {
           "staffId": {
             "type": "string",
             "format": "uuid"
           },
-          "imageBase64": {
+          "status": {
             "type": "string",
-            "description": "Base64 JPEG of the person's face (≤ 96000 chars); never stored"
+            "enum": [
+              "NONE",
+              "ACCEPTED",
+              "DECLINED",
+              "WITHDRAWN"
+            ]
+          },
+          "needsAnswer": {
+            "type": "boolean",
+            "description": "No answer yet, or the notice changed since"
+          },
+          "hasConsent": {
+            "type": "boolean",
+            "description": "Face enrolment is allowed"
+          },
+          "currentVersion": {
+            "type": "number",
+            "example": 1,
+            "description": "The notice in force"
+          },
+          "answeredVersion": {
+            "type": "number",
+            "nullable": true
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "APP",
+              "PAPER"
+            ],
+            "nullable": true
+          },
+          "paperRef": {
+            "type": "string",
+            "nullable": true
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           }
         },
         "required": [
           "staffId",
-          "imageBase64"
+          "status",
+          "needsAnswer",
+          "hasConsent",
+          "currentVersion",
+          "answeredVersion",
+          "method",
+          "paperRef",
+          "decidedAt"
+        ]
+      },
+      "AnswerPrivacyNoticeDto": {
+        "type": "object",
+        "properties": {
+          "clientUuid": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Same value on every retry of this answer"
+          },
+          "noticeVersion": {
+            "type": "number",
+            "example": 1,
+            "description": "Version of the notice that was shown"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "ACCEPTED",
+              "DECLINED",
+              "WITHDRAWN"
+            ]
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "mr",
+              "hi",
+              "en",
+              "kn"
+            ],
+            "description": "Language the notice was read in"
+          }
+        },
+        "required": [
+          "clientUuid",
+          "noticeVersion",
+          "decision",
+          "language"
+        ]
+      },
+      "RecordPaperConsentDto": {
+        "type": "object",
+        "properties": {
+          "clientUuid": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Same value on every retry of this answer"
+          },
+          "noticeVersion": {
+            "type": "number",
+            "example": 1,
+            "description": "Version of the notice that was shown"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "ACCEPTED",
+              "DECLINED",
+              "WITHDRAWN"
+            ]
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "mr",
+              "hi",
+              "en",
+              "kn"
+            ],
+            "description": "Language the notice was read in"
+          },
+          "paperRef": {
+            "type": "string",
+            "example": "Ward 4 consent file, no. 17",
+            "description": "Where the signed form is filed"
+          }
+        },
+        "required": [
+          "clientUuid",
+          "noticeVersion",
+          "decision",
+          "language",
+          "paperRef"
         ]
       },
       "SpotCheckDto": {
@@ -12802,6 +13819,11 @@
             "type": "number",
             "nullable": true
           },
+          "accuracyM": {
+            "type": "number",
+            "nullable": true,
+            "description": "GPS accuracy in metres"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -12817,6 +13839,7 @@
           "durationSec",
           "latitude",
           "longitude",
+          "accuracyM",
           "createdAt"
         ]
       },
@@ -12855,6 +13878,11 @@
           },
           "longitude": {
             "type": "number"
+          },
+          "accuracyM": {
+            "type": "number",
+            "example": 8.5,
+            "description": "LOCATION: GPS accuracy in metres; leave out if unknown"
           }
         },
         "required": [

@@ -108,6 +108,38 @@ export function checkReportsTo(
 }
 
 /**
+ * Whose squad a supervisor's new worker joins: an inspector's own, or the one a ward inspector
+ * names. Null when the caller may not register workers there.
+ */
+export function squadLeadFor(actor: AuthUser, inspectorId: string | undefined): string | null {
+  if (!actor.homeWardId) return null;
+  if (actor.role === Role.INSPECTOR) {
+    return inspectorId === undefined || inspectorId === actor.staffId ? actor.staffId : null;
+  }
+  if (actor.role !== Role.WARD_INSPECTOR) return null;
+  if (!inspectorId) {
+    throw new StaffRuleError('inspectorId', 'Choose the inspector this worker reports to');
+  }
+  return inspectorId;
+}
+
+/** A new worker's lead is an active inspector of the caller's own ward. */
+export function checkSquadLead(actor: AuthUser, lead: StaffFacts | null): void {
+  if (!lead || lead.homeWardId !== actor.homeWardId || lead.role !== Role.INSPECTOR) {
+    throw new StaffRuleError('inspectorId', 'Choose an inspector of your own ward');
+  }
+  if (!lead.isActive) throw new StaffRuleError('inspectorId', 'This inspector is deactivated');
+}
+
+/** A ward inspector makes inspectors out of the active workers of their own ward. */
+export function checkPromotion(target: StaffFacts): void {
+  if (target.role !== Role.WORKER) {
+    throw new StaffRuleError('role', `Only a worker can be made an inspector, not a ${target.role}`);
+  }
+  if (!target.isActive) throw new StaffRuleError('isActive', 'This person is deactivated');
+}
+
+/**
  * Whether changing a manager would break their direct reports' lines (see checkReportsTo):
  * deactivating them, changing their role, or moving a ward inspector / inspector (whose reports
  * must share their ward) to another ward. Returns what is wrong, or null when reports are safe.

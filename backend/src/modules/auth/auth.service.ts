@@ -94,6 +94,8 @@ export class AuthService {
       return answer;
     }
 
+    // A provider with its own check() makes its own code; this one then goes nowhere and the
+    // stored row only keeps the expiry, the attempts and the single use.
     const code = settings.otpFixedCode ?? generateOtp();
     await this.uow.run(async (tx) => {
       await this.repo.closeOpenOtps(phone, now, tx);
@@ -146,7 +148,10 @@ export class AuthService {
     if ((await this.repo.claimOtpAttempt(otp.id, settings.otpMaxAttempts)) === 0) {
       throw new AppError(ErrorCode.AUTH_OTP_TOO_MANY_ATTEMPTS);
     }
-    if (!sameHash(otp.codeHash, this.otpHash(phone, code))) {
+    const matches = this.otpSender.check
+      ? await this.otpSender.check(phone, code)
+      : sameHash(otp.codeHash, this.otpHash(phone, code));
+    if (!matches) {
       const attemptsLeft = Math.max(0, settings.otpMaxAttempts - otp.attempts - 1);
       await this.auditFailure(otp.staffId, 'OTP', 'wrong code');
       throw new AppError(ErrorCode.AUTH_OTP_INVALID, undefined, { attemptsLeft });

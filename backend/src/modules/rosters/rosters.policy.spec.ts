@@ -15,6 +15,7 @@ import {
   planFromStandingRosters,
   RosterRuleError,
   selfServiceMode,
+  dayToPlan,
 } from './rosters.policy';
 
 const user = (role: StaffRole, homeWardId: string | null = 'w1', staffId = 'me'): AuthUser => ({
@@ -44,6 +45,20 @@ const row = (fields: Partial<AssignmentFacts> = {}): AssignmentFacts => ({
   inspectorId: 'in',
   isApproved: false,
   ...fields,
+});
+
+describe('dayToPlan', () => {
+  it.each([
+    ['evening: tomorrow', '2026-11-02T14:30:00Z', '2026-11-03'], // 20:00 IST
+    ['just before midnight', '2026-11-02T18:29:00Z', '2026-11-03'],
+    ['after midnight: the same day', '2026-11-02T18:30:00Z', '2026-11-03'],
+    ['before six', '2026-11-03T00:29:00Z', '2026-11-03'],
+    ['six o’clock: too late for today', '2026-11-03T00:30:00Z', null],
+    ['afternoon', '2026-11-03T14:29:00Z', null],
+    ['end of the month', '2026-11-30T15:00:00Z', '2026-12-01'],
+  ])('%s', (_name, now, expected) => {
+    expect(dayToPlan(new Date(now))).toBe(expected);
+  });
 });
 
 describe('rosters.policy', () => {

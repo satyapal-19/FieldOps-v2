@@ -116,6 +116,13 @@ export class TamperEventDto {
   @Min(-180)
   @Max(180)
   lastLongitude?: number;
+
+  @ApiPropertyOptional({ example: 8.5, description: 'GPS accuracy in metres of that position; leave out if unknown' })
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(100_000)
+  lastAccuracyM?: number;
 }
 
 export class TamperBatchDto {

@@ -28,6 +28,7 @@ import { Upload } from '../modules/uploads/entities/upload.entity';
 import { Notification } from '../modules/notifications/entities/notification.entity';
 import { FaceTemplate } from '../modules/face/entities/face-template.entity';
 import { PushToken } from '../modules/notifications/entities/push-token.entity';
+import { PrivacyConsent } from '../modules/privacy/entities/privacy-consent.entity';
 import { JobLock } from '../shared/jobs/job-lock.entity';
 
 /** Every TypeORM entity. Add new entities here when a module adds one. */
@@ -63,4 +64,5 @@ export const ENTITIES = [
   Notification,
   FaceTemplate,
   PushToken,
+  PrivacyConsent,
 ];

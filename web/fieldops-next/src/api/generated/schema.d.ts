@@ -230,6 +230,66 @@ export interface paths {
         patch: operations["StaffAdminController_update"];
         trace?: never;
     };
+    "/api/v1/staff/workers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Register a worker under you (ward inspector, inspector); active at once
+         * @description The worker joins the standing squad and, when the inspector is already placed today, today's team. Administrators are notified. Check-in also needs an enrolled face.
+         */
+        post: operations["StaffAdminController_registerWorker"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/{id}/make-inspector": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make a worker of your ward an inspector (ward inspector)
+         * @description They report to you, leave their squad, lead their own placements from today, and sign in again. Administrators are notified.
+         */
+        post: operations["StaffAdminController_makeInspector"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create staff from a spreadsheet (ADMIN, up to 500 rows per request)
+         * @description Codes instead of ids (wardCode, officeCode, reportsToCode). Each row is created on its own with every rule of POST /staff; managers first. Rows already on file come back as EXISTS, so the same file can be sent again after fixing the failed rows.
+         */
+        post: operations["StaffAdminController_importStaff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/wards": {
         parameters: {
             query?: never;
@@ -348,6 +408,110 @@ export interface paths {
         /** Is a point inside the office premises or its buffer? */
         post: operations["OfficesController_checkLocation"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/face/capture-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Which face capture flow the app should run (local or Aadhaar FaceRD) */
+        get: operations["FaceController_captureOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/face/enrolments/{staffId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A person's enrolled face photos (dates only; never the photo or embedding) */
+        get: operations["FaceController_listEnrolments"];
+        put?: never;
+        post?: never;
+        /** Remove all of a person's enrolment photos, so they can be enrolled again */
+        delete: operations["FaceController_clearEnrolments"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/face/enrolments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add one enrolment photo (up to 5); the photo is embedded and dropped */
+        post: operations["FaceController_enrol"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My inbox, newest first, with the unread count (the app polls this) */
+        get: operations["NotificationsController_inbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark some or all of my messages read */
+        post: operations["NotificationsController_markRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/devices/push-token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Register this phone's FCM token for my pushes (after sign-in) */
+        put: operations["NotificationsController_register"];
+        post?: never;
+        /** Stop pushes to this phone (before sign-out) */
+        delete: operations["NotificationsController_remove"];
         options?: never;
         head?: never;
         patch?: never;
@@ -627,7 +791,10 @@ export interface paths {
         /** Attendance regularization requests: your own, plus those you review */
         get: operations["LeaveController_listRegularizations"];
         put?: never;
-        /** Ask to correct one of the last 7 days (for yourself; retry-safe with clientUuid) */
+        /**
+         * Ask to correct today or one of the last 7 days (for yourself; retry-safe)
+         * @description The line manager is notified. Unanswered past the time limit, it goes to the next senior.
+         */
         post: operations["LeaveController_requestRegularization"];
         delete?: never;
         options?: never;
@@ -979,58 +1146,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/notifications": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** My inbox, newest first, with the unread count (the app polls this) */
-        get: operations["NotificationsController_inbox"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/notifications/read": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Mark some or all of my messages read */
-        post: operations["NotificationsController_markRead"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/devices/push-token": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Register this phone's FCM token for my pushes (after sign-in) */
-        put: operations["NotificationsController_register"];
-        post?: never;
-        /** Stop pushes to this phone (before sign-out) */
-        delete: operations["NotificationsController_remove"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/attendance/presence-key": {
         parameters: {
             query?: never;
@@ -1159,6 +1274,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assignments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Take someone off a day's plan (today or later, before any attendance)
+         * @description An inspector can be removed once no workers are placed under them that day.
+         */
+        delete: operations["PlacementsController_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/staff/{id}/route": {
         parameters: {
             query?: never;
@@ -1267,15 +1402,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/face/capture-options": {
+    "/api/v1/public/privacy-notice": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Which face capture flow the app should run (local or Aadhaar FaceRD) */
-        get: operations["FaceController_captureOptions"];
+        /** The staff privacy notice in every app language */
+        get: operations["PublicPrivacyController_notice"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1284,25 +1419,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/face/enrolments/{staffId}": {
+    "/api/v1/privacy/consents/me": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** A person's enrolled face photos (dates only; never the photo or embedding) */
-        get: operations["FaceController_listEnrolments"];
+        /** My current answer to the privacy notice */
+        get: operations["PrivacyController_mine"];
         put?: never;
-        post?: never;
-        /** Remove all of a person's enrolment photos, so they can be enrolled again */
-        delete: operations["FaceController_clearEnrolments"];
+        /** Accept, decline or withdraw; anything but accepting erases my face data */
+        post: operations["PrivacyController_answer"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/face/enrolments": {
+    "/api/v1/privacy/consents/{staffId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A person's current answer (needed before face enrolment) */
+        get: operations["PrivacyController_of"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/privacy/consents/{staffId}/paper": {
         parameters: {
             query?: never;
             header?: never;
@@ -1311,8 +1463,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Add one enrolment photo (up to 5); the photo is embedded and dropped */
-        post: operations["FaceController_enrol"];
+        /** Record a signed paper form, for staff without a phone of their own */
+        post: operations["PrivacyController_recordPaper"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1553,7 +1705,7 @@ export interface components {
             pendingMigrations: boolean;
         };
         /** @enum {string} */
-        ErrorCode: "VALIDATION_FAILED" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "VERSION_CONFLICT" | "PAYLOAD_TOO_LARGE" | "RULE_VIOLATION" | "RATE_LIMITED" | "HTTP_ERROR" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR" | "AUTH_INVALID_CREDENTIALS" | "AUTH_OTP_INVALID" | "AUTH_OTP_EXPIRED" | "AUTH_OTP_TOO_MANY_ATTEMPTS" | "AUTH_OTP_RATE_LIMITED" | "AUTH_OTP_DELIVERY_UNAVAILABLE" | "AUTH_SESSION_REVOKED" | "AUTH_ACCOUNT_INACTIVE" | "AUTH_ACCOUNT_LOCKED" | "AUTH_WEAK_PASSWORD" | "STAFF_IDENTITY_TAKEN" | "STAFF_HAS_REPORTS" | "OFFICE_CODE_TAKEN" | "ROSTER_WORKER_TAKEN" | "ASSIGNMENT_EXISTS" | "HOLIDAY_DATE_TAKEN" | "LEAVE_OVERLAP" | "REGULARIZATION_EXISTS" | "WARD_CODE_TAKEN" | "INVALID_BOUNDARY" | "OUTSIDE_WARD" | "NO_ASSIGNMENT" | "ASSIGNMENT_NOT_APPROVED" | "OUTSIDE_GEOFENCE" | "LOCATION_TOO_INACCURATE" | "OUTSIDE_SHIFT_WINDOW" | "ALREADY_CHECKED_IN" | "ALREADY_CHECKED_OUT" | "NOT_CHECKED_IN" | "ON_LEAVE" | "CHALLENGE_INVALID" | "CHALLENGE_EXPIRED" | "FACE_MISMATCH" | "SPOT_CHECK_CLOSED" | "COPRESENCE_FAILED" | "FACE_PROVIDER_UNAVAILABLE" | "FACE_NOT_ENROLLED" | "FACE_ENROL_PHOTO_UNUSABLE" | "FACE_ENROL_LIMIT_REACHED" | "AADHAAR_CAPTURE_FAILED" | "AADHAAR_IDENTITY_MISSING";
+        ErrorCode: "VALIDATION_FAILED" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "VERSION_CONFLICT" | "PAYLOAD_TOO_LARGE" | "RULE_VIOLATION" | "RATE_LIMITED" | "HTTP_ERROR" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR" | "AUTH_INVALID_CREDENTIALS" | "AUTH_OTP_INVALID" | "AUTH_OTP_EXPIRED" | "AUTH_OTP_TOO_MANY_ATTEMPTS" | "AUTH_OTP_RATE_LIMITED" | "AUTH_OTP_DELIVERY_UNAVAILABLE" | "AUTH_SESSION_REVOKED" | "AUTH_ACCOUNT_INACTIVE" | "AUTH_ACCOUNT_LOCKED" | "AUTH_WEAK_PASSWORD" | "STAFF_IDENTITY_TAKEN" | "STAFF_HAS_REPORTS" | "OFFICE_CODE_TAKEN" | "ROSTER_WORKER_TAKEN" | "ASSIGNMENT_EXISTS" | "ASSIGNMENT_HAS_ATTENDANCE" | "ASSIGNMENT_HAS_TEAM" | "HOLIDAY_DATE_TAKEN" | "LEAVE_OVERLAP" | "REGULARIZATION_EXISTS" | "WARD_CODE_TAKEN" | "INVALID_BOUNDARY" | "OUTSIDE_WARD" | "NO_ASSIGNMENT" | "ASSIGNMENT_NOT_APPROVED" | "OUTSIDE_GEOFENCE" | "LOCATION_TOO_INACCURATE" | "OUTSIDE_SHIFT_WINDOW" | "ALREADY_CHECKED_IN" | "ALREADY_CHECKED_OUT" | "NOT_CHECKED_IN" | "ON_LEAVE" | "CHALLENGE_INVALID" | "CHALLENGE_EXPIRED" | "FACE_MISMATCH" | "SPOT_CHECK_CLOSED" | "COPRESENCE_FAILED" | "FACE_PROVIDER_UNAVAILABLE" | "FACE_NOT_ENROLLED" | "FACE_ENROL_PHOTO_UNUSABLE" | "FACE_ENROL_LIMIT_REACHED" | "AADHAAR_CAPTURE_FAILED" | "AADHAAR_IDENTITY_MISSING" | "PRIVACY_CONSENT_MISSING" | "PRIVACY_NOTICE_CHANGED" | "PRIVACY_OWN_ANSWER_STANDS";
         ProblemDetailsDto: {
             /** @example urn:fieldops:error:NOT_FOUND */
             type: string;
@@ -1728,6 +1880,119 @@ export interface components {
             shiftEnd: string;
             /** @description Only for ADMIN, WARD_INSPECTOR and OFFICE_STAFF (web sign-in). 10-72 characters. */
             initialPassword?: string;
+        };
+        RegisterWorkerDto: {
+            /**
+             * @description 2-20 letters, digits or hyphens; stored upper-case
+             * @example SMK-W-0042
+             */
+            employeeCode: string;
+            /** @example Sunil Patil */
+            fullName: string;
+            /** @example सुनील पाटील */
+            fullNameMr?: string;
+            /**
+             * @description Indian mobile; the worker signs in with it
+             * @example 9812345678
+             */
+            phone: string;
+            /**
+             * @description Defaults to the inspector's
+             * @example Sanitation
+             */
+            department?: string;
+            /**
+             * @description IST HH:MM; defaults to the inspector's
+             * @example 06:00
+             */
+            shiftStart?: string;
+            /**
+             * @description IST HH:MM; defaults to the inspector's
+             * @example 14:00
+             */
+            shiftEnd?: string;
+            /**
+             * Format: uuid
+             * @description Ward inspectors: whose squad the worker joins. Inspectors leave it out.
+             */
+            inspectorId?: string;
+        };
+        RegisteredWorkerDto: {
+            staff: components["schemas"]["StaffProfileDto"];
+            /** @description Placed for today already. Otherwise the day placement follows when the inspector is placed. */
+            placedToday: boolean;
+        };
+        MakeInspectorDto: {
+            /**
+             * @description The version you last read; stale versions get 409
+             * @example 1
+             */
+            expectedVersion: number;
+        };
+        ImportStaffRowDto: {
+            /** @example SMK-W-0042 */
+            employeeCode: string;
+            /** @example Sunil Patil */
+            fullName: string;
+            /** @example सुनील पाटील */
+            fullNameMr?: string;
+            /** @example 9812345678 */
+            phone: string;
+            /**
+             * @description ADMIN, WARD_INSPECTOR, INSPECTOR, WORKER or OFFICE_STAFF
+             * @example WORKER
+             */
+            role: string;
+            /**
+             * @description Required for WARD_INSPECTOR, INSPECTOR, WORKER
+             * @example W01
+             */
+            wardCode?: string;
+            /**
+             * @description Required for OFFICE_STAFF
+             * @example HQ
+             */
+            officeCode?: string;
+            /**
+             * @description Line manager's employee code: an existing person or one earlier in this import
+             * @example SMK-I-0007
+             */
+            reportsToCode?: string;
+            /** @example Sanitation */
+            department?: string;
+            /** @example 06:00 */
+            shiftStart?: string;
+            /** @example 14:00 */
+            shiftEnd?: string;
+            /** @description Web roles only (ADMIN, WARD_INSPECTOR, OFFICE_STAFF). Delete the file after importing. */
+            initialPassword?: string;
+        };
+        ImportStaffDto: {
+            /** @description Up to 500 rows per request, in file order */
+            rows: components["schemas"]["ImportStaffRowDto"][];
+        };
+        ImportStaffRowResultDto: {
+            /** @description 1-based data row in the request (header not counted) */
+            row: number;
+            employeeCode: string;
+            /**
+             * @description EXISTS: that employee code is already on file (left unchanged)
+             * @enum {string}
+             */
+            status: "CREATED" | "EXISTS" | "FAILED";
+            /** @description Error code when FAILED */
+            code?: string;
+            /** @description Why the row failed (English) */
+            reason?: string;
+            /** Format: uuid */
+            staffId?: string;
+        };
+        ImportStaffResultDto: {
+            created: number;
+            existing: number;
+            failed: number;
+            /** @description One entry per row, in row order */
+            results: components["schemas"]["ImportStaffRowResultDto"][];
         };
         UpdateStaffDto: {
             /**
@@ -1982,6 +2247,81 @@ export interface components {
             withinTolerance: boolean;
             distanceToEdgeMeters: number;
             bufferMeters: number;
+        };
+        FaceCaptureOptionsDto: {
+            /** @enum {string} */
+            provider: "local" | "aadhaar";
+            /** @enum {string} */
+            instructions: "ML_KIT_LIVENESS_THEN_UPLOAD_CROP" | "LAUNCH_FACERD";
+            /** @description Aadhaar only: transaction ID to echo back */
+            txn?: string;
+            /** @description Aadhaar only: PidOptions XML for the FaceRD intent extra "request" */
+            pidOptionsXml?: string;
+            /** @example in.gov.uidai.rdservice.face.CAPTURE */
+            intentAction?: string;
+        };
+        FaceEnrolmentDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            staffId: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        FaceEnrolmentListDto: {
+            items: components["schemas"]["FaceEnrolmentDto"][];
+            /**
+             * @description How many more photos can be added
+             * @example 4
+             */
+            remaining: number;
+        };
+        CreateFaceEnrolmentDto: {
+            /** Format: uuid */
+            staffId: string;
+            /** @description Base64 JPEG of the person's face (≤ 96000 chars); never stored */
+            imageBase64: string;
+        };
+        NotificationDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "SPOT_CHECK" | "ALERT" | "TASK" | "CHAT" | "REQUEST" | "SYSTEM";
+            /** @enum {string} */
+            priority: "HIGH" | "NORMAL";
+            title: string;
+            titleMr: string | null;
+            body: string | null;
+            bodyMr: string | null;
+            refType: string | null;
+            refId: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            readAt: string | null;
+        };
+        InboxDto: {
+            /** @description Newest first */
+            items: components["schemas"]["NotificationDto"][];
+            unreadCount: number;
+        };
+        MarkReadDto: {
+            /** @description These messages; omit with all=true */
+            ids?: string[];
+            /** @description Mark every unread message read */
+            all?: boolean;
+        };
+        MarkedDto: {
+            marked: number;
+        };
+        PushTokenDto: {
+            /** @description FCM registration token of this phone */
+            token: string;
+            /** @enum {string} */
+            platform: "ANDROID" | "IOS";
+        };
+        RemovePushTokenDto: {
+            token: string;
         };
         StandingRosterDto: {
             /** Format: uuid */
@@ -2316,8 +2656,20 @@ export interface components {
             /** @example 2026-11-01 */
             attendanceDate: string;
             /** @enum {string} */
-            reasonType: "BATTERY_DEAD" | "APP_CRASH" | "FIELD_RESCUE_DUTY" | "OUT_OF_NETWORK" | "OTHER";
+            reasonType: "FACE_NOT_MATCHED" | "GPS_FAILED" | "BATTERY_DEAD" | "APP_CRASH" | "FIELD_RESCUE_DUTY" | "OUT_OF_NETWORK" | "OTHER";
             explanation: string;
+            /**
+             * Format: date-time
+             * @description The line manager answers by then
+             */
+            dueAt: string;
+            /** @description Unanswered past dueAt */
+            isOverdue: boolean;
+            /**
+             * Format: date-time
+             * @description Passed to the next senior because nobody answered in time
+             */
+            escalatedAt: string | null;
         };
         RegularizationPageDto: {
             items: components["schemas"]["RegularizationRequestDto"][];
@@ -2329,12 +2681,12 @@ export interface components {
             /** Format: uuid */
             clientUuid?: string;
             /**
-             * @description One of the last 7 days (IST)
+             * @description Today or one of the last 7 days (IST)
              * @example 2026-11-01
              */
             attendanceDate: string;
             /** @enum {string} */
-            reasonType: "BATTERY_DEAD" | "APP_CRASH" | "FIELD_RESCUE_DUTY" | "OUT_OF_NETWORK" | "OTHER";
+            reasonType: "FACE_NOT_MATCHED" | "GPS_FAILED" | "BATTERY_DEAD" | "APP_CRASH" | "FIELD_RESCUE_DUTY" | "OUT_OF_NETWORK" | "OTHER";
             /** @example Phone battery died at 07:10; worked the full shift in Ward 4. */
             explanation: string;
         };
@@ -2438,6 +2790,11 @@ export interface components {
             lat?: number;
             /** @example 74.5815 */
             lng?: number;
+            /**
+             * @description GPS accuracy in metres; leave out if unknown
+             * @example 8.5
+             */
+            accuracyM?: number;
         };
         SupervisorActionDto: {
             /** @example 3 */
@@ -2495,6 +2852,11 @@ export interface components {
             lat?: number;
             /** @example 74.5815 */
             lng?: number;
+            /**
+             * @description GPS accuracy in metres; leave out if unknown
+             * @example 8.5
+             */
+            accuracyM?: number;
         };
         PublicComplaintDto: {
             /** @example SMK-2026-7K3QX9 */
@@ -2527,6 +2889,8 @@ export interface components {
             citizenPhone: string | null;
             lat: number | null;
             lng: number | null;
+            /** @description GPS accuracy in metres */
+            accuracyM: number | null;
             /** Format: date-time */
             resolvedAt: string | null;
             version: number;
@@ -2597,47 +2961,6 @@ export interface components {
         ResolveAlertDto: {
             /** @example Spoke to the worker; phone battery had died. */
             note?: string;
-        };
-        NotificationDto: {
-            /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            kind: "SPOT_CHECK" | "ALERT" | "TASK" | "CHAT" | "REQUEST" | "SYSTEM";
-            /** @enum {string} */
-            priority: "HIGH" | "NORMAL";
-            title: string;
-            titleMr: string | null;
-            body: string | null;
-            bodyMr: string | null;
-            refType: string | null;
-            refId: string | null;
-            /** Format: date-time */
-            createdAt: string;
-            /** Format: date-time */
-            readAt: string | null;
-        };
-        InboxDto: {
-            /** @description Newest first */
-            items: components["schemas"]["NotificationDto"][];
-            unreadCount: number;
-        };
-        MarkReadDto: {
-            /** @description These messages; omit with all=true */
-            ids?: string[];
-            /** @description Mark every unread message read */
-            all?: boolean;
-        };
-        MarkedDto: {
-            marked: number;
-        };
-        PushTokenDto: {
-            /** @description FCM registration token of this phone */
-            token: string;
-            /** @enum {string} */
-            platform: "ANDROID" | "IOS";
-        };
-        RemovePushTokenDto: {
-            token: string;
         };
         PresenceKeyDto: {
             /** @description Base64 key: compute TOTP codes offline (HMAC-SHA1, 6 digits) */
@@ -2813,6 +3136,11 @@ export interface components {
             lastLatitude?: number;
             /** @example 74.5852 */
             lastLongitude?: number;
+            /**
+             * @description GPS accuracy in metres of that position; leave out if unknown
+             * @example 8.5
+             */
+            lastAccuracyM?: number;
         };
         TamperBatchDto: {
             events: components["schemas"]["TamperEventDto"][];
@@ -2984,39 +3312,94 @@ export interface components {
             /** @description The last 7 summarised days, newest first */
             days: components["schemas"]["PublicWardDayDto"][];
         };
-        FaceCaptureOptionsDto: {
-            /** @enum {string} */
-            provider: "local" | "aadhaar";
-            /** @enum {string} */
-            instructions: "ML_KIT_LIVENESS_THEN_UPLOAD_CROP" | "LAUNCH_FACERD";
-            /** @description Aadhaar only: transaction ID to echo back */
-            txn?: string;
-            /** @description Aadhaar only: PidOptions XML for the FaceRD intent extra "request" */
-            pidOptionsXml?: string;
-            /** @example in.gov.uidai.rdservice.face.CAPTURE */
-            intentAction?: string;
+        PrivacyNoticeSectionDto: {
+            /** @example what */
+            key: string;
+            heading: string;
+            body: string;
         };
-        FaceEnrolmentDto: {
-            /** Format: uuid */
-            id: string;
+        PrivacyNoticeTextDto: {
+            /** @enum {string} */
+            language: "mr" | "hi" | "en" | "kn";
+            title: string;
+            sections: components["schemas"]["PrivacyNoticeSectionDto"][];
+            /** @description The sentence the person agrees to */
+            consent: string;
+        };
+        PrivacyNoticeDto: {
+            /** @example 1 */
+            version: number;
+            /** @example 2026-12-14 */
+            publishedOn: string;
+            /** @description Who answers privacy questions; null until SMKMC names someone */
+            contactName: string | null;
+            contactPhone: string | null;
+            contactEmail: string | null;
+            texts: components["schemas"]["PrivacyNoticeTextDto"][];
+        };
+        ConsentStateDto: {
             /** Format: uuid */
             staffId: string;
-            /** Format: date-time */
-            createdAt: string;
-        };
-        FaceEnrolmentListDto: {
-            items: components["schemas"]["FaceEnrolmentDto"][];
+            /** @enum {string} */
+            status: "NONE" | "ACCEPTED" | "DECLINED" | "WITHDRAWN";
+            /** @description No answer yet, or the notice changed since */
+            needsAnswer: boolean;
+            /** @description Face enrolment is allowed */
+            hasConsent: boolean;
             /**
-             * @description How many more photos can be added
-             * @example 4
+             * @description The notice in force
+             * @example 1
              */
-            remaining: number;
+            currentVersion: number;
+            answeredVersion: number | null;
+            /** @enum {string|null} */
+            method: "APP" | "PAPER" | null;
+            paperRef: string | null;
+            /** Format: date-time */
+            decidedAt: string | null;
         };
-        CreateFaceEnrolmentDto: {
-            /** Format: uuid */
-            staffId: string;
-            /** @description Base64 JPEG of the person's face (≤ 96000 chars); never stored */
-            imageBase64: string;
+        AnswerPrivacyNoticeDto: {
+            /**
+             * Format: uuid
+             * @description Same value on every retry of this answer
+             */
+            clientUuid: string;
+            /**
+             * @description Version of the notice that was shown
+             * @example 1
+             */
+            noticeVersion: number;
+            /** @enum {string} */
+            decision: "ACCEPTED" | "DECLINED" | "WITHDRAWN";
+            /**
+             * @description Language the notice was read in
+             * @enum {string}
+             */
+            language: "mr" | "hi" | "en" | "kn";
+        };
+        RecordPaperConsentDto: {
+            /**
+             * Format: uuid
+             * @description Same value on every retry of this answer
+             */
+            clientUuid: string;
+            /**
+             * @description Version of the notice that was shown
+             * @example 1
+             */
+            noticeVersion: number;
+            /** @enum {string} */
+            decision: "ACCEPTED" | "DECLINED" | "WITHDRAWN";
+            /**
+             * @description Language the notice was read in
+             * @enum {string}
+             */
+            language: "mr" | "hi" | "en" | "kn";
+            /**
+             * @description Where the signed form is filed
+             * @example Ward 4 consent file, no. 17
+             */
+            paperRef: string;
         };
         SpotCheckDto: {
             /** Format: uuid */
@@ -3123,6 +3506,8 @@ export interface components {
             durationSec: number | null;
             latitude: number | null;
             longitude: number | null;
+            /** @description GPS accuracy in metres */
+            accuracyM: number | null;
             /** Format: date-time */
             createdAt: string;
         };
@@ -3145,6 +3530,11 @@ export interface components {
             durationSec?: number;
             latitude?: number;
             longitude?: number;
+            /**
+             * @description LOCATION: GPS accuracy in metres; leave out if unknown
+             * @example 8.5
+             */
+            accuracyM?: number;
         };
         DirectDto: {
             /** Format: uuid */
@@ -3915,6 +4305,196 @@ export interface operations {
             };
         };
     };
+    StaffAdminController_registerWorker: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterWorkerDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegisteredWorkerDto"];
+                };
+            };
+            /** @description Validation failed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description STAFF_IDENTITY_TAKEN */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description RULE_VIOLATION */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    StaffAdminController_makeInspector: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MakeInspectorDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffProfileDto"];
+                };
+            };
+            /** @description Validation failed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description VERSION_CONFLICT */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description RULE_VIOLATION */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    StaffAdminController_importStaff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportStaffDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportStaffResultDto"];
+                };
+            };
+            /** @description Validation failed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
     WardsController_list: {
         parameters: {
             query?: {
@@ -4493,6 +5073,212 @@ export interface operations {
                 };
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    FaceController_captureOptions: {
+        parameters: {
+            query?: {
+                /** @description Who is being verified; defaults to the caller. Others only for inspectors and above (proxy marking). */
+                staffId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FaceCaptureOptionsDto"];
+                };
+            };
+        };
+    };
+    FaceController_listEnrolments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                staffId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FaceEnrolmentListDto"];
+                };
+            };
+        };
+    };
+    FaceController_clearEnrolments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                staffId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FaceController_enrol: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateFaceEnrolmentDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FaceEnrolmentDto"];
+                };
+            };
+        };
+    };
+    NotificationsController_inbox: {
+        parameters: {
+            query?: {
+                unreadOnly?: boolean;
+                /** @description Older than this (paging back) */
+                before?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    NotificationsController_markRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkReadDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarkedDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    NotificationsController_register: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushTokenDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    NotificationsController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemovePushTokenDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5867,6 +6653,10 @@ export interface operations {
                 to?: string;
                 page?: number;
                 pageSize?: number;
+                /** @description true: unanswered past the time limit */
+                overdue?: boolean;
+                /** @description true: leave out your own requests (you cannot review them) */
+                toReview?: boolean;
             };
             header?: never;
             path?: never;
@@ -7320,127 +8110,6 @@ export interface operations {
             };
         };
     };
-    NotificationsController_inbox: {
-        parameters: {
-            query?: {
-                unreadOnly?: boolean;
-                /** @description Older than this (paging back) */
-                before?: string;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InboxDto"];
-                };
-            };
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
-    NotificationsController_markRead: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MarkReadDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MarkedDto"];
-                };
-            };
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
-    NotificationsController_register: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PushTokenDto"];
-            };
-        };
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
-    NotificationsController_remove: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RemovePushTokenDto"];
-            };
-        };
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
     AttendanceController_presenceKey: {
         parameters: {
             query?: never;
@@ -7825,6 +8494,50 @@ export interface operations {
             };
         };
     };
+    PlacementsController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description ASSIGNMENT_HAS_ATTENDANCE or ASSIGNMENT_HAS_TEAM */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
     RouteController_route: {
         parameters: {
             query: {
@@ -8173,12 +8886,9 @@ export interface operations {
             };
         };
     };
-    FaceController_captureOptions: {
+    PublicPrivacyController_notice: {
         parameters: {
-            query?: {
-                /** @description Who is being verified; defaults to the caller. Others only for inspectors and above (proxy marking). */
-                staffId?: string;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -8190,18 +8900,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["FaceCaptureOptionsDto"];
+                    "application/json": components["schemas"]["PrivacyNoticeDto"];
                 };
             };
         };
     };
-    FaceController_listEnrolments: {
+    PrivacyController_mine: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                staffId: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -8211,31 +8919,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["FaceEnrolmentListDto"];
+                    "application/json": components["schemas"]["ConsentStateDto"];
                 };
             };
         };
     };
-    FaceController_clearEnrolments: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                staffId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    FaceController_enrol: {
+    PrivacyController_answer: {
         parameters: {
             query?: never;
             header?: never;
@@ -8244,16 +8933,62 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateFaceEnrolmentDto"];
+                "application/json": components["schemas"]["AnswerPrivacyNoticeDto"];
             };
         };
         responses: {
-            201: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["FaceEnrolmentDto"];
+                    "application/json": components["schemas"]["ConsentStateDto"];
+                };
+            };
+        };
+    };
+    PrivacyController_of: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                staffId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsentStateDto"];
+                };
+            };
+        };
+    };
+    PrivacyController_recordPaper: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                staffId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordPaperConsentDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsentStateDto"];
                 };
             };
         };

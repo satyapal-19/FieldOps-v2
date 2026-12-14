@@ -26,6 +26,7 @@ export const CITIZEN_TEXT = {
   fileComplaint: { en: 'Report a problem', mr: 'तक्रार नोंदवा' },
   track: { en: 'Track a complaint', mr: 'तक्रारीची स्थिती' },
   wards: { en: 'Wards', mr: 'प्रभाग' },
+  staffPrivacy: { en: 'Staff privacy notice', mr: 'कर्मचारी गोपनीयता सूचना' },
   privacy: {
     en: 'Your name and number are optional and are never shown publicly.',
     mr: 'तुमचे नाव व क्रमांक ऐच्छिक आहेत आणि कधीही सार्वजनिक दाखवले जात नाहीत.',

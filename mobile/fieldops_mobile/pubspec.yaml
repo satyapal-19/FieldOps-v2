@@ -72,6 +72,7 @@ dependencies:
 
   cupertino_icons: ^1.0.8
   flutter_tts: ^4.2.5
+  google_maps_flutter: ^2.18.1
 
 dev_dependencies:
   flutter_test:
@@ -84,5 +85,6 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/
+    - assets/satellite/
     - assets/error_messages.json
 

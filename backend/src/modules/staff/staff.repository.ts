@@ -42,6 +42,15 @@ export class StaffRepository {
     return this.r(tx).findOne({ where: { id } });
   }
 
+  /** Reads the row and holds it until the transaction ends (no row limit: ORA-02014). */
+  lock(id: string, tx: EntityManager): Promise<Staff | null> {
+    return this.r(tx)
+      .createQueryBuilder('s')
+      .setLock('pessimistic_write')
+      .where('s.id = :id', { id })
+      .getOne();
+  }
+
   findByPhone(phone: string): Promise<Staff | null> {
     return this.repo.findOne({ where: { phone } });
   }

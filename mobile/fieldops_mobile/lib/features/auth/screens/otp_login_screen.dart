@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -21,14 +23,33 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
 
   bool _otpSent = false;
 
+  /// Each new code cancels the previous one, and the server allows 3 codes per
+  /// 15 minutes, so a resend waits this long after the last code was sent.
+  static const _resendWait = 60;
+  int _resendIn = 0;
+  Timer? _resendTimer;
+
+  void _startResendWait() {
+    _resendTimer?.cancel();
+    setState(() => _resendIn = _resendWait);
+    _resendTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) return t.cancel();
+      setState(() => _resendIn--);
+      if (_resendIn <= 0) t.cancel();
+    });
+  }
+
   @override
   void dispose() {
+    _resendTimer?.cancel();
     _phoneController.dispose();
     _otpController.dispose();
     super.dispose();
   }
 
   Future<void> _sendOtp() async {
+    // One request at a time, and no resend while the last code is fresh.
+    if (_authController.isLoading.value || _resendIn > 0) return;
     final phone = _phoneController.text.trim().replaceAll(RegExp(r'\D'), '');
     if (phone.length != 10) {
       Get.snackbar(
@@ -46,6 +67,7 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
         _otpSent = true;
         _otpController.clear();
       });
+      _startResendWait();
     }
   }
 
@@ -245,18 +267,20 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.end,
                             children: [
-                              TextButton(
-                                onPressed: _sendOtp,
+                              Obx(() => TextButton(
+                                onPressed: _authController.isLoading.value || _resendIn > 0 ? null : _sendOtp,
                                 child: Text(
-                                  'resend_otp'.tr,
-                                  style: const TextStyle(
+                                  _resendIn > 0
+                                      ? 'resend_otp_in'.trParams({'s': '$_resendIn'})
+                                      : 'resend_otp'.tr,
+                                  style: TextStyle(
                                     fontFamily: 'NotoSansDevanagari',
                                     fontSize: 12,
-                                    color: AppColors.primary,
+                                    color: _resendIn > 0 ? AppColors.subtle : AppColors.primary,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
-                              ),
+                              )),
                             ],
                           ),
                         ],

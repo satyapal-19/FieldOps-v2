@@ -201,6 +201,22 @@ describe('attendance jobs and route history (e2e)', () => {
   });
 
   describe('silent gaps', () => {
+    const answer = (decision: string) =>
+      http
+        .post('/api/v1/privacy/consents/me')
+        .set('Authorization', tok.WK2)
+        .send({ clientUuid: randomUUID(), noticeVersion: 1, decision, language: 'mr' })
+        .expect(200);
+
+    it('does not treat someone who withdrew consent as tampering', async () => {
+      clock.set('2026-11-02T01:10:00Z');
+      await ping('WK1', 16.853);
+      await answer('WITHDRAWN');
+      expect(await jobs.detectSilentGaps()).toBe('opened 0 silent gaps, closed 0');
+      await answer('ACCEPTED');
+      await t.dataSource.getRepository(LocationPing).createQueryBuilder().delete().execute();
+    });
+
     it('opens a server gap for a checked-in phone that sends nothing for 30 minutes', async () => {
       for (const [time, lat] of [
         ['2026-11-02T00:50:00Z', 16.851],
@@ -224,6 +240,13 @@ describe('attendance jobs and route history (e2e)', () => {
         .set('Authorization', tok.IN1)
         .expect(200);
       expect(alerts.body.items).toHaveLength(1);
+      // In the pilot a silent phone is information only: listed, but nobody is notified.
+      expect(alerts.body.items[0]).toMatchObject({ severity: 'LOW', isResolved: false });
+      const inbox = await http
+        .get('/api/v1/notifications')
+        .set('Authorization', tok.IN1)
+        .expect(200);
+      expect(JSON.stringify(inbox.body.items)).not.toContain('sent no location');
 
       clock.set('2026-11-02T01:12:00Z');
       expect(await jobs.detectSilentGaps()).toBe('opened 0 silent gaps, closed 0');
@@ -238,6 +261,12 @@ describe('attendance jobs and route history (e2e)', () => {
         .getRepository(TamperEvent)
         .findOneByOrFail({ eventType: 'SILENT_GAP' });
       expect(gap.resolvedAt?.toISOString()).toBe('2026-11-02T01:20:00.000Z');
+      // The quiet alert leaves the list by itself.
+      const open = await http
+        .get(`/api/v1/alerts?alertType=TAMPER_DETECTED&isResolved=false&staffId=${s.WK2.id}`)
+        .set('Authorization', tok.IN1)
+        .expect(200);
+      expect(open.body.items).toHaveLength(0);
     });
   });
 
@@ -369,7 +398,9 @@ describe('attendance jobs and route history (e2e)', () => {
   describe('retention purge', () => {
     it('deletes pings past retention; the route then comes from the nightly summary', async () => {
       clock.set('2027-02-05T00:00:00Z'); // 95 days later
-      expect(await jobs.purge()).toBe('deleted 5 pings older than 90 days and 3 challenges');
+      expect(await jobs.purge()).toBe(
+        'deleted 5 pings older than 90 days and 3 challenges, erased face data of 0 leavers',
+      );
       expect(await t.dataSource.getRepository(LocationPing).count()).toBe(0);
       expect(await t.dataSource.getRepository(LivenessChallenge).count()).toBe(0);
 
@@ -382,7 +413,9 @@ describe('attendance jobs and route history (e2e)', () => {
         pingCount: 4,
         distanceM: wk1Distance,
       });
-      expect(await jobs.purge()).toBe('deleted 0 pings older than 90 days and 0 challenges');
+      expect(await jobs.purge()).toBe(
+        'deleted 0 pings older than 90 days and 0 challenges, erased face data of 0 leavers',
+      );
     });
   });
 });

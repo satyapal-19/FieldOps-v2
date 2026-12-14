@@ -4,6 +4,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { HealthModule } from './health/health.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { FaceModule } from './modules/face/face.module';
+import { PrivacyModule } from './modules/privacy/privacy.module';
 import { HolidaysModule } from './modules/holidays/holidays.module';
 import { LeaveModule } from './modules/leave/leave.module';
 import { TasksModule } from './modules/tasks/tasks.module';
@@ -55,6 +56,7 @@ import { SharedModule } from './shared/shared.module';
     AlertsModule,
     AttendanceModule,
     FaceModule,
+    PrivacyModule,
     UploadsModule,
     NotificationsModule,
     SpotChecksModule,

@@ -65,7 +65,7 @@ export class FaceController {
   }
 
   @Get('enrolments/:staffId')
-  @Roles(Role.ADMIN, Role.WARD_INSPECTOR)
+  @Roles(Role.ADMIN, Role.WARD_INSPECTOR, Role.INSPECTOR)
   @ApiOperation({ summary: "A person's enrolled face photos (dates only; never the photo or embedding)" })
   @ApiOkResponse({ type: FaceEnrolmentListDto })
   listEnrolments(
@@ -76,7 +76,7 @@ export class FaceController {
   }
 
   @Post('enrolments')
-  @Roles(Role.ADMIN, Role.WARD_INSPECTOR)
+  @Roles(Role.ADMIN, Role.WARD_INSPECTOR, Role.INSPECTOR)
   @ApiOperation({ summary: 'Add one enrolment photo (up to 5); the photo is embedded and dropped' })
   @ApiCreatedResponse({ type: FaceEnrolmentDto })
   enrol(@CurrentUser() user: AuthUser, @Body() dto: CreateFaceEnrolmentDto): Promise<FaceEnrolmentDto> {

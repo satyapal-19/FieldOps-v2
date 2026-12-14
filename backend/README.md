@@ -1,7 +1,7 @@
 # FieldOps backend (NestJS)
 
-REST API for FieldOps SMKMC: one NestJS modular monolith, PostgreSQL in development,
-Oracle 12c-compatible schema for production. Apps never touch the database; everything
+REST API for FieldOps SMKMC: one NestJS modular monolith on PostgreSQL, with a
+schema that also runs on Oracle so SMKC can move to Oracle 12c later. Apps never touch the database; everything
 goes through `/api/v1`.
 
 ## Prerequisites (Windows or Linux)
@@ -96,6 +96,20 @@ Rules go in `*.policy.ts` as pure functions with table-driven tests; only reposi
 - Services throw `AppError(ErrorCode.X, ...)`. Every error leaves the API as
   `application/problem+json` with `code`, `title`, `status` and `requestId`.
 - Clients send `X-Request-Id`; the same ID appears in every log line and error body.
+
+## Sign-in codes by SMS (Twilio, interim)
+
+Until SMKC's own SMS gateway is approved, codes can go through Twilio Verify. Twilio writes the
+message, makes the code and checks it.
+
+1. In the Twilio console create a Verify service with SMS on and 6-digit codes.
+2. Run `scripts\set-twilio-env.ps1` (repo root). It asks for the values and saves them in
+   `.env.development` (`-EnvFile` for another file): `OTP_SENDER=twilio_verify`, `TWILIO_ACCOUNT_SID`
+   and `TWILIO_AUTH_TOKEN` (an API key's SID and secret also work) and `TWILIO_VERIFY_SERVICE_SID`.
+   It removes `OTP_FIXED_CODE`: the API refuses to start with both.
+3. Restart the API. A trial account only sends to numbers verified in the Twilio console.
+
+When SMKC's gateway is ready, set `OTP_SENDER=sms_http` and `SMS_GATEWAY_URL`; no code changes.
 
 ## Offline map tiles
 

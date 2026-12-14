@@ -391,6 +391,25 @@ export class AttendanceService {
     return log;
   }
 
+  // ------------------------------------------------------------ Placements
+
+  /** Takes someone off a day's plan, unless the day already has attendance for them. */
+  async removePlacement(actor: AuthUser, id: string): Promise<void> {
+    const row = await this.rosters.placementToRemove(actor, id);
+    const recorded = async () =>
+      (await this.repo.findForDates(row.staffId, [row.shiftDate])).length > 0;
+    if (await recorded()) throw new AppError(ErrorCode.ASSIGNMENT_HAS_ATTENDANCE);
+    try {
+      await this.rosters.removePlacement(row);
+    } catch (error) {
+      // They checked in at the same moment: the attendance row holds on to the placement.
+      if (!(error instanceof AppError) && (await recorded())) {
+        throw new AppError(ErrorCode.ASSIGNMENT_HAS_ATTENDANCE);
+      }
+      throw error;
+    }
+  }
+
   // ------------------------------------------------------------ Co-presence (rolling QR)
 
   /** The caller's key for the rolling code their phone shows when an inspector marks them. */

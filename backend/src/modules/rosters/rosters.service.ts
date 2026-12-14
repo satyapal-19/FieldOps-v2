@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { EntityManager } from 'typeorm';
 import { AuditWriter } from '../../shared/audit/audit-writer';
 import type { AuthUser } from '../../shared/auth/auth-user';
 import { Role } from '../../shared/auth/roles';
@@ -189,6 +190,99 @@ export class RostersService {
     return toStandingRosterDto(row);
   }
 
+  /**
+   * A newly registered worker joins an inspector's standing squad, and the team on every day
+   * from today for which the inspector is already placed in that ward. The caller has checked who may do this. Returns
+   * whether the worker is placed today; if not, generating the day places them.
+   */
+  async joinSquad(
+    worker: Staff,
+    inspector: Staff,
+    addedById: string,
+    tx: EntityManager,
+  ): Promise<boolean> {
+    const wardId = rule(() => checkStandingRoster(personFacts(worker), personFacts(inspector)));
+    const wardInspector = await this.wardInspectorOf(wardId);
+    const now = this.clock.now();
+    const roster: StandingRoster = {
+      id: this.ids.next(),
+      wardId,
+      wardInspectorId: wardInspector.id,
+      inspectorId: inspector.id,
+      workerId: worker.id,
+      isActive: true,
+      createdById: addedById,
+      version: 1,
+      createdAt: now,
+      updatedAt: now,
+    };
+    await this.repo.insertRoster(roster, tx);
+    await this.audit.write(tx, {
+      action: 'ROSTER_CREATED',
+      entityType: 'standing_roster',
+      entityId: roster.id,
+      details: { wardId, inspectorId: inspector.id, workerId: worker.id },
+    });
+
+    // Days planned before the worker existed would otherwise leave them out.
+    const leads = await this.repo.findLeadPlacements(inspector.id, wardId, this.today(), tx);
+    const rows = leads.map((lead) =>
+      this.newAssignment(
+        lead.shiftDate,
+        {
+          staffId: worker.id,
+          staffRole: 'WORKER',
+          wardId,
+          wardInspectorId: lead.wardInspectorId,
+          inspectorId: inspector.id,
+        },
+        'STANDING_ROSTER',
+        addedById,
+        null,
+        true,
+      ),
+    );
+    await this.repo.insertAssignments(rows, tx);
+    for (const row of rows) {
+      await this.audit.write(tx, {
+        action: 'ASSIGNMENT_CREATED',
+        entityType: 'daily_assignment',
+        entityId: row.id,
+        details: { date: row.shiftDate, staffId: worker.id, wardId, mode: row.assignmentMode },
+      });
+    }
+    return rows.some((row) => row.shiftDate === this.today());
+  }
+
+  /**
+   * A worker became an inspector: they leave their squad, and their placements from today on put
+   * them in the same ward as its inspector, so they can lead a team at once.
+   */
+  async becomeInspector(staffId: string, tx: EntityManager): Promise<void> {
+    const now = this.clock.now();
+    for (const r of await this.repo.findActiveRostersOfWorker(staffId, tx)) {
+      const changes = { isActive: false, updatedAt: now };
+      if ((await this.repo.updateRosterVersioned(r.id, Number(r.version), changes, tx)) === 0) {
+        throw new AppError(ErrorCode.CONFLICT);
+      }
+      await this.audit.write(tx, {
+        action: 'ROSTER_UPDATED',
+        entityType: 'standing_roster',
+        entityId: r.id,
+        details: { fields: ['isActive'], reason: 'BECAME_INSPECTOR' },
+      });
+    }
+    const moved = await this.repo.leadOwnPlacements(staffId, this.today(), now, tx);
+    if (moved > 0) {
+      await this.audit.write(tx, {
+        action: 'ASSIGNMENTS_LEAD_CHANGED',
+        entityType: 'staff',
+        entityId: staffId,
+        details: { from: this.today(), rows: moved },
+      });
+    }
+  }
+
   async updateRoster(
     actor: AuthUser,
     id: string,
@@ -336,10 +430,37 @@ export class RostersService {
         throw new AppError(ErrorCode.FORBIDDEN);
       rosters = rosters.filter((r) => r.wardId === actor.homeWardId);
     }
-    const ids = [...new Set(rosters.flatMap((r) => [r.inspectorId, r.workerId]))];
-    const active = await this.staff.findActiveIds(ids);
+    const wardId = actor.role === Role.ADMIN ? null : actor.homeWardId;
+    return { date, created: await this.placeSquads(rosters, date, actor.staffId, wardId) };
+  }
 
-    const created = await this.uow.run(async (tx) => {
+  /**
+   * Scheduled: places every standing squad for a day, approved, as the system. People a
+   * supervisor placed already stay where they are. Returns a one-line result for job_locks.
+   */
+  async placeAllSquads(date: string): Promise<string> {
+    const created = await this.placeSquads(await this.repo.findActiveRosters(), date, null, null);
+    return `placed ${created} people for ${date}`;
+  }
+
+  private async placeSquads(
+    squads: StandingRoster[],
+    date: string,
+    byId: string | null,
+    wardId: string | null,
+  ): Promise<number> {
+    const ids = [...new Set(squads.flatMap((r) => [r.inspectorId, r.workerId]))];
+    const active = await this.staff.findActiveIds(ids);
+    // The ward may have a new ward inspector since the squad was made.
+    const rosters: StandingRoster[] = [];
+    const inCharge = new Map<string, string | undefined>();
+    for (const r of squads) {
+      if (!inCharge.has(r.wardId))
+        inCharge.set(r.wardId, (await this.staff.findWardInspector(r.wardId))?.id);
+      rosters.push({ ...r, wardInspectorId: inCharge.get(r.wardId) ?? r.wardInspectorId });
+    }
+
+    return this.uow.run(async (tx) => {
       const placed = new Map(
         (await this.repo.findPlacements(date, tx)).map((p) => [
           p.staffId,
@@ -348,21 +469,54 @@ export class RostersService {
       );
       const plan = planFromStandingRosters(rosters, placed, active);
       const rows = plan.map((p) =>
-        this.newAssignment(date, p, 'STANDING_ROSTER', actor.staffId, null, true),
+        this.newAssignment(date, p, 'STANDING_ROSTER', byId, null, true),
       );
       await this.repo.insertAssignments(rows, tx);
       await this.audit.write(tx, {
         action: 'ASSIGNMENTS_GENERATED',
         entityType: 'daily_assignment',
-        details: {
-          date,
-          created: rows.length,
-          wardId: actor.role === Role.ADMIN ? null : actor.homeWardId,
-        },
+        ...(byId ? {} : { actorRole: 'SYSTEM' }),
+        details: { date, created: rows.length, wardId },
       });
       return rows.length;
     });
-    return { date, created };
+  }
+
+  /** One placement, for the attendance module (which knows whether the day has begun). */
+  async placementToRemove(actor: AuthUser, id: string): Promise<DailyAssignment> {
+    const row = await this.repo.findAssignment(id);
+    if (!row || !canManageWard(actor, row.wardId)) {
+      throw new AppError(ErrorCode.NOT_FOUND, 'Assignment not found', { id });
+    }
+    rule(() => checkAssignmentDate(row.shiftDate, this.today(), false));
+    return row;
+  }
+
+  /**
+   * Takes someone off a day's plan, so they can be placed elsewhere or stay home. The caller has
+   * checked that no attendance hangs on it (AttendanceService.removePlacement).
+   */
+  async removePlacement(row: DailyAssignment): Promise<void> {
+    await this.uow.run(async (tx) => {
+      if (
+        row.staffRole === 'INSPECTOR' &&
+        (await this.repo.countTeam(row.shiftDate, row.staffId, tx)) > 0
+      ) {
+        throw new AppError(ErrorCode.ASSIGNMENT_HAS_TEAM);
+      }
+      if ((await this.repo.deleteAssignment(row.id, tx)) === 0) return; // someone else did
+      await this.audit.write(tx, {
+        action: 'ASSIGNMENT_REMOVED',
+        entityType: 'daily_assignment',
+        entityId: row.id,
+        details: {
+          date: row.shiftDate,
+          staffId: row.staffId,
+          wardId: row.wardId,
+          mode: row.assignmentMode,
+        },
+      });
+    });
   }
 
   // ------------------------------------------------------------ helpers
@@ -435,7 +589,8 @@ export class RostersService {
       inspectorId: string;
     },
     mode: AssignmentMode,
-    assignedById: string,
+    /** Null when the nightly job places the squads. */
+    assignedById: string | null,
     clientUuid: string | null,
     approved: boolean,
   ): DailyAssignment {

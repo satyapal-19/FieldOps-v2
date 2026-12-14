@@ -1,20 +1,26 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import type { EntityManager } from 'typeorm';
 import { AuditWriter } from '../../shared/audit/audit-writer';
 import type { AuthUser } from '../../shared/auth/auth-user';
+import { Role } from '../../shared/auth/roles';
 import { Clock } from '../../shared/clock/clock';
 import { istDate } from '../../shared/clock/ist';
+import { AppConfig } from '../../shared/config/app-config';
 import { isUniqueViolation } from '../../shared/database/db-errors';
 import { UnitOfWork } from '../../shared/database/unit-of-work';
 import { AppError } from '../../shared/errors/app-error';
 import { ErrorCode } from '../../shared/errors/error-codes';
 import { IdGenerator } from '../../shared/ids/id-generator';
+import type { OutgoingMessage } from '../notifications/notifications.policy';
+import { NotificationsService } from '../notifications/notifications.service';
+import type { Staff } from '../staff/entities/staff.entity';
 import { StaffService } from '../staff/staff.service';
 import type {
   CreateLeaveDto,
   CreateRegularizationDto,
   LeavePageDto,
   LeaveRequestDto,
+  ListRegularizationsQueryDto,
   ListRequestsQueryDto,
   RegularizationPageDto,
   RegularizationRequestDto,
@@ -28,9 +34,13 @@ import {
   checkLeaveDates,
   checkRegularizationDate,
   checkReviewable,
+  escalatesTo,
+  isOverdue,
   LeaveRuleError,
+  overdueCutoff,
   RequesterFacts,
   requestScope,
+  reviewDueAt,
 } from './leave.policy';
 import { LeaveRepository, RequestFilter, ReviewChanges } from './leave.repository';
 
@@ -70,14 +80,24 @@ export function toLeaveDto(l: LeaveRequest): LeaveRequestDto {
   };
 }
 
-export function toRegularizationDto(r: RegularizationRequest): RegularizationRequestDto {
+export function toRegularizationDto(
+  r: RegularizationRequest,
+  now: Date,
+  reviewHours: number,
+): RegularizationRequestDto {
   return {
     ...reviewFields(r),
     attendanceDate: r.attendanceDate,
     reasonType: r.reasonType,
     explanation: r.explanation,
+    dueAt: reviewDueAt(r.createdAt, reviewHours).toISOString(),
+    isOverdue: isOverdue(r, now, reviewHours),
+    escalatedAt: r.escalatedAt ? r.escalatedAt.toISOString() : null,
   };
 }
+
+/** Escalations per run; the next run takes the rest. */
+const ESCALATE_BATCH = 500;
 
 function rule<T>(fn: () => T): T {
   try {
@@ -97,9 +117,13 @@ function rule<T>(fn: () => T): T {
  */
 @Injectable()
 export class LeaveService {
+  private readonly logger = new Logger(LeaveService.name);
+
   constructor(
     private readonly repo: LeaveRepository,
     private readonly staff: StaffService,
+    private readonly notifications: NotificationsService,
+    private readonly config: AppConfig,
     private readonly clock: Clock,
     private readonly ids: IdGenerator,
     private readonly uow: UnitOfWork,
@@ -112,7 +136,7 @@ export class LeaveService {
   }
 
   /** For the day-close job: approved corrections of attendance dates in [from, to]. */
-  approvedRegularizations(from: string, to: string): Promise<{ staffId: string; attendanceDate: string }[]> {
+  approvedRegularizations(from: string, to: string): Promise<{ staffId: string; attendanceDate: string; reviewedAt: Date | null }[]> {
     return this.repo.findApprovedRegularizations(from, to);
   }
 
@@ -246,21 +270,25 @@ export class LeaveService {
 
   async listRegularizations(
     actor: AuthUser,
-    q: ListRequestsQueryDto,
+    q: ListRegularizationsQueryDto,
   ): Promise<RegularizationPageDto> {
     const filter = await this.filterFor(actor, q);
+    if (q.toReview) filter.notStaffId = actor.staffId;
+    if (q.overdue) {
+      filter.pendingSince = overdueCutoff(this.clock.now(), this.config.regularizationReviewHours);
+    }
     const [items, total] = await this.repo.findRegularizationPage(
       filter,
       (q.page - 1) * q.pageSize,
       q.pageSize,
     );
-    return { items: items.map(toRegularizationDto), page: q.page, pageSize: q.pageSize, total };
+    return { items: items.map((r) => this.regularizationDto(r)), page: q.page, pageSize: q.pageSize, total };
   }
 
   async getRegularization(actor: AuthUser, id: string): Promise<RegularizationRequestDto> {
     const row = await this.repo.findRegularization(id);
     if (!row || !(await this.canSee(actor, row.staffId))) throw this.notFound(id);
-    return toRegularizationDto(row);
+    return this.regularizationDto(row);
   }
 
   async requestRegularization(
@@ -269,7 +297,7 @@ export class LeaveService {
   ): Promise<RegularizationRequestDto> {
     if (dto.clientUuid) {
       const previous = await this.repo.findRegularizationByClientUuid(dto.clientUuid);
-      if (previous) return toRegularizationDto(this.ownRetry(actor, previous));
+      if (previous) return this.regularizationDto(this.ownRetry(actor, previous));
     }
     rule(() => checkRegularizationDate(dto.attendanceDate, this.today()));
     const now = this.clock.now();
@@ -284,6 +312,7 @@ export class LeaveService {
       reviewedById: null,
       reviewedAt: null,
       reviewNote: null,
+      escalatedAt: null,
       version: 1,
       createdAt: now,
       updatedAt: now,
@@ -304,11 +333,12 @@ export class LeaveService {
     } catch (error) {
       if (dto.clientUuid && isUniqueViolation(error)) {
         const winner = await this.repo.findRegularizationByClientUuid(dto.clientUuid);
-        if (winner) return toRegularizationDto(this.ownRetry(actor, winner));
+        if (winner) return this.regularizationDto(this.ownRetry(actor, winner));
       }
       throw error;
     }
-    return toRegularizationDto(row);
+    await this.tellReviewer(row);
+    return this.regularizationDto(row);
   }
 
   async reviewRegularization(
@@ -329,7 +359,9 @@ export class LeaveService {
       `REGULARIZATION_${dto.decision}`,
       'regularization_request',
     );
-    return toRegularizationDto((await this.repo.findRegularization(id))!);
+    const decided = (await this.repo.findRegularization(id))!;
+    await this.tellRequester(decided);
+    return this.regularizationDto(decided);
   }
 
   async cancelRegularization(
@@ -352,7 +384,100 @@ export class LeaveService {
       'REGULARIZATION_CANCELLED',
       'regularization_request',
     );
-    return toRegularizationDto((await this.repo.findRegularization(id))!);
+    return this.regularizationDto((await this.repo.findRegularization(id))!);
+  }
+
+  /**
+   * Scheduled: requests nobody answered in time go to the next senior, once. Nothing is approved
+   * automatically. Returns a one-line result for job_locks.
+   */
+  async escalateOverdue(): Promise<string> {
+    const now = this.clock.now();
+    const cutoff = overdueCutoff(now, this.config.regularizationReviewHours);
+    let escalated = 0;
+    for (const row of await this.repo.findToEscalate(cutoff, ESCALATE_BATCH)) {
+      const person = await this.staff.findById(row.staffId);
+      if (!person) continue;
+      const to = await this.seniorsFor(person);
+      const done = await this.uow.run(async (tx) => {
+        if ((await this.repo.markEscalated(row.id, now, tx)) === 0) return false;
+        await this.audit.write(tx, {
+          action: 'REGULARIZATION_ESCALATED',
+          entityType: 'regularization_request',
+          entityId: row.id,
+          actorRole: 'SYSTEM',
+          details: { to, createdAt: row.createdAt.toISOString() },
+        });
+        return true;
+      });
+      if (!done) continue;
+      escalated++;
+      const hours = this.config.regularizationReviewHours;
+      await this.tell([...to, ...(person.reportsToId ? [person.reportsToId] : [])], {
+        ...this.about(row),
+        title: `Overdue: attendance correction for ${row.attendanceDate}`,
+        titleMr: `मुदत संपली: ${row.attendanceDate} ची हजेरी दुरुस्ती`,
+        body: `${person.fullName} (${person.employeeCode}) has waited more than ${hours} hours for an answer.`,
+        bodyMr: `${person.fullNameMr ?? person.fullName} (${person.employeeCode}) यांना ${hours} तासांहून अधिक काळ उत्तर मिळालेले नाही.`,
+      });
+    }
+    return `passed up ${escalated} overdue corrections`;
+  }
+
+  /** The next senior past the line manager (escalatesTo); administrators when there is none. */
+  private async seniorsFor(person: Staff): Promise<string[]> {
+    if (escalatesTo(this.facts(person)) === 'WARD_INSPECTOR') {
+      const wardInspector = await this.staff.findWardInspector(person.homeWardId!);
+      if (wardInspector) return [wardInspector.id];
+    }
+    const admins = await this.staff.findIds({ role: Role.ADMIN, isActive: true });
+    return admins.filter((id) => id !== person.id);
+  }
+
+  private async tellReviewer(row: RegularizationRequest): Promise<void> {
+    const person = await this.staff.findById(row.staffId);
+    if (!person) return;
+    const due = this.config.regularizationReviewHours;
+    await this.tell(person.reportsToId ? [person.reportsToId] : await this.seniorsFor(person), {
+      ...this.about(row),
+      title: `Attendance correction to review: ${person.fullName}`,
+      titleMr: `हजेरी दुरुस्ती विनंती: ${person.fullNameMr ?? person.fullName}`,
+      body: `For ${row.attendanceDate}. Please answer within ${due} hours.`,
+      bodyMr: `दिनांक ${row.attendanceDate}. कृपया ${due} तासांच्या आत उत्तर द्या.`,
+    });
+  }
+
+  private async tellRequester(row: RegularizationRequest): Promise<void> {
+    const ok = row.status === 'APPROVED';
+    await this.tell([row.staffId], {
+      kind: 'REQUEST',
+      priority: 'NORMAL',
+      title: `Attendance correction for ${row.attendanceDate} ${ok ? 'approved' : 'rejected'}`,
+      titleMr: `${row.attendanceDate} ची हजेरी दुरुस्ती ${ok ? 'मंजूर' : 'नामंजूर'}`,
+      body: row.reviewNote,
+      bodyMr: row.reviewNote,
+      refType: 'REGULARIZATION',
+      refId: row.id,
+    });
+  }
+
+  private about(
+    row: RegularizationRequest,
+  ): Pick<OutgoingMessage, 'kind' | 'priority' | 'refType' | 'refId'> {
+    return { kind: 'REQUEST', priority: 'NORMAL', refType: 'REGULARIZATION', refId: row.id };
+  }
+
+  /** The request is already saved, so a failed message is logged and never undoes it. */
+  private async tell(staffIds: readonly string[], message: OutgoingMessage): Promise<void> {
+    try {
+      await this.notifications.notify(staffIds, message);
+    } catch (error) {
+      this.logger.error({ err: error }, 'Could not notify about a correction request');
+    }
+  }
+
+  private regularizationDto(row: RegularizationRequest): RegularizationRequestDto {
+    return toRegularizationDto(row, this.clock.now(), this.config.regularizationReviewHours);
   }
 
   // ------------------------------------------------------------ helpers
@@ -391,14 +516,16 @@ export class LeaveService {
 
   private async requesterFacts(id: string): Promise<RequesterFacts | null> {
     const s = await this.staff.findById(id);
-    return s
-      ? {
-          id: s.id,
-          role: s.role,
-          homeWardId: s.homeWardId ?? null,
-          reportsToId: s.reportsToId ?? null,
-        }
-      : null;
+    return s ? this.facts(s) : null;
+  }
+
+  private facts(s: Staff): RequesterFacts {
+    return {
+      id: s.id,
+      role: s.role,
+      homeWardId: s.homeWardId ?? null,
+      reportsToId: s.reportsToId ?? null,
+    };
   }
 
   private decision(actor: AuthUser, dto: ReviewRequestDto): ReviewChanges {

@@ -14,6 +14,7 @@ Name | Type | Description | Notes
 **resolvedAt** | [**DateTime**](DateTime.md) |  | [optional] 
 **lastLatitude** | **num** |  | [optional] 
 **lastLongitude** | **num** |  | [optional] 
+**lastAccuracyM** | **num** | GPS accuracy in metres of that position; leave out if unknown | [optional] 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

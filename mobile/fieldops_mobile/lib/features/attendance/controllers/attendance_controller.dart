@@ -45,9 +45,13 @@ class AttendanceController extends GetxController {
   String? _clientUuid;
   StreamSubscription<Position>? _gpsSub;
 
+  /// Punches made here; a record read before one of them is out of date.
+  int _punches = 0;
+
   @override
   void onInit() {
     super.onInit();
+    LocationPingService().restoreIndicator();
     loadToday();
   }
 
@@ -76,6 +80,8 @@ class AttendanceController extends GetxController {
     final staffId = _auth.staffId;
     if (staffId == null) return;
     isLoading.value = true;
+    final punchesBefore = _punches;
+    var fresh = false;
     final now = DateTime.now().toUtc();
     final today = AttendanceRules.istDate(now);
     final yesterday = AttendanceRules.istYesterday(now);
@@ -87,13 +93,17 @@ class AttendanceController extends GetxController {
         pageSize: 10,
       ))
           .data!;
-      todayLog.value = AttendanceRules.current<AttendanceLogDto>(
+      final log = AttendanceRules.current<AttendanceLogDto>(
         page.items,
         today: today,
         yesterday: yesterday,
         dateOf: (l) => l.date,
         isOpen: (l) => l.checkin != null && l.checkout == null,
       );
+      if (_punches == punchesBefore) {
+        todayLog.value = log;
+        fresh = true;
+      }
       loadFailure.value = null;
     } catch (e) {
       loadFailure.value = ApiFailure.from(e);
@@ -105,10 +115,28 @@ class AttendanceController extends GetxController {
     } catch (e) {
       debugPrint('Effective shift: $e');
     }
-    // App restarted mid-shift: keep the breadcrumbs going.
+    if (!fresh || _punches != punchesBefore || _auth.staffId != staffId) return;
     if (isCheckedIn && !_auth.isOfficeStaff) {
-      LocationPingService().resumeIfActive();
+      // App restarted mid-shift: keep the breadcrumbs going.
+      await LocationPingService().resumeIfActive(await _trackingUntil(todayLog.value!));
+    } else {
+      // The shift was closed elsewhere (by the server or an inspector): stop here too.
+      await LocationPingService().stopIfActive();
     }
+  }
+
+  /// The end of the shift this record belongs to (a night shift began yesterday).
+  Future<DateTime> _trackingUntil(AttendanceLogDto log) async {
+    var s = shift.value;
+    if (s == null || s.date != log.date || s.staffId != log.staffId) {
+      s = null;
+      try {
+        s = (await _api.shifts.shiftsControllerEffective(staffId: log.staffId, date: log.date)).data;
+      } catch (e) {
+        debugPrint('Shift of the day: $e');
+      }
+    }
+    return AttendanceRules.trackingUntil(log.checkin!.at, s?.endsAt);
   }
 
   // ── Punch flow ─────────────────────────────────────────────
@@ -236,6 +264,7 @@ class AttendanceController extends GetxController {
         result.value = res;
         step.value = PunchStep.done;
         if (proxyStaffId == null) {
+          _punches++;
           todayLog.value = res.attendance;
           await _afterPunch(checkOut);
         }
@@ -294,7 +323,7 @@ class AttendanceController extends GetxController {
     if (checkOut) {
       await LocationPingService().stopLiveTracking();
     } else {
-      await LocationPingService().startLiveTracking();
+      await LocationPingService().startLiveTracking(await _trackingUntil(todayLog.value!));
     }
   }
 

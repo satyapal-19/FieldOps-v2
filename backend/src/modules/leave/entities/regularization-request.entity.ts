@@ -9,7 +9,13 @@ import {
 import type { ReviewStatus } from './leave-request.entity';
 
 export type RegularizationReason =
-  'BATTERY_DEAD' | 'APP_CRASH' | 'FIELD_RESCUE_DUTY' | 'OUT_OF_NETWORK' | 'OTHER';
+  | 'FACE_NOT_MATCHED'
+  | 'GPS_FAILED'
+  | 'BATTERY_DEAD'
+  | 'APP_CRASH'
+  | 'FIELD_RESCUE_DUTY'
+  | 'OUT_OF_NETWORK'
+  | 'OTHER';
 
 /** A request to correct a day's attendance after a missed or failed punch. */
 @Entity({ name: 'regularization_requests' })
@@ -44,6 +50,10 @@ export class RegularizationRequest {
 
   @Column({ name: 'review_note', type: unicodeVarcharType(), length: 500, nullable: true })
   reviewNote: string | null;
+
+  /** When it was passed to the next senior because nobody answered in time (once). */
+  @Column({ name: 'escalated_at', type: timestampType(), nullable: true })
+  escalatedAt: Date | null;
 
   @Column({ ...intColumn(), default: 1 })
   version: number;

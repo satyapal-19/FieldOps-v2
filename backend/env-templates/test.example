@@ -25,7 +25,8 @@ JWT_REFRESH_SECRET=test-only-refresh-secret-change-me
 JWT_ACCESS_TTL_SECONDS=900
 AUTH_REFRESH_TTL_DAYS=30
 AUTH_MAX_SESSIONS_PER_STAFF=5
-# OTP delivery: log (prints codes to this console - dev/test only), sms_http, or disabled.
+# OTP delivery: log (prints codes to this console - dev/test only), sms_http,
+# twilio_verify, or disabled.
 OTP_SENDER=log
 OTP_TTL_SECONDS=300
 OTP_MAX_ATTEMPTS=5
@@ -33,6 +34,13 @@ OTP_MAX_PER_15_MIN=3
 # Trials before the SMS gateway exists: every OTP is this 6-digit code and nothing is sent.
 # Anyone who knows a staff phone number can then sign in as them. Remove it before real use.
 # OTP_FIXED_CODE=123456
+# Only when OTP_SENDER=twilio_verify (interim, until SMKC's SMS gateway is approved). From the
+# Twilio console: an API key's SID (SK...) and secret, or the account's SID (AC...) and auth token,
+# and a Verify service with 6-digit codes. scripts\set-twilio-env.ps1 asks for them and saves them.
+# Remove OTP_FIXED_CODE. A trial account only sends to numbers verified in the console.
+# TWILIO_ACCOUNT_SID=
+# TWILIO_AUTH_TOKEN=
+# TWILIO_VERIFY_SERVICE_SID=
 # Wrong passwords in a row before web sign-in locks, and for how long.
 AUTH_MAX_FAILED_LOGINS=5
 AUTH_LOCK_MINUTES=15
@@ -110,3 +118,13 @@ FACE_THREADS=2
 # AADHAAR_SIGNING_KEY_PATH=C:\fieldops\keys\aua-signing.key
 # AADHAAR_SIGNING_CERT_PATH=C:\fieldops\keys\aua-signing.crt
 # AADHAAR_TIMEOUT_MS=15000
+
+# Hours a supervisor has to answer a correction request before it goes to the next senior.
+REGULARIZATION_REVIEW_HOURS=24
+# Silent phones: info = listed quietly (pilot), alert = supervisors are notified.
+SILENT_GAP_ALERTS=info
+
+# Who answers privacy questions (DPDP Act 2023); printed in the public privacy notice.
+# PRIVACY_CONTACT_NAME=
+# PRIVACY_CONTACT_PHONE=
+# PRIVACY_CONTACT_EMAIL=

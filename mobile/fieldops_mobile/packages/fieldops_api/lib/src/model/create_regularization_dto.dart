@@ -13,7 +13,7 @@ part 'create_regularization_dto.g.dart';
 ///
 /// Properties:
 /// * [clientUuid] 
-/// * [attendanceDate] - One of the last 7 days (IST)
+/// * [attendanceDate] - Today or one of the last 7 days (IST)
 /// * [reasonType] 
 /// * [explanation] 
 @BuiltValue()
@@ -21,13 +21,13 @@ abstract class CreateRegularizationDto implements Built<CreateRegularizationDto,
   @BuiltValueField(wireName: r'clientUuid')
   String? get clientUuid;
 
-  /// One of the last 7 days (IST)
+  /// Today or one of the last 7 days (IST)
   @BuiltValueField(wireName: r'attendanceDate')
   String get attendanceDate;
 
   @BuiltValueField(wireName: r'reasonType')
   CreateRegularizationDtoReasonTypeEnum get reasonType;
-  // enum reasonTypeEnum {  BATTERY_DEAD,  APP_CRASH,  FIELD_RESCUE_DUTY,  OUT_OF_NETWORK,  OTHER,  };
+  // enum reasonTypeEnum {  FACE_NOT_MATCHED,  GPS_FAILED,  BATTERY_DEAD,  APP_CRASH,  FIELD_RESCUE_DUTY,  OUT_OF_NETWORK,  OTHER,  };
 
   @BuiltValueField(wireName: r'explanation')
   String get explanation;
@@ -159,6 +159,10 @@ class _$CreateRegularizationDtoSerializer implements PrimitiveSerializer<CreateR
 
 class CreateRegularizationDtoReasonTypeEnum extends EnumClass {
 
+  @BuiltValueEnumConst(wireName: r'FACE_NOT_MATCHED')
+  static const CreateRegularizationDtoReasonTypeEnum FACE_NOT_MATCHED = _$createRegularizationDtoReasonTypeEnum_FACE_NOT_MATCHED;
+  @BuiltValueEnumConst(wireName: r'GPS_FAILED')
+  static const CreateRegularizationDtoReasonTypeEnum GPS_FAILED = _$createRegularizationDtoReasonTypeEnum_GPS_FAILED;
   @BuiltValueEnumConst(wireName: r'BATTERY_DEAD')
   static const CreateRegularizationDtoReasonTypeEnum BATTERY_DEAD = _$createRegularizationDtoReasonTypeEnum_BATTERY_DEAD;
   @BuiltValueEnumConst(wireName: r'APP_CRASH')

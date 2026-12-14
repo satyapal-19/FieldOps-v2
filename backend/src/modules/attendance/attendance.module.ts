@@ -7,6 +7,7 @@ import { LeaveModule } from '../leave/leave.module';
 import { OfficesModule } from '../offices/offices.module';
 import { RostersModule } from '../rosters/rosters.module';
 import { ShiftsModule } from '../shifts/shifts.module';
+import { ConsentRecordsModule } from '../privacy/consent-records';
 import { StaffModule } from '../staff/staff.module';
 import { WardsModule } from '../wards/wards.module';
 import { AttendanceJobsService } from './attendance-jobs.service';
@@ -20,6 +21,7 @@ import { LocationPing } from './entities/location-ping.entity';
 import { RouteSummary } from './entities/route-summary.entity';
 import { TamperEvent } from './entities/tamper-event.entity';
 import { WardDailySummary } from './entities/ward-daily-summary.entity';
+import { PlacementsController } from './placements.controller';
 import { ReportsController } from './reports.controller';
 import { ReportsService } from './reports.service';
 import { RouteController } from './route.controller';
@@ -50,9 +52,10 @@ import { TrackingService } from './tracking.service';
     WardsModule,
     OfficesModule,
     FaceModule,
+    ConsentRecordsModule,
     AlertsModule,
   ],
-  controllers: [AttendanceController, RouteController, ReportsController],
+  controllers: [AttendanceController, PlacementsController, RouteController, ReportsController],
   providers: [
     AttendanceRepository,
     AttendanceService,

@@ -48,6 +48,25 @@ export class AppConfig {
     return this.config.get('AUTH_TEST_LOGIN_ENABLED', { infer: true });
   }
 
+  /** Hours a supervisor has to answer a correction request before it goes to the next senior. */
+  get regularizationReviewHours(): number {
+    return this.config.get('REGULARIZATION_REVIEW_HOURS', { infer: true });
+  }
+
+  /** Whether a silent phone is only listed ('info') or alerts its supervisors ('alert'). */
+  get silentGapAlerts(): 'info' | 'alert' {
+    return this.config.get('SILENT_GAP_ALERTS', { infer: true });
+  }
+
+  /** Who answers privacy questions; printed in the public privacy notice. */
+  get privacyContact(): { name: string | null; phone: string | null; email: string | null } {
+    return {
+      name: this.config.get('PRIVACY_CONTACT_NAME', { infer: true }) || null,
+      phone: this.config.get('PRIVACY_CONTACT_PHONE', { infer: true }) || null,
+      email: this.config.get('PRIVACY_CONTACT_EMAIL', { infer: true }) || null,
+    };
+  }
+
   /** What the mobile app checks at start-up (forced updates). */
   get mobile(): { minVersionCode: number; latestVersionCode: number; updateUrl: string | null } {
     return {
@@ -137,6 +156,8 @@ export class AppConfig {
       templateId: string;
       timeoutMs: number;
     };
+    /** Validated as present when OTP_SENDER=twilio_verify. */
+    twilio: { accountSid: string; authToken: string; serviceSid: string; timeoutMs: number };
   } {
     const c = this.config;
     return {
@@ -158,6 +179,12 @@ export class AppConfig {
         messageTemplate: c.get('SMS_OTP_MESSAGE', { infer: true }),
         senderId: c.get('SMS_SENDER_ID', { infer: true }),
         templateId: c.get('SMS_DLT_TEMPLATE_ID', { infer: true }),
+        timeoutMs: c.get('SMS_TIMEOUT_MS', { infer: true }),
+      },
+      twilio: {
+        accountSid: c.get('TWILIO_ACCOUNT_SID', { infer: true }) ?? '',
+        authToken: c.get('TWILIO_AUTH_TOKEN', { infer: true }) ?? '',
+        serviceSid: c.get('TWILIO_VERIFY_SERVICE_SID', { infer: true }) ?? '',
         timeoutMs: c.get('SMS_TIMEOUT_MS', { infer: true }),
       },
     };

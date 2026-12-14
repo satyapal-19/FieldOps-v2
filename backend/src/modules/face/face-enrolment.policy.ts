@@ -5,7 +5,10 @@ import type { Embedding } from './face.policy';
 
 export const MAX_ENROLMENT_PHOTOS = 5;
 
-/** ADMIN enrols anyone; a ward inspector enrols the field staff of their own ward. */
+/**
+ * Who may also clear photos and record paper consent: ADMIN for anyone, a ward inspector for the
+ * field staff of their own ward.
+ */
 export function canManageEnrolment(
   actor: Pick<AuthUser, 'role' | 'homeWardId'>,
   subject: { role: StaffRole; homeWardId: string | null },
@@ -14,6 +17,21 @@ export function canManageEnrolment(
   if (actor.role !== Role.WARD_INSPECTOR || !actor.homeWardId) return false;
   const isFieldStaff = subject.role === Role.INSPECTOR || subject.role === Role.WORKER;
   return isFieldStaff && subject.homeWardId === actor.homeWardId;
+}
+
+/** Adding and listing photos is also open to an inspector, for the workers who report to them. */
+export function canEnrolFace(
+  actor: Pick<AuthUser, 'role' | 'homeWardId' | 'staffId'>,
+  subject: { role: StaffRole; homeWardId: string | null; reportsToId: string | null },
+): boolean {
+  if (canManageEnrolment(actor, subject)) return true;
+  return (
+    actor.role === Role.INSPECTOR &&
+    actor.homeWardId !== null &&
+    subject.role === Role.WORKER &&
+    subject.reportsToId === actor.staffId &&
+    subject.homeWardId === actor.homeWardId
+  );
 }
 
 /** A template must come from a photo of exactly one face. */

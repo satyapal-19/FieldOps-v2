@@ -12,6 +12,7 @@ import {
   isOutOfZone,
   isRepeatedLate,
   logForPing,
+  pingOnShift,
   alertWardAt,
   lateMark,
   LIVENESS_ACTIONS,
@@ -491,6 +492,32 @@ describe('attendanceScope', () => {
     [Role.OFFICE_STAFF, null, { kind: 'SELF', staffId: 'me' }],
   ])('%s', (role, ward, expected) => {
     expect(attendanceScope(user(role, 'me', ward))).toEqual(expected);
+  });
+});
+
+describe('pingOnShift', () => {
+  const log = (checkoutAt: string | null, checkoutType: string | null, updatedAt: string) => ({
+    attendanceDate: '2026-11-02',
+    checkinAt: at('2026-11-02T01:00:00Z'),
+    checkoutAt: checkoutAt ? at(checkoutAt) : null,
+    checkoutType,
+    updatedAt: at(updatedAt),
+  });
+  const open = log(null, null, '2026-11-02T01:00:00Z');
+  const manual = log('2026-11-02T08:30:00Z', 'MANUAL', '2026-11-02T12:00:00Z');
+  const auto = log('2026-11-02T05:00:00Z', 'AUTO_GPS_LAST_SEEN', '2026-11-02T09:30:00Z');
+  it.each([
+    ['no shift', [], '2026-11-02T03:00:00Z', false],
+    ['well before check-in', [open], '2026-11-02T00:54:59Z', false],
+    ['just before check-in (phone clock)', [open], '2026-11-02T00:55:00Z', true],
+    ['during an open shift', [open], '2026-11-02T07:00:00Z', true],
+    ['after a manual check-out', [manual], '2026-11-02T08:35:01Z', false],
+    ['at a manual check-out', [manual], '2026-11-02T08:30:00Z', true],
+    ['offline ping after last seen, system-closed', [auto], '2026-11-02T08:00:00Z', true],
+    ['after the system closed the shift', [auto], '2026-11-02T10:00:00Z', false],
+    ['an absence row', [{ ...open, checkinAt: null }], '2026-11-02T03:00:00Z', false],
+  ])('%s', (_name, logs, recorded, expected) => {
+    expect(pingOnShift(logs, at(recorded))).toBe(expected);
   });
 });
 

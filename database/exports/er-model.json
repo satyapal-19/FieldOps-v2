@@ -18,6 +18,7 @@
   "location_pings",
   "messages",
   "notifications",
+  "privacy_consents",
   "push_tokens",
   "regularization_requests",
   "route_summaries",
@@ -718,6 +719,13 @@
    "d": "timestamp without time zone",
    "n": "NO",
    "o": 16
+  },
+  {
+   "t": "citizen_complaints",
+   "c": "accuracy_m",
+   "d": "numeric",
+   "n": "YES",
+   "o": 18
   },
   {
    "t": "conversation_participants",
@@ -1539,6 +1547,13 @@
    "o": 14
   },
   {
+   "t": "messages",
+   "c": "accuracy_m",
+   "d": "numeric",
+   "n": "YES",
+   "o": 16
+  },
+  {
    "t": "migrations",
    "c": "id",
    "d": "integer",
@@ -1642,6 +1657,76 @@
    "d": "timestamp without time zone",
    "n": "YES",
    "o": 12
+  },
+  {
+   "t": "privacy_consents",
+   "c": "id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 1
+  },
+  {
+   "t": "privacy_consents",
+   "c": "client_uuid",
+   "d": "character varying",
+   "n": "NO",
+   "o": 2
+  },
+  {
+   "t": "privacy_consents",
+   "c": "staff_id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 3
+  },
+  {
+   "t": "privacy_consents",
+   "c": "notice_version",
+   "d": "integer",
+   "n": "NO",
+   "o": 4
+  },
+  {
+   "t": "privacy_consents",
+   "c": "decision",
+   "d": "character varying",
+   "n": "NO",
+   "o": 5
+  },
+  {
+   "t": "privacy_consents",
+   "c": "method",
+   "d": "character varying",
+   "n": "NO",
+   "o": 6
+  },
+  {
+   "t": "privacy_consents",
+   "c": "language",
+   "d": "character varying",
+   "n": "NO",
+   "o": 7
+  },
+  {
+   "t": "privacy_consents",
+   "c": "paper_ref",
+   "d": "character varying",
+   "n": "YES",
+   "o": 8
+  },
+  {
+   "t": "privacy_consents",
+   "c": "recorded_by_id",
+   "d": "character varying",
+   "n": "NO",
+   "o": 9
+  },
+  {
+   "t": "privacy_consents",
+   "c": "decided_at",
+   "d": "timestamp without time zone",
+   "n": "NO",
+   "o": 10
   },
   {
    "t": "push_tokens",
@@ -1775,6 +1860,13 @@
    "d": "timestamp without time zone",
    "n": "NO",
    "o": 13
+  },
+  {
+   "t": "regularization_requests",
+   "c": "escalated_at",
+   "d": "timestamp without time zone",
+   "n": "YES",
+   "o": 14
   },
   {
    "t": "route_summaries",
@@ -2407,6 +2499,13 @@
    "o": 10
   },
   {
+   "t": "tamper_events",
+   "c": "last_accuracy_m",
+   "d": "numeric",
+   "n": "YES",
+   "o": 12
+  },
+  {
    "t": "task_updates",
    "c": "id",
    "d": "character varying",
@@ -2482,6 +2581,13 @@
    "d": "timestamp without time zone",
    "n": "NO",
    "o": 11
+  },
+  {
+   "t": "task_updates",
+   "c": "accuracy_m",
+   "d": "numeric",
+   "n": "YES",
+   "o": 13
   },
   {
    "t": "tasks",
@@ -3022,6 +3128,10 @@
   {
    "t": "notifications",
    "c": "id"
+  },
+  {
+   "t": "privacy_consents",
+   "c": "id"
   }
  ],
  "fks": [
@@ -3323,6 +3433,16 @@
   {
    "t": "uploads",
    "c": "owner_staff_id",
+   "r": "staff"
+  },
+  {
+   "t": "privacy_consents",
+   "c": "staff_id",
+   "r": "staff"
+  },
+  {
+   "t": "privacy_consents",
+   "c": "recorded_by_id",
    "r": "staff"
   }
  ]

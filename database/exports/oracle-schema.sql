@@ -148,6 +148,7 @@ CREATE TABLE "citizen_complaints"
 	"version" NUMBER(10,0) DEFAULT 1 NOT NULL ENABLE, 
 	"created_at" TIMESTAMP (6) NOT NULL ENABLE, 
 	"updated_at" TIMESTAMP (6) NOT NULL ENABLE, 
+	"accuracy_m" NUMBER(8,2), 
 	 CONSTRAINT "ck_complaints_category" CHECK ("category" IN ('GARBAGE', 'DRAIN', 'ROAD', 'WATER', 'TREE', 'STRAY_ANIMAL', 'OTHER')) ENABLE, 
 	 CONSTRAINT "ck_complaints_status" CHECK ("status" IN ('RECEIVED', 'ASSIGNED', 'IN_PROGRESS', 'RESOLVED', 'CLOSED', 'REJECTED')) ENABLE, 
 	 CONSTRAINT "PK_0a6921c47797ffafa7a3e1929d6" PRIMARY KEY ("id")
@@ -363,6 +364,7 @@ CREATE TABLE "messages"
 	"lng" NUMBER(10,7), 
 	"created_at" TIMESTAMP (6) NOT NULL ENABLE, 
 	"deleted_at" TIMESTAMP (6), 
+	"accuracy_m" NUMBER(8,2), 
 	 CONSTRAINT "ck_messages_type" CHECK ("msg_type" IN ('TEXT', 'VOICE', 'IMAGE', 'LOCATION')) ENABLE, 
 	 CONSTRAINT "ck_messages_payload" CHECK (("msg_type" = 'TEXT' AND "body" IS NOT NULL) OR ("msg_type" IN ('VOICE', 'IMAGE') AND "storage_key" IS NOT NULL) OR ("msg_type" = 'LOCATION' AND "lat" IS NOT NULL AND "lng" IS NOT NULL)) ENABLE, 
 	 CONSTRAINT "ck_messages_sizes" CHECK (("size_bytes" IS NULL OR "size_bytes" >= 0) AND ("duration_sec" IS NULL OR "duration_sec" >= 0)) ENABLE, 
@@ -388,6 +390,25 @@ CREATE TABLE "notifications"
 	 CONSTRAINT "ck_notif_kind" CHECK ("kind" IN ('SPOT_CHECK', 'ALERT', 'TASK', 'CHAT', 'REQUEST', 'SYSTEM')) ENABLE, 
 	 CONSTRAINT "ck_notif_priority" CHECK ("priority" IN ('HIGH', 'NORMAL')) ENABLE, 
 	 CONSTRAINT "PK_6a72c3c0f683f6462415e653c3a" PRIMARY KEY ("id")
+  USING INDEX  ENABLE
+   ) ;
+
+CREATE TABLE "privacy_consents" 
+   (	"id" VARCHAR2(36) NOT NULL ENABLE, 
+	"client_uuid" VARCHAR2(36) NOT NULL ENABLE, 
+	"staff_id" VARCHAR2(36) NOT NULL ENABLE, 
+	"notice_version" NUMBER(10,0) NOT NULL ENABLE, 
+	"decision" VARCHAR2(10) NOT NULL ENABLE, 
+	"method" VARCHAR2(10) NOT NULL ENABLE, 
+	"language" VARCHAR2(2) NOT NULL ENABLE, 
+	"paper_ref" NVARCHAR2(60), 
+	"recorded_by_id" VARCHAR2(36) NOT NULL ENABLE, 
+	"decided_at" TIMESTAMP (6) NOT NULL ENABLE, 
+	 CONSTRAINT "ck_privacy_consents_decision" CHECK ("decision" IN ('ACCEPTED', 'DECLINED', 'WITHDRAWN')) ENABLE, 
+	 CONSTRAINT "ck_privacy_consents_method" CHECK ("method" IN ('APP', 'PAPER')) ENABLE, 
+	 CONSTRAINT "PK_502e1c7487d91663dec93ef9170" PRIMARY KEY ("id")
+  USING INDEX  ENABLE, 
+	 CONSTRAINT "uq_privacy_consents_client" UNIQUE ("client_uuid")
   USING INDEX  ENABLE
    ) ;
 
@@ -419,13 +440,14 @@ CREATE TABLE "regularization_requests"
 	"version" NUMBER(10,0) DEFAULT 1 NOT NULL ENABLE, 
 	"created_at" TIMESTAMP (6) NOT NULL ENABLE, 
 	"updated_at" TIMESTAMP (6) NOT NULL ENABLE, 
-	 CONSTRAINT "ck_regularize_reason" CHECK ("reason_type" IN ('BATTERY_DEAD', 'APP_CRASH', 'FIELD_RESCUE_DUTY', 'OUT_OF_NETWORK', 'OTHER')) ENABLE, 
+	"escalated_at" TIMESTAMP (6), 
 	 CONSTRAINT "ck_regularize_status" CHECK ("status" IN ('PENDING', 'APPROVED', 'REJECTED', 'CANCELLED')) ENABLE, 
 	 CONSTRAINT "ck_regularize_reviewed" CHECK ("status" IN ('PENDING', 'CANCELLED') OR "reviewed_by_id" IS NOT NULL) ENABLE, 
 	 CONSTRAINT "PK_a21cb61429458320cfa4868998c" PRIMARY KEY ("id")
   USING INDEX  ENABLE, 
 	 CONSTRAINT "uq_regularize_client_uuid" UNIQUE ("client_uuid")
-  USING INDEX  ENABLE
+  USING INDEX  ENABLE, 
+	 CONSTRAINT "ck_regularize_reason" CHECK ("reason_type" IN ('BATTERY_DEAD', 'APP_CRASH', 'FIELD_RESCUE_DUTY', 'OUT_OF_NETWORK', 'OTHER', 'FACE_NOT_MATCHED', 'GPS_FAILED')) ENABLE
    ) ;
 
 CREATE TABLE "route_summaries" 
@@ -569,6 +591,7 @@ CREATE TABLE "tamper_events"
 	"last_lat" NUMBER(10,7), 
 	"last_lng" NUMBER(10,7), 
 	"created_at" TIMESTAMP (6) NOT NULL ENABLE, 
+	"last_accuracy_m" NUMBER(8,2), 
 	 CONSTRAINT "ck_tamper_event_type" CHECK ("event_type" IN ('GPS_DISABLED', 'PERMISSION_REVOKED', 'AIRPLANE_MODE', 'DATA_DISABLED', 'DEVICE_OFFLINE', 'MOCK_LOCATION', 'SILENT_GAP')) ENABLE, 
 	 CONSTRAINT "ck_tamper_source" CHECK ("source" IN ('DEVICE', 'SERVER')) ENABLE, 
 	 CONSTRAINT "ck_tamper_order" CHECK ("resolved_at" IS NULL OR "resolved_at" >= "started_at") ENABLE, 
@@ -590,6 +613,7 @@ CREATE TABLE "task_updates"
 	"lat" NUMBER(10,7), 
 	"lng" NUMBER(10,7), 
 	"created_at" TIMESTAMP (6) NOT NULL ENABLE, 
+	"accuracy_m" NUMBER(8,2), 
 	 CONSTRAINT "PK_728ca21067b8f88bca4fb0a71dd" PRIMARY KEY ("id")
   USING INDEX  ENABLE, 
 	 CONSTRAINT "uq_task_updates_client_uuid" UNIQUE ("client_uuid")
@@ -775,6 +799,9 @@ CREATE INDEX "ix_pings_recorded" ON "location_pings" ("recorded_at")
 CREATE INDEX "ix_pings_staff_time" ON "location_pings" ("staff_id", "recorded_at") 
   ;
 
+CREATE INDEX "ix_privacy_consents_staff" ON "privacy_consents" ("staff_id", "decided_at") 
+  ;
+
 CREATE INDEX "ix_push_staff" ON "push_tokens" ("staff_id") 
   ;
 
@@ -941,6 +968,12 @@ ALTER TABLE "conversation_participants" ADD CONSTRAINT "fk_participants_staff" F
 	  REFERENCES "staff" ("id") ENABLE;
 
 ALTER TABLE "location_pings" ADD CONSTRAINT "fk_pings_staff" FOREIGN KEY ("staff_id")
+	  REFERENCES "staff" ("id") ENABLE;
+
+ALTER TABLE "privacy_consents" ADD CONSTRAINT "fk_privacy_consents_recorder" FOREIGN KEY ("recorded_by_id")
+	  REFERENCES "staff" ("id") ENABLE;
+
+ALTER TABLE "privacy_consents" ADD CONSTRAINT "fk_privacy_consents_staff" FOREIGN KEY ("staff_id")
 	  REFERENCES "staff" ("id") ENABLE;
 
 ALTER TABLE "push_tokens" ADD CONSTRAINT "fk_push_staff" FOREIGN KEY ("staff_id")

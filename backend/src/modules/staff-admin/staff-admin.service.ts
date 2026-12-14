@@ -1,6 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
+import type { EntityManager } from 'typeorm';
 import { AuditWriter } from '../../shared/audit/audit-writer';
 import type { AuthUser } from '../../shared/auth/auth-user';
+import { Role } from '../../shared/auth/roles';
 import { Clock } from '../../shared/clock/clock';
 import { UnitOfWork } from '../../shared/database/unit-of-work';
 import { AppError } from '../../shared/errors/app-error';
@@ -8,7 +10,11 @@ import { ErrorCode } from '../../shared/errors/error-codes';
 import { IdGenerator } from '../../shared/ids/id-generator';
 import { passwordProblems } from '../auth/auth.policy';
 import { AuthService } from '../auth/auth.service';
+import { FaceEnrolmentService } from '../face/face-enrolment.service';
+import type { OutgoingMessage } from '../notifications/notifications.policy';
+import { NotificationsService } from '../notifications/notifications.service';
 import { OfficesService } from '../offices/offices.service';
+import { RostersService } from '../rosters/rosters.service';
 import type { StaffProfileDto } from '../staff/dto/staff-profile.dto';
 import { Staff } from '../staff/entities/staff.entity';
 import { toStaffProfileDto } from '../staff/staff.mapper';
@@ -20,10 +26,16 @@ import {
   StaffRuleError,
 } from '../staff/staff.policy';
 import { StaffService, type StaffChanges } from '../staff/staff.service';
+import { planStaffImport } from './staff-import.policy';
 import { WardsService } from '../wards/wards.service';
 import type {
   CreateStaffDto,
+  ImportStaffDto,
+  ImportStaffResultDto,
+  ImportStaffRowResultDto,
   ListStaffQueryDto,
+  RegisteredWorkerDto,
+  RegisterWorkerDto,
   StaffPageDto,
   UpdateStaffDto,
 } from './dto/staff-admin.dto';
@@ -33,7 +45,10 @@ import {
   changeBreaksReports,
   changesNeedSignOut,
   checkPasswordAllowed,
+  checkPromotion,
   checkReportsTo,
+  checkSquadLead,
+  squadLeadFor,
   StaffFacts,
   staffListScope,
 } from './staff-admin.policy';
@@ -61,11 +76,16 @@ function asAppError(error: unknown, code: ErrorCode): never {
 /** Staff management (ADMIN writes; scoped reads for supervisors). Rules: staff + staff-admin policies. */
 @Injectable()
 export class StaffAdminService {
+  private readonly logger = new Logger(StaffAdminService.name);
+
   constructor(
     private readonly staff: StaffService,
     private readonly wards: WardsService,
     private readonly offices: OfficesService,
+    private readonly rosters: RostersService,
+    private readonly notifications: NotificationsService,
     private readonly auth: AuthService,
+    private readonly enrolment: FaceEnrolmentService,
     private readonly clock: Clock,
     private readonly ids: IdGenerator,
     private readonly uow: UnitOfWork,
@@ -96,6 +116,78 @@ export class StaffAdminService {
     };
   }
 
+  /**
+   * Creates staff from a spreadsheet, one row at a time through [create], so every rule
+   * applies and each row commits on its own. Rows whose employee code is already on file
+   * are left unchanged (EXISTS), so a file can be sent again after fixing failed rows.
+   */
+  async importStaff(actor: AuthUser, dto: ImportStaffDto): Promise<ImportStaffResultDto> {
+    const wardIds = new Map<string, string>();
+    for (let page = 1; ; page++) {
+      const batch = await this.wards.list(page, 100);
+      batch.items.forEach((w) => wardIds.set(w.code.toUpperCase(), w.id));
+      if (page * 100 >= batch.total) break;
+    }
+    const officeIds = new Map((await this.offices.list()).map((o) => [o.code.toUpperCase(), o.id]));
+    const { planned, rejected } = planStaffImport(dto.rows, { wardIds, officeIds });
+
+    const results: ImportStaffRowResultDto[] = rejected.map((r) => ({
+      row: r.row,
+      employeeCode: r.employeeCode,
+      status: 'FAILED',
+      code: ErrorCode.VALIDATION_FAILED,
+      reason: r.reason,
+    }));
+    const idByCode = new Map<string, string>();
+    for (const p of planned) {
+      const existing = await this.staff.findByEmployeeCode(p.employeeCode);
+      if (existing) {
+        idByCode.set(p.employeeCode, existing.id);
+        results.push({ row: p.row, employeeCode: p.employeeCode, status: 'EXISTS', staffId: existing.id });
+        continue;
+      }
+      try {
+        let reportsToId: string | undefined;
+        if (p.reportsToCode) {
+          reportsToId =
+            idByCode.get(p.reportsToCode) ?? (await this.staff.findByEmployeeCode(p.reportsToCode))?.id;
+          if (!reportsToId) {
+            throw new AppError(ErrorCode.RULE_VIOLATION, `No staff member with code ${p.reportsToCode} to report to`);
+          }
+        }
+        const created = await this.create(actor, {
+          employeeCode: p.employeeCode,
+          fullName: p.fullName,
+          fullNameMr: p.fullNameMr,
+          phone: p.phone,
+          role: p.role,
+          homeWardId: p.homeWardId,
+          officeId: p.officeId,
+          reportsToId,
+          department: p.department,
+          shiftStart: p.shiftStart,
+          shiftEnd: p.shiftEnd,
+          initialPassword: p.initialPassword,
+        });
+        idByCode.set(p.employeeCode, created.id);
+        results.push({ row: p.row, employeeCode: p.employeeCode, status: 'CREATED', staffId: created.id });
+      } catch (error) {
+        if (!(error instanceof AppError)) throw error;
+        const problems = error.details?.problems;
+        results.push({
+          row: p.row,
+          employeeCode: p.employeeCode,
+          status: 'FAILED',
+          code: error.code,
+          reason: Array.isArray(problems) ? `${error.message}: ${problems.join('; ')}` : error.message,
+        });
+      }
+    }
+    results.sort((a, b) => a.row - b.row);
+    const count = (status: ImportStaffRowResultDto['status']) => results.filter((r) => r.status === status).length;
+    return { created: count('CREATED'), existing: count('EXISTS'), failed: count('FAILED'), results };
+  }
+
   async get(actor: AuthUser, id: string): Promise<StaffProfileDto> {
     const target = await this.staff.findById(id);
     // Out-of-scope records answer 404, so supervisors cannot probe other wards for ids.
@@ -106,6 +198,141 @@ export class StaffAdminService {
   }
 
   async create(actor: AuthUser, dto: CreateStaffDto): Promise<StaffProfileDto> {
+    const staff = await this.createWith(dto);
+    return toStaffProfileDto(staff, { showPhone: canSeeFullPhone(actor, staff.id) });
+  }
+
+  /**
+   * A supervisor adds a worker under an inspector of their ward (an inspector: under themselves).
+   * Only personal details come from the caller. The worker is active at once, joins the squad and
+   * today's team when there is one, and the administrators hear about it.
+   */
+  async registerWorker(actor: AuthUser, dto: RegisterWorkerDto): Promise<RegisteredWorkerDto> {
+    let leadId: string | null;
+    try {
+      leadId = squadLeadFor(actor, dto.inspectorId);
+    } catch (error) {
+      asAppError(error, ErrorCode.RULE_VIOLATION);
+    }
+    if (!leadId) throw new AppError(ErrorCode.FORBIDDEN);
+    const lead = await this.staff.findById(leadId);
+    try {
+      checkSquadLead(actor, lead && facts(lead));
+    } catch (error) {
+      asAppError(error, ErrorCode.RULE_VIOLATION);
+    }
+
+    let placedToday = false;
+    const staff = await this.createWith(
+      {
+        employeeCode: dto.employeeCode,
+        fullName: dto.fullName,
+        fullNameMr: dto.fullNameMr,
+        phone: dto.phone,
+        department: dto.department ?? lead!.department ?? undefined,
+        shiftStart: dto.shiftStart ?? lead!.shiftStart,
+        shiftEnd: dto.shiftEnd ?? lead!.shiftEnd,
+        role: Role.WORKER,
+        homeWardId: lead!.homeWardId!,
+        reportsToId: lead!.id,
+      },
+      async (worker, tx) => {
+        placedToday = await this.rosters.joinSquad(worker, lead!, actor.staffId, tx);
+      },
+    );
+
+    const name = `${staff.fullName} (${staff.employeeCode})`;
+    const nameMr = `${staff.fullNameMr ?? staff.fullName} (${staff.employeeCode})`;
+    await this.tellAdmins(actor, staff, (by) => ({
+      title: `New worker: ${name}`,
+      titleMr: `नवीन कामगार: ${nameMr}`,
+      body: `Added by ${by.en}, under ${lead!.fullName}. Active now.`,
+      bodyMr: `${by.mr} यांनी ${lead!.fullNameMr ?? lead!.fullName} यांच्या पथकात जोडले. आता सक्रिय.`,
+    }));
+    if (actor.role === Role.INSPECTOR) {
+      const wardInspector = await this.staff.findWardInspector(staff.homeWardId!);
+      await this.tell(wardInspector ? [wardInspector.id] : [], {
+        kind: 'SYSTEM',
+        priority: 'NORMAL',
+        title: `Enrol the face of ${name}`,
+        titleMr: `${nameMr} यांचा चेहरा नोंदवा`,
+        body: 'This new worker can check in only after agreeing to the privacy notice and face enrolment.',
+        bodyMr: 'गोपनीयता सूचनेला संमती आणि चेहरा नोंदणी झाल्यावरच या नवीन कामगाराला चेक-इन करता येईल.',
+        refType: 'STAFF',
+        refId: staff.id,
+      });
+    }
+    return {
+      staff: toStaffProfileDto(staff, { showPhone: canSeeFullPhone(actor, staff.id) }),
+      placedToday,
+    };
+  }
+
+  /** A ward inspector makes a worker of their ward an inspector who reports to them. */
+  async makeInspector(
+    actor: AuthUser,
+    id: string,
+    expectedVersion: number,
+  ): Promise<StaffProfileDto> {
+    const target = await this.staff.findById(id);
+    if (!target || !actor.homeWardId || target.homeWardId !== actor.homeWardId) {
+      throw new AppError(ErrorCode.NOT_FOUND, 'Staff member not found', { id });
+    }
+    try {
+      checkPromotion(facts(target));
+    } catch (error) {
+      asAppError(error, ErrorCode.RULE_VIOLATION);
+    }
+    const profile = await this.update(actor, id, {
+      expectedVersion,
+      role: Role.INSPECTOR,
+      reportsToId: actor.staffId,
+    });
+    await this.tellAdmins(actor, target, (by) => ({
+      title: `New inspector: ${target.fullName} (${target.employeeCode})`,
+      titleMr: `नवीन निरीक्षक: ${target.fullNameMr ?? target.fullName} (${target.employeeCode})`,
+      body: `Made an inspector by ${by.en}.`,
+      bodyMr: `${by.mr} यांनी निरीक्षक केले.`,
+    }));
+    return profile;
+  }
+
+  private async tellAdmins(
+    actor: AuthUser,
+    about: Staff,
+    text: (by: { en: string; mr: string }) => Pick<
+      OutgoingMessage,
+      'title' | 'titleMr' | 'body' | 'bodyMr'
+    >,
+  ): Promise<void> {
+    const [by, admins] = await Promise.all([
+      this.staff.findById(actor.staffId),
+      this.staff.findIds({ role: Role.ADMIN, isActive: true }),
+    ]);
+    const en = by?.fullName ?? actor.role;
+    await this.tell(admins, {
+      kind: 'SYSTEM',
+      priority: 'NORMAL',
+      ...text({ en, mr: by?.fullNameMr ?? en }),
+      refType: 'STAFF',
+      refId: about.id,
+    });
+  }
+
+  /** The change is already saved, so a failed message is logged and never undoes it. */
+  private async tell(staffIds: readonly string[], message: OutgoingMessage): Promise<void> {
+    try {
+      await this.notifications.notify(staffIds, message);
+    } catch (error) {
+      this.logger.error({ err: error }, 'Could not notify about a staff change');
+    }
+  }
+
+  /** Checks and stores a new person; `also` runs in the same transaction. */
+  private async createWith(
+    dto: CreateStaffDto,
+    also?: (staff: Staff, tx: EntityManager) => Promise<void>,
+  ): Promise<Staff> {
     let employeeCode: string, phone: string, shiftStart: string, shiftEnd: string;
     try {
       employeeCode = normalizeEmployeeCode(dto.employeeCode);
@@ -175,8 +402,9 @@ export class StaffAdminService {
           officeId: staff.officeId,
         },
       });
+      await also?.(staff, tx);
     });
-    return toStaffProfileDto(staff, { showPhone: canSeeFullPhone(actor, staff.id) });
+    return staff;
   }
 
   async update(actor: AuthUser, id: string, dto: UpdateStaffDto): Promise<StaffProfileDto> {
@@ -266,14 +494,20 @@ export class StaffAdminService {
     const updated = await this.uow.run(async (tx) => {
       const count = await this.staff.updateVersioned(id, dto.expectedVersion, changes, tx);
       if (count === 0) return 0;
+      // The privacy notice promises face data goes when someone leaves service.
+      const erased = changes.isActive === false ? await this.enrolment.eraseFor(id, tx) : 0;
       await this.audit.write(tx, {
         action: changes.isActive === false ? 'STAFF_DEACTIVATED' : 'STAFF_UPDATED',
         entityType: 'staff',
         entityId: id,
         details: {
           fields: Object.keys(changes).filter((k) => k !== 'updatedAt' && k !== 'passwordHash'),
+          ...(changes.isActive === false ? { erasedTemplates: erased } : {}),
         },
       });
+      if (existing.role === Role.WORKER && after.role === Role.INSPECTOR) {
+        await this.rosters.becomeInspector(id, tx);
+      }
       if (signOut) await this.auth.revokeAllFor(id, after.isActive ? 'ADMIN' : 'DEACTIVATED', tx);
       return count;
     });

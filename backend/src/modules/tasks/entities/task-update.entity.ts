@@ -40,6 +40,10 @@ export class TaskUpdate {
   @Column({ ...decimalColumn(10, 7), nullable: true })
   lng: number | null;
 
+  /** GPS accuracy in metres; null if the device gave none. */
+  @Column({ name: 'accuracy_m', ...decimalColumn(8, 2), nullable: true })
+  accuracyM: number | null;
+
   @Column({ name: 'created_at', type: timestampType() })
   createdAt: Date;
 }

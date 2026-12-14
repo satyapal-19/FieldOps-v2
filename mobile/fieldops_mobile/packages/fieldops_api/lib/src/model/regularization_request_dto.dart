@@ -23,6 +23,9 @@ part 'regularization_request_dto.g.dart';
 /// * [attendanceDate] 
 /// * [reasonType] 
 /// * [explanation] 
+/// * [dueAt] - The line manager answers by then
+/// * [isOverdue] - Unanswered past dueAt
+/// * [escalatedAt] - Passed to the next senior because nobody answered in time
 @BuiltValue()
 abstract class RegularizationRequestDto implements Built<RegularizationRequestDto, RegularizationRequestDtoBuilder> {
   @BuiltValueField(wireName: r'id')
@@ -55,10 +58,22 @@ abstract class RegularizationRequestDto implements Built<RegularizationRequestDt
 
   @BuiltValueField(wireName: r'reasonType')
   RegularizationRequestDtoReasonTypeEnum get reasonType;
-  // enum reasonTypeEnum {  BATTERY_DEAD,  APP_CRASH,  FIELD_RESCUE_DUTY,  OUT_OF_NETWORK,  OTHER,  };
+  // enum reasonTypeEnum {  FACE_NOT_MATCHED,  GPS_FAILED,  BATTERY_DEAD,  APP_CRASH,  FIELD_RESCUE_DUTY,  OUT_OF_NETWORK,  OTHER,  };
 
   @BuiltValueField(wireName: r'explanation')
   String get explanation;
+
+  /// The line manager answers by then
+  @BuiltValueField(wireName: r'dueAt')
+  DateTime get dueAt;
+
+  /// Unanswered past dueAt
+  @BuiltValueField(wireName: r'isOverdue')
+  bool get isOverdue;
+
+  /// Passed to the next senior because nobody answered in time
+  @BuiltValueField(wireName: r'escalatedAt')
+  DateTime? get escalatedAt;
 
   RegularizationRequestDto._();
 
@@ -137,6 +152,21 @@ class _$RegularizationRequestDtoSerializer implements PrimitiveSerializer<Regula
     yield serializers.serialize(
       object.explanation,
       specifiedType: const FullType(String),
+    );
+    yield r'dueAt';
+    yield serializers.serialize(
+      object.dueAt,
+      specifiedType: const FullType(DateTime),
+    );
+    yield r'isOverdue';
+    yield serializers.serialize(
+      object.isOverdue,
+      specifiedType: const FullType(bool),
+    );
+    yield r'escalatedAt';
+    yield object.escalatedAt == null ? null : serializers.serialize(
+      object.escalatedAt,
+      specifiedType: const FullType.nullable(DateTime),
     );
   }
 
@@ -241,6 +271,28 @@ class _$RegularizationRequestDtoSerializer implements PrimitiveSerializer<Regula
           ) as String;
           result.explanation = valueDes;
           break;
+        case r'dueAt':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
+          result.dueAt = valueDes;
+          break;
+        case r'isOverdue':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
+          result.isOverdue = valueDes;
+          break;
+        case r'escalatedAt':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(DateTime),
+          ) as DateTime?;
+          if (valueDes == null) continue;
+          result.escalatedAt = valueDes;
+          break;
         default:
           unhandled.add(key);
           unhandled.add(value);
@@ -291,6 +343,10 @@ class RegularizationRequestDtoStatusEnum extends EnumClass {
 
 class RegularizationRequestDtoReasonTypeEnum extends EnumClass {
 
+  @BuiltValueEnumConst(wireName: r'FACE_NOT_MATCHED')
+  static const RegularizationRequestDtoReasonTypeEnum FACE_NOT_MATCHED = _$regularizationRequestDtoReasonTypeEnum_FACE_NOT_MATCHED;
+  @BuiltValueEnumConst(wireName: r'GPS_FAILED')
+  static const RegularizationRequestDtoReasonTypeEnum GPS_FAILED = _$regularizationRequestDtoReasonTypeEnum_GPS_FAILED;
   @BuiltValueEnumConst(wireName: r'BATTERY_DEAD')
   static const RegularizationRequestDtoReasonTypeEnum BATTERY_DEAD = _$regularizationRequestDtoReasonTypeEnum_BATTERY_DEAD;
   @BuiltValueEnumConst(wireName: r'APP_CRASH')

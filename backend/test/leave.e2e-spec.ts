@@ -182,7 +182,7 @@ describe('leave and regularization (e2e)', () => {
     });
 
     it.each<[string, () => string]>([
-      ['today', () => day(0)],
+      ['tomorrow', () => day(1)],
       ['8 days back', () => day(-8)],
     ])('refuses %s', async (_label, date) => {
       await http

@@ -16,6 +16,8 @@ import { ShiftsService } from '../shifts/shifts.service';
 import type { Staff } from '../staff/entities/staff.entity';
 import { StaffService } from '../staff/staff.service';
 import { HolidaysService } from '../holidays/holidays.service';
+import { FaceEnrolmentService } from '../face/face-enrolment.service';
+import { ConsentRecords } from '../privacy/consent-records';
 import { newAttendanceLog } from './attendance-log.factory';
 import { statusAtCheckout, workedMinutes } from './attendance.policy';
 import { AttendanceRepository } from './attendance.repository';
@@ -28,6 +30,7 @@ import {
   CHALLENGE_RETENTION_DAYS,
   dayCloseDates,
   dayCloseStatus,
+  DECISION_LOOKBACK_DAYS,
   isSilent,
   isWeeklyOff,
   LEAVE_RECONCILE_DAYS,
@@ -50,6 +53,15 @@ const bool = (v: unknown): boolean => Boolean(Number(v));
 
 /** People per query while rolling up a day of pings (keeps memory flat at 4,000 staff). */
 const ROLLUP_CHUNK = 200;
+
+/** One alert per gap: the person, the shift's date and when the phone was last seen. */
+function silentGapKey(staffId: string, shiftDate: string, lastSeen: Date): string {
+  return dedupeKey(
+    'TAMPER_DETECTED',
+    staffId,
+    `${shiftDate}:GAP:${lastSeen.toISOString().slice(11, 16)}`,
+  );
+}
 
 export function toRoutePing(p: LocationPing): RoutePing {
   return {
@@ -93,6 +105,8 @@ export class AttendanceJobsService {
     private readonly leave: LeaveService,
     private readonly holidays: HolidaysService,
     private readonly alerts: AlertsService,
+    private readonly enrolment: FaceEnrolmentService,
+    private readonly consents: ConsentRecords,
     private readonly config: AppConfig,
     private readonly clock: Clock,
     private readonly ids: IdGenerator,
@@ -174,14 +188,11 @@ export class AttendanceJobsService {
   async closeDays(): Promise<string> {
     const now = this.clock.now();
     const today = istDate(now);
-    const regularized = new Set(
-      (
-        await this.leave.approvedRegularizations(
-          addDays(today, -REGULARIZATION_RECONCILE_DAYS),
-          today,
-        )
-      ).map((r) => `${r.staffId}|${r.attendanceDate}`),
+    const approved = await this.leave.approvedRegularizations(
+      addDays(today, -REGULARIZATION_RECONCILE_DAYS),
+      today,
     );
+    const regularized = new Set(approved.map((r) => `${r.staffId}|${r.attendanceDate}`));
     const leaveOn = new Map<string, Set<string>>();
     const onLeave = async (date: string) => {
       if (!leaveOn.has(date)) leaveOn.set(date, await this.leave.staffOnLeave(date));
@@ -203,10 +214,10 @@ export class AttendanceJobsService {
       const leave = await onLeave(date);
       const holiday = await this.holidays.isHoliday(date);
       for (const person of people) {
-        // Nobody is absent before they joined.
-        if (istDate(person.createdAt) > date) continue;
         const place = expected.get(person.id)!;
         const shift = shifts.get(person.id)!;
+        // Nobody is absent from a shift that began before they joined.
+        if (person.createdAt > shift.startsAt) continue;
         const kind = place.wardId ? 'WARD' : 'OFFICE';
         const status = dayCloseStatus({
           kind,
@@ -254,11 +265,22 @@ export class AttendanceJobsService {
         onLeave: (await onLeave(log.attendanceDate)).has(log.staffId),
       });
     }
-    for (const key of regularized) {
-      const [staffId, date] = key.split('|');
+    const recent = addDays(today, -DECISION_LOOKBACK_DAYS);
+    for (const { staffId, attendanceDate: date, reviewedAt } of approved) {
+      if (date < recent && (!reviewedAt || istDate(reviewedAt) < recent)) continue;
       const [log] = await this.attendance.findForDates(staffId, [date]);
       if (log && log.status !== 'ABSENT') {
         corrected += await this.reconcile(log, now, { regularized: true, onLeave: false });
+      } else if (!log && date < today) {
+        // Nobody had placed them that day, so no row exists: the approval still counts.
+        const person = await this.staff.findById(staffId);
+        if (!person) continue;
+        const row = newAttendanceLog(this.ids.next(), staffId, date, now, {
+          status: 'REGULARIZED',
+          wardId: person.homeWardId ?? null,
+          officeId: person.homeWardId ? null : (person.officeId ?? null),
+        });
+        if (await this.insertDayRow(row, 'REGULARIZED')) corrected++;
       }
     }
     return `wrote ${written} day rows (${absent} absent), corrected ${corrected}`;
@@ -291,7 +313,7 @@ export class AttendanceJobsService {
       );
       const off = await holidayOrOff(date);
       for (const person of people) {
-        if (istDate(person.createdAt) > date) continue;
+        if (person.createdAt > shifts.get(person.id)!.startsAt) continue;
         if (leave.has(person.id) || corrected.has(person.id)) continue;
         const place = expected.get(person.id)!;
         if (!place.wardId && off) continue;
@@ -328,8 +350,11 @@ export class AttendanceJobsService {
     unplaced: { officeIds: string[]; wardInspectors: Staff[] },
   ): Promise<Map<string, { wardId: string | null; assignmentId: string | null }>> {
     const expected = new Map<string, { wardId: string | null; assignmentId: string | null }>();
-    for (const p of await this.rosters.approvedPlacements(date)) {
-      expected.set(p.staffId, { wardId: p.wardId, assignmentId: p.assignmentId });
+    const placements = await this.rosters.approvedPlacements(date);
+    // A placement planned before someone was deactivated (left the job) does not make them due.
+    const active = await this.staff.findActiveIds(placements.map((p) => p.staffId));
+    for (const p of placements) {
+      if (active.has(p.staffId)) expected.set(p.staffId, { wardId: p.wardId, assignmentId: p.assignmentId });
     }
     for (const s of unplaced.wardInspectors) {
       if (!expected.has(s.id)) expected.set(s.id, { wardId: s.homeWardId!, assignmentId: null });
@@ -412,6 +437,9 @@ export class AttendanceJobsService {
       since,
     );
 
+    // Someone who withdrew consent during the shift stops pinging rightly: no tampering.
+    const optedOut = await this.consents.optedOut(open.map((l) => l.staffId));
+
     let found = 0;
     let resolved = 0;
     const onShift = new Set<string>();
@@ -426,7 +454,7 @@ export class AttendanceJobsService {
       }
       const person = people.get(log.staffId);
       const shift = shifts.get(log.id);
-      if (!person || !shift) continue;
+      if (!person || !shift || optedOut.has(log.staffId)) continue;
       if (!isSilent(lastSeen, shift, now)) continue;
       await this.openGap(log, person, lastSeen, now);
       found++;
@@ -453,6 +481,14 @@ export class AttendanceJobsService {
     if (ends.length === 0) return false;
     const end = new Date(Math.min(...ends.map((d) => d.getTime())));
     await this.tracking.resolveTamper(gap.id, end < gap.startedAt ? gap.startedAt : end);
+    if (this.config.silentGapAlerts === 'info') {
+      // For information only, so it leaves the list by itself. The shift may have begun yesterday.
+      const date = istDate(gap.startedAt);
+      await this.alerts.resolveBySystem(
+        [date, addDays(date, -1)].map((d) => silentGapKey(gap.staffId, d, gap.startedAt)),
+        'The phone sends its location again, or the shift is over',
+      );
+    }
     return true;
   }
 
@@ -476,15 +512,23 @@ export class AttendanceJobsService {
       resolvedAt: null,
       lastLat: lastPing ? Number(lastPing.lat) : null,
       lastLng: lastPing ? Number(lastPing.lng) : null,
+      lastAccuracyM:
+        lastPing && lastPing.accuracyM !== null ? Number(lastPing.accuracyM) : null,
       createdAt: now,
     };
     await this.tracking.insertTamper(row);
     const minutes = Math.floor((now.getTime() - lastSeen.getTime()) / 60_000);
+    const info = this.config.silentGapAlerts === 'info';
     await this.raise({
       alertType: 'TAMPER_DETECTED',
-      severity: 'MEDIUM',
-      message: `${person.fullName}'s phone has sent no location for ${minutes} minutes`,
-      messageMr: `${person.fullNameMr ?? person.fullName} यांच्या फोनवरून ${minutes} मिनिटे लोकेशन आले नाही`,
+      severity: info ? 'LOW' : 'MEDIUM',
+      quiet: info,
+      message:
+        `${person.fullName}'s phone has sent no location for ${minutes} minutes` +
+        (info ? ' (for information: often the phone’s battery saver)' : ''),
+      messageMr:
+        `${person.fullNameMr ?? person.fullName} यांच्या फोनवरून ${minutes} मिनिटे लोकेशन आले नाही` +
+        (info ? ' (माहितीसाठी: बहुधा फोनचा बॅटरी सेव्हर)' : ''),
       staffId: log.staffId,
       wardId: log.wardId ?? undefined,
       details: {
@@ -493,11 +537,7 @@ export class AttendanceJobsService {
         attendanceId: log.id,
         lastSeenAt: lastSeen.toISOString(),
       },
-      dedupeKey: dedupeKey(
-        'TAMPER_DETECTED',
-        log.staffId,
-        `${log.attendanceDate}:GAP:${lastSeen.toISOString().slice(11, 16)}`,
-      ),
+      dedupeKey: silentGapKey(log.staffId, log.attendanceDate, lastSeen),
     });
   }
 
@@ -609,7 +649,11 @@ export class AttendanceJobsService {
     const challenges = await this.attendance.deleteChallengesBefore(
       retentionCutoff(now, CHALLENGE_RETENTION_DAYS),
     );
-    return `deleted ${pings} pings older than ${days} days and ${challenges} challenges`;
+    const leavers = await this.enrolment.eraseLeavers();
+    return (
+      `deleted ${pings} pings older than ${days} days and ${challenges} challenges, ` +
+      `erased face data of ${leavers} leavers`
+    );
   }
 
   // ------------------------------------------------------------ Helpers

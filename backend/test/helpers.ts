@@ -83,6 +83,8 @@ export async function resetDatabase(dataSource: DataSource): Promise<void> {
     'Upload',
     'Notification',
     'PushToken',
+    'PrivacyConsent',
+    'FaceTemplate',
     'Shift',
     'DailyAssignment',
     'StandingRoster',

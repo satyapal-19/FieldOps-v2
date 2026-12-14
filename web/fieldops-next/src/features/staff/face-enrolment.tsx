@@ -5,6 +5,7 @@ import { useRef, useState, type ChangeEvent } from 'react';
 import { api, unwrap, type Schemas } from '@/api/client';
 import { useLocale } from '@/shared/i18n/locale';
 import { ErrorBanner } from '@/shared/ui/error-banner';
+import { PrivacyConsent, useConsent } from './privacy-consent';
 
 /** The API's limit for one photo, in base64 characters (it stays under the 100 kB body limit). */
 const MAX_BASE64 = 96_000;
@@ -40,6 +41,7 @@ export function FaceEnrolment({ staff }: { staff: Schemas['StaffProfileDto'] }) 
   const queryClient = useQueryClient();
   const input = useRef<HTMLInputElement>(null);
   const [added, setAdded] = useState(false);
+  const consent = useConsent(staff.id);
   const key = ['face', 'enrolments', staff.id];
 
   const list = useQuery({
@@ -83,6 +85,7 @@ export function FaceEnrolment({ staff }: { staff: Schemas['StaffProfileDto'] }) 
 
   return (
     <div className="space-y-4">
+      <PrivacyConsent staffId={staff.id} />
       <p className="text-sm text-slate-600">
         {L(
           'Use 3 to 5 clear photos of this person alone, facing the camera. The photos are not kept; only the face data computed from them is stored.',
@@ -103,7 +106,7 @@ export function FaceEnrolment({ staff }: { staff: Schemas['StaffProfileDto'] }) 
         <button
           type="button"
           className="btn-primary"
-          disabled={busy || !list.data || remaining === 0}
+          disabled={busy || !list.data || remaining === 0 || !consent.data?.hasConsent}
           onClick={() => input.current?.click()}
         >
           {enrol.isPending ? L('Checking photo…', 'फोटो तपासत आहे…') : L('Add photo', 'फोटो जोडा')}

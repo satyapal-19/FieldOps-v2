@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict lySQLMfbgto6NaivCMs1NwYoOU9e6cmdIIFrgKAt41AIWvxtA2qN9CTI31Rmlz0
+\restrict 97x5eeNNUBLN6UPZaT9n6U7eEFfZcEDLrs0adDbI50tn5ZYYlNZ9dbLCxwjO9X2
 
 -- Dumped from database version 18.6
 -- Dumped by pg_dump version 18.6
@@ -181,6 +181,7 @@ CREATE TABLE public.citizen_complaints (
     version integer DEFAULT 1 NOT NULL,
     created_at timestamp without time zone NOT NULL,
     updated_at timestamp without time zone NOT NULL,
+    accuracy_m numeric(8,2),
     CONSTRAINT ck_complaints_category CHECK (((category)::text = ANY ((ARRAY['GARBAGE'::character varying, 'DRAIN'::character varying, 'ROAD'::character varying, 'WATER'::character varying, 'TREE'::character varying, 'STRAY_ANIMAL'::character varying, 'OTHER'::character varying])::text[]))),
     CONSTRAINT ck_complaints_status CHECK (((status)::text = ANY ((ARRAY['RECEIVED'::character varying, 'ASSIGNED'::character varying, 'IN_PROGRESS'::character varying, 'RESOLVED'::character varying, 'CLOSED'::character varying, 'REJECTED'::character varying])::text[])))
 );
@@ -411,6 +412,7 @@ CREATE TABLE public.messages (
     lng numeric(10,7),
     created_at timestamp without time zone NOT NULL,
     deleted_at timestamp without time zone,
+    accuracy_m numeric(8,2),
     CONSTRAINT ck_messages_payload CHECK (((((msg_type)::text = 'TEXT'::text) AND (body IS NOT NULL)) OR (((msg_type)::text = ANY ((ARRAY['VOICE'::character varying, 'IMAGE'::character varying])::text[])) AND (storage_key IS NOT NULL)) OR (((msg_type)::text = 'LOCATION'::text) AND (lat IS NOT NULL) AND (lng IS NOT NULL)))),
     CONSTRAINT ck_messages_sizes CHECK ((((size_bytes IS NULL) OR (size_bytes >= 0)) AND ((duration_sec IS NULL) OR (duration_sec >= 0)))),
     CONSTRAINT ck_messages_type CHECK (((msg_type)::text = ANY ((ARRAY['TEXT'::character varying, 'VOICE'::character varying, 'IMAGE'::character varying, 'LOCATION'::character varying])::text[])))
@@ -471,6 +473,26 @@ CREATE TABLE public.notifications (
 
 
 --
+-- Name: privacy_consents; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.privacy_consents (
+    id character varying(36) NOT NULL,
+    client_uuid character varying(36) NOT NULL,
+    staff_id character varying(36) NOT NULL,
+    notice_version integer NOT NULL,
+    decision character varying(10) NOT NULL,
+    method character varying(10) NOT NULL,
+    language character varying(2) NOT NULL,
+    paper_ref character varying(60),
+    recorded_by_id character varying(36) NOT NULL,
+    decided_at timestamp without time zone NOT NULL,
+    CONSTRAINT ck_privacy_consents_decision CHECK (((decision)::text = ANY ((ARRAY['ACCEPTED'::character varying, 'DECLINED'::character varying, 'WITHDRAWN'::character varying])::text[]))),
+    CONSTRAINT ck_privacy_consents_method CHECK (((method)::text = ANY ((ARRAY['APP'::character varying, 'PAPER'::character varying])::text[])))
+);
+
+
+--
 -- Name: push_tokens; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -503,7 +525,8 @@ CREATE TABLE public.regularization_requests (
     version integer DEFAULT 1 NOT NULL,
     created_at timestamp without time zone NOT NULL,
     updated_at timestamp without time zone NOT NULL,
-    CONSTRAINT ck_regularize_reason CHECK (((reason_type)::text = ANY ((ARRAY['BATTERY_DEAD'::character varying, 'APP_CRASH'::character varying, 'FIELD_RESCUE_DUTY'::character varying, 'OUT_OF_NETWORK'::character varying, 'OTHER'::character varying])::text[]))),
+    escalated_at timestamp without time zone,
+    CONSTRAINT ck_regularize_reason CHECK (((reason_type)::text = ANY ((ARRAY['BATTERY_DEAD'::character varying, 'APP_CRASH'::character varying, 'FIELD_RESCUE_DUTY'::character varying, 'OUT_OF_NETWORK'::character varying, 'OTHER'::character varying, 'FACE_NOT_MATCHED'::character varying, 'GPS_FAILED'::character varying])::text[]))),
     CONSTRAINT ck_regularize_reviewed CHECK ((((status)::text = ANY ((ARRAY['PENDING'::character varying, 'CANCELLED'::character varying])::text[])) OR (reviewed_by_id IS NOT NULL))),
     CONSTRAINT ck_regularize_status CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'APPROVED'::character varying, 'REJECTED'::character varying, 'CANCELLED'::character varying])::text[])))
 );
@@ -657,6 +680,7 @@ CREATE TABLE public.tamper_events (
     last_lat numeric(10,7),
     last_lng numeric(10,7),
     created_at timestamp without time zone NOT NULL,
+    last_accuracy_m numeric(8,2),
     CONSTRAINT ck_tamper_event_type CHECK (((event_type)::text = ANY ((ARRAY['GPS_DISABLED'::character varying, 'PERMISSION_REVOKED'::character varying, 'AIRPLANE_MODE'::character varying, 'DATA_DISABLED'::character varying, 'DEVICE_OFFLINE'::character varying, 'MOCK_LOCATION'::character varying, 'SILENT_GAP'::character varying])::text[]))),
     CONSTRAINT ck_tamper_order CHECK (((resolved_at IS NULL) OR (resolved_at >= started_at))),
     CONSTRAINT ck_tamper_source CHECK (((source)::text = ANY ((ARRAY['DEVICE'::character varying, 'SERVER'::character varying])::text[])))
@@ -678,7 +702,8 @@ CREATE TABLE public.task_updates (
     photo_key character varying(100),
     lat numeric(10,7),
     lng numeric(10,7),
-    created_at timestamp without time zone NOT NULL
+    created_at timestamp without time zone NOT NULL,
+    accuracy_m numeric(8,2)
 );
 
 
@@ -841,6 +866,14 @@ ALTER TABLE ONLY public.push_tokens
 
 ALTER TABLE ONLY public.holidays
     ADD CONSTRAINT "PK_3646bdd4c3817d954d830881dfe" PRIMARY KEY (id);
+
+
+--
+-- Name: privacy_consents PK_502e1c7487d91663dec93ef9170; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.privacy_consents
+    ADD CONSTRAINT "PK_502e1c7487d91663dec93ef9170" PRIMARY KEY (id);
 
 
 --
@@ -1188,6 +1221,14 @@ ALTER TABLE ONLY public.location_pings
 
 
 --
+-- Name: privacy_consents uq_privacy_consents_client; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.privacy_consents
+    ADD CONSTRAINT uq_privacy_consents_client UNIQUE (client_uuid);
+
+
+--
 -- Name: push_tokens uq_push_tokens_token; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1460,6 +1501,13 @@ CREATE INDEX ix_pings_recorded ON public.location_pings USING btree (recorded_at
 --
 
 CREATE INDEX ix_pings_staff_time ON public.location_pings USING btree (staff_id, recorded_at);
+
+
+--
+-- Name: ix_privacy_consents_staff; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_privacy_consents_staff ON public.privacy_consents USING btree (staff_id, decided_at);
 
 
 --
@@ -1888,6 +1936,22 @@ ALTER TABLE ONLY public.location_pings
 
 
 --
+-- Name: privacy_consents fk_privacy_consents_recorder; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.privacy_consents
+    ADD CONSTRAINT fk_privacy_consents_recorder FOREIGN KEY (recorded_by_id) REFERENCES public.staff(id);
+
+
+--
+-- Name: privacy_consents fk_privacy_consents_staff; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.privacy_consents
+    ADD CONSTRAINT fk_privacy_consents_staff FOREIGN KEY (staff_id) REFERENCES public.staff(id);
+
+
+--
 -- Name: push_tokens fk_push_staff; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2107,5 +2171,5 @@ ALTER TABLE ONLY public.ward_daily_summaries
 -- PostgreSQL database dump complete
 --
 
-\unrestrict lySQLMfbgto6NaivCMs1NwYoOU9e6cmdIIFrgKAt41AIWvxtA2qN9CTI31Rmlz0
+\unrestrict 97x5eeNNUBLN6UPZaT9n6U7eEFfZcEDLrs0adDbI50tn5ZYYlNZ9dbLCxwjO9X2
 

@@ -15,6 +15,9 @@ import '../../../core/services/voice_guide.dart';
 import '../../../core/theme/app_theme.dart';
 import '../controllers/attendance_controller.dart';
 import '../widgets/face_scan_view.dart';
+import '../../appeals/appeal_rules.dart';
+import '../../appeals/appeal_screen.dart';
+import '../attendance_rules.dart';
 
 /// Check-in / check-out: 1 location, 2 face (server challenge + liveness),
 /// 3 result. The server's answer is the only verdict shown. The same flow answers
@@ -110,6 +113,23 @@ class _CheckInFlowScreenState extends State<CheckInFlowScreen> {
       }
     });
     await _startCamera();
+  }
+
+  /// Only for one's own punch: a team member appeals from their own phone.
+  bool get _canAppeal =>
+      widget.spotCheck == null &&
+      widget.proxyStaffId == null &&
+      AppealRules.canAppeal(_ctrl.failure.value?.code);
+
+  Future<void> _appeal() async {
+    final log = _ctrl.todayLog.value;
+    await Get.to<void>(() => AppealScreen(
+          failure: _ctrl.failure.value!,
+          checkOut: widget.isCheckOut,
+          date: widget.isCheckOut && log != null
+              ? log.date
+              : AttendanceRules.istDate(DateTime.now().toUtc()),
+        ));
   }
 
   Future<void> _retry() async {
@@ -314,7 +334,11 @@ class _CheckInFlowScreenState extends State<CheckInFlowScreen> {
                       Get.back();
                     },
                   ),
-                PunchStep.failed => _FailurePage(ctrl: _ctrl, onRetry: _retry),
+                PunchStep.failed => _FailurePage(
+                    ctrl: _ctrl,
+                    onRetry: _retry,
+                    onAppeal: _canAppeal ? _appeal : null,
+                  ),
               },
             ),
           ],
@@ -527,7 +551,10 @@ class _ResultPage extends StatelessWidget {
 class _FailurePage extends StatelessWidget {
   final AttendanceController ctrl;
   final VoidCallback onRetry;
-  const _FailurePage({required this.ctrl, required this.onRetry});
+
+  /// Null when there is nothing to appeal.
+  final VoidCallback? onAppeal;
+  const _FailurePage({required this.ctrl, required this.onRetry, this.onAppeal});
 
   @override
   Widget build(BuildContext context) {
@@ -556,6 +583,18 @@ class _FailurePage extends StatelessWidget {
                 label: Text('retry'.tr),
               ),
             ),
+          if (onAppeal != null) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                onPressed: onAppeal,
+                icon: const Icon(Icons.support_agent),
+                label: Text('appeal_button'.tr),
+              ),
+            ),
+          ],
           TextButton(onPressed: () => Get.back(), child: Text('close'.tr)),
         ],
       ),

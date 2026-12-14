@@ -7,7 +7,10 @@ import {
   changeBreaksReports,
   changesNeedSignOut,
   checkPasswordAllowed,
+  checkPromotion,
   checkReportsTo,
+  checkSquadLead,
+  squadLeadFor,
   StaffFacts,
   staffListScope,
 } from './staff-admin.policy';
@@ -34,6 +37,46 @@ const staff = (
 });
 
 describe('staff-admin.policy', () => {
+  describe('registering workers', () => {
+    it.each<[string, AuthUser, string | undefined, string | null]>([
+      ['inspector, own squad', user(Role.INSPECTOR), undefined, 'me'],
+      ['inspector naming themselves', user(Role.INSPECTOR), 'me', 'me'],
+      ['inspector, another squad', user(Role.INSPECTOR), 'other', null],
+      ['inspector without a ward', user(Role.INSPECTOR, null), undefined, null],
+      ['ward inspector, named squad', user(Role.WARD_INSPECTOR), 'other', 'other'],
+      ['worker', user(Role.WORKER), undefined, null],
+      ['office staff', user(Role.OFFICE_STAFF, null), 'other', null],
+    ])('squad for %s', (_label, actor, asked, expected) => {
+      expect(squadLeadFor(actor, asked)).toBe(expected);
+    });
+
+    it('a ward inspector must name the squad', () => {
+      expect(() => squadLeadFor(user(Role.WARD_INSPECTOR), undefined)).toThrow(StaffRuleError);
+    });
+
+    it.each<[string, StaffFacts | null, boolean]>([
+      ['inspector of the ward', staff(Role.INSPECTOR), true],
+      ['unknown person', null, false],
+      ['inspector of another ward', staff(Role.INSPECTOR, 'w2'), false],
+      ['worker', staff(Role.WORKER), false],
+      ['deactivated inspector', staff(Role.INSPECTOR, 'w1', 'x', false), false],
+    ])('squad lead: %s', (_label, lead, ok) => {
+      const check = () => checkSquadLead(user(Role.WARD_INSPECTOR), lead);
+      if (ok) expect(check).not.toThrow();
+      else expect(check).toThrow(StaffRuleError);
+    });
+
+    it.each<[string, StaffFacts, boolean]>([
+      ['active worker', staff(Role.WORKER), true],
+      ['deactivated worker', staff(Role.WORKER, 'w1', 'x', false), false],
+      ['inspector', staff(Role.INSPECTOR), false],
+      ['ward inspector', staff(Role.WARD_INSPECTOR), false],
+    ])('promotion: %s', (_label, target, ok) => {
+      if (ok) expect(() => checkPromotion(target)).not.toThrow();
+      else expect(() => checkPromotion(target)).toThrow(StaffRuleError);
+    });
+  });
+
   describe('staffListScope', () => {
     it.each<[string, AuthUser, ReturnType<typeof staffListScope>]>([
       ['admin sees all', user(Role.ADMIN, null), { kind: 'ALL' }],

@@ -44,6 +44,15 @@ class AttendanceRules {
     return openYesterday ?? todays;
   }
 
+  /// The server closes a forgotten shift this long after its end.
+  static const autoCheckoutAfter = Duration(hours: 1);
+
+  /// When this phone must stop recording location even if nobody checks out.
+  /// [shiftEndsAt] is unknown only when the shift could not be loaded: then a
+  /// normal working day, counted from the check-in.
+  static DateTime trackingUntil(DateTime checkinAt, DateTime? shiftEndsAt) =>
+      (shiftEndsAt ?? checkinAt.add(const Duration(hours: 8))).add(autoCheckoutAfter);
+
   /// `7h 05m` for worked minutes.
   static String hoursLabel(int minutes) {
     if (minutes < 0) minutes = 0;

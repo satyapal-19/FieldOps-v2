@@ -6,6 +6,7 @@ import { DailyAssignment } from './entities/daily-assignment.entity';
 import { StandingRoster } from './entities/standing-roster.entity';
 import { RostersController } from './rosters.controller';
 import { RostersRepository } from './rosters.repository';
+import { RostersScheduler } from './rosters.scheduler';
 import { RostersService } from './rosters.service';
 
 /**
@@ -15,7 +16,7 @@ import { RostersService } from './rosters.service';
 @Module({
   imports: [TypeOrmModule.forFeature([StandingRoster, DailyAssignment]), StaffModule, WardsModule],
   controllers: [RostersController],
-  providers: [RostersRepository, RostersService],
+  providers: [RostersRepository, RostersService, RostersScheduler],
   exports: [RostersService],
 })
 export class RostersModule {}

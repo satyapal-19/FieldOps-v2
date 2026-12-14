@@ -7,6 +7,9 @@ import '../../../core/controllers/locale_controller.dart';
 import '../../chat/conversations_screen.dart';
 import '../../copresence/my_presence_code_screen.dart';
 import '../../copresence/team_screen.dart';
+import '../../appeals/review_appeals_screen.dart';
+import '../../privacy/privacy_notice_screen.dart';
+import '../../setup/phone_setup_screen.dart';
 import 'attendance_history_screen.dart';
 import 'leave_screen.dart';
 
@@ -155,6 +158,13 @@ class MoreScreen extends StatelessWidget {
                       labelEn: "Today's team and proxy punches",
                       onTap: () => Get.to(() => const TeamScreen()),
                     ),
+                  if (auth.isSupervisor)
+                    _MenuTile(
+                      icon: Icons.rule,
+                      label: 'appeals_review'.tr,
+                      labelEn: 'Approve or reject attendance corrections',
+                      onTap: () => Get.to(() => const ReviewAppealsScreen()),
+                    ),
                   _MenuTile(
                     icon: Icons.chat_bubble_outline,
                     label: 'chat'.tr,
@@ -180,6 +190,19 @@ class MoreScreen extends StatelessWidget {
                     label: 'my_profile'.tr,
                     labelEn: 'Staff ID, ward and phone',
                     onTap: () => _showProfileSheet(context, auth),
+                  ),
+                  if (!auth.isOfficeStaff && !auth.isAdmin)
+                    _MenuTile(
+                      icon: Icons.battery_charging_full,
+                      label: 'setup_title'.tr,
+                      labelEn: 'Battery and location settings for a full shift',
+                      onTap: () => Get.to(() => const PhoneSetupScreen()),
+                    ),
+                  _MenuTile(
+                    icon: Icons.privacy_tip_outlined,
+                    label: 'privacy'.tr,
+                    labelEn: 'Face data and location: notice and consent',
+                    onTap: () => Get.to(() => const PrivacyNoticeScreen()),
                   ),
                   _MenuTile(
                     icon: Icons.notifications_outlined,

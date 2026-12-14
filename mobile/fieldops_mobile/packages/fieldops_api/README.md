@@ -112,7 +112,7 @@ Class | Method | HTTP request | Description
 [*LeaveApi*](doc/LeaveApi.md) | [**leaveControllerListLeave**](doc/LeaveApi.md#leavecontrollerlistleave) | **GET** /api/v1/leave | Leave requests: your own, plus those you review
 [*LeaveApi*](doc/LeaveApi.md) | [**leaveControllerListRegularizations**](doc/LeaveApi.md#leavecontrollerlistregularizations) | **GET** /api/v1/regularizations | Attendance regularization requests: your own, plus those you review
 [*LeaveApi*](doc/LeaveApi.md) | [**leaveControllerRequestLeave**](doc/LeaveApi.md#leavecontrollerrequestleave) | **POST** /api/v1/leave | Ask for leave (for yourself; retry-safe with clientUuid)
-[*LeaveApi*](doc/LeaveApi.md) | [**leaveControllerRequestRegularization**](doc/LeaveApi.md#leavecontrollerrequestregularization) | **POST** /api/v1/regularizations | Ask to correct one of the last 7 days (for yourself; retry-safe with clientUuid)
+[*LeaveApi*](doc/LeaveApi.md) | [**leaveControllerRequestRegularization**](doc/LeaveApi.md#leavecontrollerrequestregularization) | **POST** /api/v1/regularizations | Ask to correct today or one of the last 7 days (for yourself; retry-safe)
 [*LeaveApi*](doc/LeaveApi.md) | [**leaveControllerReviewLeave**](doc/LeaveApi.md#leavecontrollerreviewleave) | **POST** /api/v1/leave/{id}/review | Approve or reject a pending leave request (line manager; never your own)
 [*LeaveApi*](doc/LeaveApi.md) | [**leaveControllerReviewRegularization**](doc/LeaveApi.md#leavecontrollerreviewregularization) | **POST** /api/v1/regularizations/{id}/review | Approve or reject a pending regularization (line manager; never your own)
 [*NotificationsApi*](doc/NotificationsApi.md) | [**notificationsControllerInbox**](doc/NotificationsApi.md#notificationscontrollerinbox) | **GET** /api/v1/notifications | My inbox, newest first, with the unread count (the app polls this)
@@ -124,15 +124,21 @@ Class | Method | HTTP request | Description
 [*OfficesApi*](doc/OfficesApi.md) | [**officesControllerGet**](doc/OfficesApi.md#officescontrollerget) | **GET** /api/v1/offices/{id} | Get one office with its premises
 [*OfficesApi*](doc/OfficesApi.md) | [**officesControllerList**](doc/OfficesApi.md#officescontrollerlist) | **GET** /api/v1/offices | List corporation offices
 [*OfficesApi*](doc/OfficesApi.md) | [**officesControllerUpdate**](doc/OfficesApi.md#officescontrollerupdate) | **PATCH** /api/v1/offices/{id} | Update an office (ADMIN, optimistic locking)
+[*PrivacyApi*](doc/PrivacyApi.md) | [**privacyControllerAnswer**](doc/PrivacyApi.md#privacycontrolleranswer) | **POST** /api/v1/privacy/consents/me | Accept, decline or withdraw; anything but accepting erases my face data
+[*PrivacyApi*](doc/PrivacyApi.md) | [**privacyControllerMine**](doc/PrivacyApi.md#privacycontrollermine) | **GET** /api/v1/privacy/consents/me | My current answer to the privacy notice
+[*PrivacyApi*](doc/PrivacyApi.md) | [**privacyControllerOf**](doc/PrivacyApi.md#privacycontrollerof) | **GET** /api/v1/privacy/consents/{staffId} | A person&#39;s current answer (needed before face enrolment)
+[*PrivacyApi*](doc/PrivacyApi.md) | [**privacyControllerRecordPaper**](doc/PrivacyApi.md#privacycontrollerrecordpaper) | **POST** /api/v1/privacy/consents/{staffId}/paper | Record a signed paper form, for staff without a phone of their own
 [*PublicApi*](doc/PublicApi.md) | [**appInfoControllerGet**](doc/PublicApi.md#appinfocontrollerget) | **GET** /api/v1/public/app-config | Mobile start-up settings: minimum version, face flow, ping cadence, server time
 [*PublicApi*](doc/PublicApi.md) | [**publicComplaintsControllerSubmit**](doc/PublicApi.md#publiccomplaintscontrollersubmit) | **POST** /api/v1/public/complaints | File a civic complaint (no sign-in); returns the tracking ID
 [*PublicApi*](doc/PublicApi.md) | [**publicComplaintsControllerTrack**](doc/PublicApi.md#publiccomplaintscontrollertrack) | **GET** /api/v1/public/complaints/{trackingId} | Track a complaint by its tracking ID (no sign-in)
+[*PublicApi*](doc/PublicApi.md) | [**publicPrivacyControllerNotice**](doc/PublicApi.md#publicprivacycontrollernotice) | **GET** /api/v1/public/privacy-notice | The staff privacy notice in every app language
 [*PublicApi*](doc/PublicApi.md) | [**publicWardsControllerList**](doc/PublicApi.md#publicwardscontrollerlist) | **GET** /api/v1/public/wards | Active wards with their boundaries (no sign-in)
 [*ReportsApi*](doc/ReportsApi.md) | [**reportsControllerLive**](doc/ReportsApi.md#reportscontrollerlive) | **GET** /api/v1/live/positions | Who is checked in on a field shift right now, with their latest position
 [*ReportsApi*](doc/ReportsApi.md) | [**reportsControllerMusterRoll**](doc/ReportsApi.md#reportscontrollermusterroll) | **GET** /api/v1/reports/muster-roll | A ward&#39;s monthly muster roll: CSV (Marathi names) or printable PDF
 [*ReportsApi*](doc/ReportsApi.md) | [**reportsControllerPublicWard**](doc/ReportsApi.md#reportscontrollerpublicward) | **GET** /api/v1/public/wards/{id}/attendance | Citizens: staff placed and present in a ward over the last week (counts only)
 [*ReportsApi*](doc/ReportsApi.md) | [**reportsControllerStaffDays**](doc/ReportsApi.md#reportscontrollerstaffdays) | **GET** /api/v1/reports/staff-days | Per-person late marks, absences, leave and corrections over a range
 [*ReportsApi*](doc/ReportsApi.md) | [**reportsControllerWardDays**](doc/ReportsApi.md#reportscontrollerwarddays) | **GET** /api/v1/reports/ward-days | Daily attendance per ward from the nightly summaries (up to 92 days)
+[*RostersApi*](doc/RostersApi.md) | [**placementsControllerRemove**](doc/RostersApi.md#placementscontrollerremove) | **DELETE** /api/v1/assignments/{id} | Take someone off a day&#39;s plan (today or later, before any attendance)
 [*RostersApi*](doc/RostersApi.md) | [**rostersControllerApprove**](doc/RostersApi.md#rosterscontrollerapprove) | **POST** /api/v1/assignments/{id}/approve | Approve a self-service assignment (never your own)
 [*RostersApi*](doc/RostersApi.md) | [**rostersControllerAssign**](doc/RostersApi.md#rosterscontrollerassign) | **POST** /api/v1/assignments | Place an inspector in a ward or a worker in a team for a day (approved at once)
 [*RostersApi*](doc/RostersApi.md) | [**rostersControllerCreateRoster**](doc/RostersApi.md#rosterscontrollercreateroster) | **POST** /api/v1/rosters/standing | Put a worker in an inspector&#39;s standing squad (ward from the inspector)
@@ -152,7 +158,10 @@ Class | Method | HTTP request | Description
 [*SpotChecksApi*](doc/SpotChecksApi.md) | [**spotChecksControllerSnooze**](doc/SpotChecksApi.md#spotcheckscontrollersnooze) | **POST** /api/v1/spot-checks/{id}/snooze | Ask for 10 more minutes, once
 [*StaffApi*](doc/StaffApi.md) | [**staffAdminControllerCreate**](doc/StaffApi.md#staffadmincontrollercreate) | **POST** /api/v1/staff | Create a staff member (ADMIN)
 [*StaffApi*](doc/StaffApi.md) | [**staffAdminControllerGet**](doc/StaffApi.md#staffadmincontrollerget) | **GET** /api/v1/staff/{id} | Get one staff member (yourself, or someone in your scope)
+[*StaffApi*](doc/StaffApi.md) | [**staffAdminControllerImportStaff**](doc/StaffApi.md#staffadmincontrollerimportstaff) | **POST** /api/v1/staff/import | Create staff from a spreadsheet (ADMIN, up to 500 rows per request)
 [*StaffApi*](doc/StaffApi.md) | [**staffAdminControllerList**](doc/StaffApi.md#staffadmincontrollerlist) | **GET** /api/v1/staff | List staff in your scope (paged, by employee code)
+[*StaffApi*](doc/StaffApi.md) | [**staffAdminControllerMakeInspector**](doc/StaffApi.md#staffadmincontrollermakeinspector) | **POST** /api/v1/staff/{id}/make-inspector | Make a worker of your ward an inspector (ward inspector)
+[*StaffApi*](doc/StaffApi.md) | [**staffAdminControllerRegisterWorker**](doc/StaffApi.md#staffadmincontrollerregisterworker) | **POST** /api/v1/staff/workers | Register a worker under you (ward inspector, inspector); active at once
 [*StaffApi*](doc/StaffApi.md) | [**staffAdminControllerUpdate**](doc/StaffApi.md#staffadmincontrollerupdate) | **PATCH** /api/v1/staff/{id} | Update or deactivate a staff member (ADMIN, optimistic locking via expectedVersion)
 [*TasksApi*](doc/TasksApi.md) | [**tasksControllerAssigneeUpdate**](doc/TasksApi.md#taskscontrollerassigneeupdate) | **POST** /api/v1/tasks/{id}/updates | START or SUBMIT your task from the phone (retry-safe with clientUuid)
 [*TasksApi*](doc/TasksApi.md) | [**tasksControllerCreate**](doc/TasksApi.md#taskscontrollercreate) | **POST** /api/v1/tasks | Assign a task down the hierarchy
@@ -176,6 +185,7 @@ Class | Method | HTTP request | Description
 
  - [AlertDto](doc/AlertDto.md)
  - [AlertPageDto](doc/AlertPageDto.md)
+ - [AnswerPrivacyNoticeDto](doc/AnswerPrivacyNoticeDto.md)
  - [AppInfoDto](doc/AppInfoDto.md)
  - [ApproveAssignmentDto](doc/ApproveAssignmentDto.md)
  - [AssignComplaintDto](doc/AssignComplaintDto.md)
@@ -190,6 +200,7 @@ Class | Method | HTTP request | Description
  - [ComplaintDto](doc/ComplaintDto.md)
  - [ComplaintPageDto](doc/ComplaintPageDto.md)
  - [ComplaintStatusDto](doc/ComplaintStatusDto.md)
+ - [ConsentStateDto](doc/ConsentStateDto.md)
  - [ConversationDto](doc/ConversationDto.md)
  - [CreateAssignmentDto](doc/CreateAssignmentDto.md)
  - [CreateChallengeDto](doc/CreateChallengeDto.md)
@@ -213,6 +224,10 @@ Class | Method | HTTP request | Description
  - [GenerateAssignmentsResultDto](doc/GenerateAssignmentsResultDto.md)
  - [HealthDto](doc/HealthDto.md)
  - [HolidayDto](doc/HolidayDto.md)
+ - [ImportStaffDto](doc/ImportStaffDto.md)
+ - [ImportStaffResultDto](doc/ImportStaffResultDto.md)
+ - [ImportStaffRowDto](doc/ImportStaffRowDto.md)
+ - [ImportStaffRowResultDto](doc/ImportStaffRowResultDto.md)
  - [InboxDto](doc/InboxDto.md)
  - [LeavePageDto](doc/LeavePageDto.md)
  - [LeaveRequestDto](doc/LeaveRequestDto.md)
@@ -221,6 +236,7 @@ Class | Method | HTTP request | Description
  - [LocationCheckDto](doc/LocationCheckDto.md)
  - [LocationCheckResultDto](doc/LocationCheckResultDto.md)
  - [LogoutDto](doc/LogoutDto.md)
+ - [MakeInspectorDto](doc/MakeInspectorDto.md)
  - [MarkReadDto](doc/MarkReadDto.md)
  - [MarkedDto](doc/MarkedDto.md)
  - [MessageDto](doc/MessageDto.md)
@@ -236,6 +252,9 @@ Class | Method | HTTP request | Description
  - [PingBatchResultDto](doc/PingBatchResultDto.md)
  - [PingDto](doc/PingDto.md)
  - [PresenceKeyDto](doc/PresenceKeyDto.md)
+ - [PrivacyNoticeDto](doc/PrivacyNoticeDto.md)
+ - [PrivacyNoticeSectionDto](doc/PrivacyNoticeSectionDto.md)
+ - [PrivacyNoticeTextDto](doc/PrivacyNoticeTextDto.md)
  - [ProblemDetailsDto](doc/ProblemDetailsDto.md)
  - [PublicComplaintDto](doc/PublicComplaintDto.md)
  - [PublicWardAttendanceDto](doc/PublicWardAttendanceDto.md)
@@ -247,7 +266,10 @@ Class | Method | HTTP request | Description
  - [PutShiftDto](doc/PutShiftDto.md)
  - [ReadyDto](doc/ReadyDto.md)
  - [ReassignTaskDto](doc/ReassignTaskDto.md)
+ - [RecordPaperConsentDto](doc/RecordPaperConsentDto.md)
  - [RefreshDto](doc/RefreshDto.md)
+ - [RegisterWorkerDto](doc/RegisterWorkerDto.md)
+ - [RegisteredWorkerDto](doc/RegisteredWorkerDto.md)
  - [RegularizationPageDto](doc/RegularizationPageDto.md)
  - [RegularizationRequestDto](doc/RegularizationRequestDto.md)
  - [RejectedItemDto](doc/RejectedItemDto.md)

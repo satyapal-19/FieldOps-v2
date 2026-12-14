@@ -11,6 +11,7 @@ import '../../../core/api/api_service.dart';
 import '../../../core/controllers/auth_controller.dart';
 import '../../../core/outbox/outbox.dart';
 import '../../../core/outbox/outbox_service.dart';
+import '../../../core/services/gps_accuracy.dart';
 
 /// My tasks (`GET /tasks`) and the two assignee actions, START and SUBMIT,
 /// which go through the outbox so they survive a dead network.
@@ -82,7 +83,8 @@ class TaskController extends GetxController {
       ..action = action
       ..note = (note == null || note.isEmpty) ? null : note
       ..lat = pos?.latitude
-      ..lng = pos?.longitude);
+      ..lng = pos?.longitude
+      ..accuracyM = sendableAccuracy(pos?.accuracy));
     queued[task.id] = next;
     final outbox = Get.find<OutboxService>();
     await outbox.addTaskUpdate(task.id, update, photoPath: photoPath);

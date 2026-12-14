@@ -1,5 +1,6 @@
 import { Role, type StaffRole } from '../../shared/auth/roles';
 import {
+  canEnrolFace,
   canManageEnrolment,
   decodeEmbedding,
   encodeEmbedding,
@@ -19,6 +20,22 @@ describe('canManageEnrolment', () => {
   ];
   it.each(cases)('%s', (_name, role, homeWardId, subjectRole, subjectWard, expected) => {
     expect(canManageEnrolment({ role, homeWardId }, { role: subjectRole, homeWardId: subjectWard })).toBe(expected);
+  });
+});
+
+describe('canEnrolFace', () => {
+  const inspector = { role: Role.INSPECTOR as StaffRole, homeWardId: 'w1', staffId: 'in1' };
+  const worker = { role: Role.WORKER as StaffRole, homeWardId: 'w1', reportsToId: 'in1' };
+  it.each([
+    ['inspector, own worker', inspector, worker, true],
+    ["inspector, a colleague's worker", inspector, { ...worker, reportsToId: 'in2' }, false],
+    ['inspector, a worker with no manager', inspector, { ...worker, reportsToId: null }, false],
+    ['inspector, own worker in another ward', inspector, { ...worker, homeWardId: 'w2' }, false],
+    ['inspector, another inspector', inspector, { ...worker, role: Role.INSPECTOR as StaffRole }, false],
+    ['ward inspector, any worker of the ward', { ...inspector, role: Role.WARD_INSPECTOR as StaffRole, staffId: 'wi1' }, worker, true],
+    ['worker, self', { ...inspector, role: Role.WORKER as StaffRole, staffId: 'wk1' }, worker, false],
+  ])('%s', (_name, actor, subject, expected) => {
+    expect(canEnrolFace(actor, subject)).toBe(expected);
   });
 });
 

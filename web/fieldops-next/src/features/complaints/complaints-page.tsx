@@ -124,7 +124,7 @@ function ComplaintDetail({ id, onDone }: { id: string; onDone(): void }) {
               rel="noreferrer"
               href={`https://www.openstreetmap.org/?mlat=${c.lat}&mlon=${c.lng}#map=18/${c.lat}/${c.lng}`}
             >
-              {c.lat.toFixed(5)}, {c.lng.toFixed(5)}
+              {c.lat.toFixed(5)}, {c.lng.toFixed(5)} {c.accuracyM !== null ? `(±${Math.round(c.accuracyM)} m)` : ''}
             </a>
           ) : (
             '—'
