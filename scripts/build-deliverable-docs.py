@@ -133,25 +133,27 @@ para(d, 'FACE_MATCH_THRESHOLD stays at its starting value of 0.45 until the benc
 save(d, 'FieldOps_Deliverable_05_AI_Source_Code_and_Models_2026-11-08.docx')
 
 # ---------------------------------------------------------------- 11
-d = new_doc('Deliverable 11: Installation and deployment guide', 'Windows Server, IIS, Node.js services and Oracle.')
+d = new_doc('Deliverable 11: Installation and deployment guide', 'Windows Server, IIS, Node.js services and PostgreSQL.')
 h1(d, 'What you need')
 table(d, ['Item', 'Minimum', 'Notes'], [
     ['Server', '4 vCPU, 16 GB RAM, 100 GB disk', 'Each API instance loads about 300 MB of face models'],
     ['Operating system', 'Windows Server 2012 R2 or later', 'ONNX Runtime does not list Server 2012 as supported; test it first (see Risks)'],
     ['Node.js', '18.18 or later; a current LTS is better', 'Rehearsed on Node 24. Node 18 no longer gets security updates'],
-    ['Database', 'Oracle 12c Release 1 or later', 'Tested on Oracle XE 21c, not on 12.1 itself'],
+    ['Database', 'PostgreSQL 16 or later', 'Tested on PostgreSQL 18. It needs Windows 10 or Windows Server 2016 or later, so it does not go on a Server 2012 machine: use a newer server for the database. Oracle 12c is the alternative (see Using Oracle instead)'],
     ['Web server', 'IIS with URL Rewrite 2.1 and Application Request Routing 3.0', 'Free Microsoft downloads'],
     ['Certificate', 'TLS certificate for the site name', 'Supplied by SMKC'],
-    ['Oracle tools', 'expdp and impdp on the server', 'For backups'],
+    ['Database tools', 'pg_dump, pg_restore and psql on the server', 'For backups. They come with PostgreSQL and must not be older than the database server'],
 ], [3.5, 6, 7])
 h1(d, 'Install')
-h2(d, '1. Create the database account')
+h2(d, '1. Create the database')
+para(d, 'Install PostgreSQL 16 or later with its default settings. As the postgres superuser, in psql (the second command asks for a strong password):')
 code(d, """
--- As a DBA, in the pluggable database. Use your own strong password.
-CREATE USER fieldops_app IDENTIFIED BY "<password>"
-  DEFAULT TABLESPACE users QUOTA UNLIMITED ON users;
-GRANT CREATE SESSION, CREATE TABLE, CREATE VIEW, CREATE SEQUENCE TO fieldops_app;
+CREATE ROLE fieldops_app LOGIN;
+\\password fieldops_app
+CREATE DATABASE fieldops OWNER fieldops_app ENCODING 'UTF8' TEMPLATE template0;
+REVOKE ALL ON DATABASE fieldops FROM PUBLIC;
 """)
+para(d, 'UTF8 is required for Marathi text. If the API is on the same server, set listen_addresses = \'localhost\' in postgresql.conf and restart PostgreSQL. If not, allow only the API server in pg_hba.conf (hostssl, scram-sha-256) and set DB_SSL=true.')
 h2(d, '2. Get the code and build it')
 code(d, """
 git clone <repository> C:\\fieldops
@@ -188,7 +190,7 @@ code(d, """
 powershell -ExecutionPolicy Bypass -File deploy\\install-iis.ps1 -HostName <site name> -CertThumbprint <thumbprint>
 """)
 para(d, 'One HTTPS site serves both clients: requests from the mobile app (which send X-App-Version) go straight to the API on port 3000, and everything else goes to Next.js on port 3001. Do not open ports 3000 or 3001 in the firewall.')
-para(d, 'The database must never be reachable from the Internet (SMKC security rule). Block port 1521 at the firewall, and if the database is on another machine allow it only from the API server. The IIS site also sends a one-year HSTS header, so browsers keep to HTTPS once they have seen a valid certificate: install the real certificate before opening the site to users.')
+para(d, 'The database must never be reachable from the Internet (SMKC security rule). Block the database port at the firewall (5432 for PostgreSQL, 1521 for Oracle), and if the database is on another machine allow it only from the API server. The IIS site also sends a one-year HSTS header, so browsers keep to HTTPS once they have seen a valid certificate: install the real certificate before opening the site to users.')
 h2(d, '8. Check it')
 bullets(d, [
     'https://<site name>/citizen opens the public portal.',
@@ -208,11 +210,24 @@ bullets(d, [
     'npm run db:remove-demo shows the demo and test staff, wards and office; npm run db:remove-demo -- --apply deactivates them.',
     'Remove OTP_FIXED_CODE from backend\\.env.production once SMKC\'s SMS gateway is set up (OTP_SENDER=sms_http), then pm2 restart fieldops-api.',
 ])
+h1(d, 'Using Oracle instead')
+para(d, 'The same code and migrations run on Oracle, so SMKC can install on Oracle 12c Release 1 or later, or move there later. It was tested on Oracle XE 21c, not on 12.1 itself. These steps differ:')
+bullets(d, [
+    'Step 1: a DBA creates the account in the pluggable database, as below.',
+    'Step 4: set DB_TYPE=oracle, DB_PORT=1521 and DB_SERVICE_NAME, and remove DB_NAME. The settings template shows the lines.',
+    'Step 9: add -Database oracle and -ConnectString to install-backup-tasks.ps1 (deliverable 13). expdp and impdp must be on the server.',
+])
+code(d, """
+CREATE USER fieldops_app IDENTIFIED BY "<password>"
+  DEFAULT TABLESPACE users QUOTA UNLIMITED ON users;
+GRANT CREATE SESSION, CREATE TABLE, CREATE VIEW, CREATE SEQUENCE TO fieldops_app;
+""")
+para(d, 'To move a running PostgreSQL installation to Oracle, the migrations create the tables there, but copying the rows across is a separate step that has no script yet.')
 h1(d, 'Rehearsal results, 8 November 2026')
-para(d, 'Run on a Windows 11 laptop (12 logical CPUs) with Oracle XE 21c on the same machine.')
+para(d, 'Run on a Windows 11 laptop (12 logical CPUs) with Oracle XE 21c on the same machine, before PostgreSQL was chosen for production. On 14 December 2026 the API also started in production mode on PostgreSQL 18, on a database restored from a backup, and reported ready. The PM2 and IIS rehearsal has not been repeated with PostgreSQL.')
 table(d, ['Check', 'Result'], [
-    ['All 17 migrations on Oracle XE 21c', 'Passed (repeated 14 December 2026)'],
-    ['All 279 end-to-end tests on Oracle XE 21c', 'Passed'],
+    ['All 18 migrations on PostgreSQL 18 and Oracle XE 21c', 'Passed (14 December 2026)'],
+    ['All 335 end-to-end tests on PostgreSQL 18 and on Oracle XE 21c', 'Passed (14 December 2026)'],
     ['Production build under PM2, 2 API instances and 1 web', 'Ran with 0 restarts during the test'],
     ['Swagger and test login in production', 'Both answer 404'],
     ['Start with test login enabled in production', 'Refused'],
@@ -246,12 +261,13 @@ bullets(d, [
     'IIS on Windows Server: it was rehearsed on Windows 11 with a self-signed certificate, tested from the same machine and its LAN address only.',
     'Windows Server 2012 itself, Oracle 12.1 itself, and Node 18.',
     'A 4 vCPU server of the assumed size.',
-    'Backup and restore on the SMKC server with Oracle 12c. A full drill passed on Oracle XE 21c on 14 December 2026 (see deliverable 13).',
+    'Backup and restore on the SMKC server. Full drills passed on the development PC on 14 December 2026, on PostgreSQL 18 and Oracle XE 21c (see deliverable 13).',
+    'The complete installation (PM2, IIS and scheduled backups together) with PostgreSQL.',
 ])
 h1(d, 'Assumptions to check, because SMKC could not be contacted')
 table(d, ['Unknown', 'Assumed'], [
-    ['Server OS and Node', 'Windows Server 2012 or R2; Node 18.18+'],
-    ['Oracle', '12c Release 1 limits: 30-character names, no BOOLEAN or JSON, no PL/SQL'],
+    ['Server OS and Node', 'Windows Server 2012 or R2 for the application; Node 18.18+. The PostgreSQL server needs Windows Server 2016 or later'],
+    ['Oracle, for a later move', '12c Release 1 limits: 30-character names, no BOOLEAN or JSON, no PL/SQL'],
     ['Capacity', '4 vCPU, 8 to 16 GB RAM'],
     ['Internet from the server', 'May be restricted; nothing core needs it'],
     ['SMS and WhatsApp', 'None approved; adapters off until configured. OTP sign-in needs a gateway'],
@@ -304,6 +320,7 @@ bullets(d, [
     'Tasks: see your work, and send updates with a photo. Updates wait and send themselves if there is no network.',
     'Leave: apply for leave and see your requests.',
     'Messages: your team for the day, ward and corporation notices, and messages to your supervisor, including photos and voice notes.',
+    'Map: see your ward boundary, your location and today\'s route. Tap Satellite for a picture from space; it is stored in the app and needs no network. It shows roads, fields and the river, not single houses.',
     'My presence code: show this to your inspector if they mark you. It changes every 30 seconds.',
     'Voice: the app speaks every step of the face check in Marathi, Hindi, English or Kannada. For the clearest voice, install the Marathi and Hindi voices once: Settings, Text-to-speech output, Speech Services by Google, Install voice data. The speaker button turns the voice off.',
 ])
@@ -321,7 +338,8 @@ bullets(d, [
     'Sign in on the website with your employee code and password.',
     'Dashboard: today\'s numbers. Live map: staff on duty, refreshed every 30 seconds. Attendance: daily records and route playback.',
     'Approvals: leave and correction requests. The dashboard shows how many corrections wait for you and how many have passed their 24 hours. Alerts: review and resolve them. Spot checks: order one for someone on duty.',
-    'Ward inspectors also plan placements, assign tasks, handle complaints and enrol faces for their ward\'s field staff.',
+    'Planning: standing squads are placed for the next day automatically at about 8 pm. To move someone, tap Remove on their row and then Place someone. Remove an inspector\'s workers before the inspector.',
+    'Ward inspectors also assign tasks, handle complaints and enrol faces for their ward\'s field staff.',
     'Ward inspectors add workers with Add worker on the Staff page and choose the inspector they report to. Make inspector turns a worker of the ward into an inspector who reports to you; they must sign in again, so do it outside their shift. Administrators are notified of both.',
     'Office staff check in at their office with an accuracy limit of 100 m, and are off on Sundays and listed holidays.',
 ])
@@ -369,6 +387,7 @@ bullets(d, [
     'कामे: तुमची कामे पाहा आणि फोटोसह माहिती पाठवा. नेटवर्क नसल्यास ती थांबून नंतर आपोआप जाते.',
     'रजा: रजेसाठी अर्ज करा आणि तुमचे अर्ज पाहा.',
     'संदेश: आजची टीम, प्रभाग व महानगरपालिका सूचना आणि वरिष्ठांना संदेश, फोटो व व्हॉइस नोटसह.',
+    'नकाशा: तुमच्या प्रभागाची हद्द, तुमचे स्थान आणि आजचा मार्ग पाहा. उपग्रह वर टॅप केल्यास उपग्रह चित्र दिसते; ते ॲपमध्येच असल्याने नेटवर्क लागत नाही. त्यात रस्ते, शेते व नदी दिसते, एकेक घर नाही.',
     'माझा उपस्थिती कोड: निरीक्षक तुमची हजेरी लावत असताना हा कोड दाखवा. तो दर ३० सेकंदांनी बदलतो.',
     'आवाज: चेहरा तपासणीची प्रत्येक पायरी ॲप मराठी, हिंदी, इंग्रजी किंवा कन्नडमध्ये बोलून सांगते. स्पष्ट आवाजासाठी एकदा मराठी व हिंदी आवाज डाउनलोड करा: सेटिंग्ज, टेक्स्ट-टू-स्पीच, Speech Services by Google, Install voice data. स्पीकर बटणाने आवाज बंद करता येतो.',
 ])
@@ -386,7 +405,8 @@ bullets(d, [
     'वेबसाइटवर तुमचा कर्मचारी कोड आणि पासवर्ड वापरून साइन इन करा.',
     'डॅशबोर्ड: आजची आकडेवारी. थेट नकाशा: कामावर असलेले कर्मचारी, दर ३० सेकंदांनी अद्ययावत. हजेरी: दैनंदिन नोंदी आणि मार्ग.',
     'मंजुरी: रजा व दुरुस्ती विनंत्या. किती दुरुस्ती विनंत्या तुमच्या उत्तराची वाट पाहत आहेत आणि किती २४ तासांपेक्षा जुन्या आहेत ते डॅशबोर्डवर दिसते. सूचना: पाहून निकाली काढा. अचानक तपासणी: कामावरील व्यक्तीसाठी तपासणी सुरू करा.',
-    'प्रभाग निरीक्षक नियोजन करतात, कामे देतात, तक्रारी हाताळतात आणि प्रभागातील क्षेत्रीय कर्मचाऱ्यांची चेहरा नोंदणी करतात.',
+    'नियोजन: नियमित पथकांची दुसऱ्या दिवसाची नेमणूक रोज रात्री सुमारे ८ वाजता आपोआप होते. कोणाला हलवायचे असल्यास त्यांच्या ओळीतील Remove आणि नंतर Place someone वर क्लिक करा. निरीक्षकाला काढण्यापूर्वी त्यांच्या कामगारांना काढा.',
+    'प्रभाग निरीक्षक कामे देतात, तक्रारी हाताळतात आणि प्रभागातील क्षेत्रीय कर्मचाऱ्यांची चेहरा नोंदणी करतात.',
     'प्रभाग निरीक्षक कर्मचारी पानावरील कामगार जोडा बटणाने कामगार जोडतात आणि त्याचा निरीक्षक निवडतात. निरीक्षक करा बटणाने प्रभागातील कामगार निरीक्षक होतो व तुम्हाला रिपोर्ट करतो; त्याला पुन्हा साइन इन करावे लागते, म्हणून शिफ्ट नसताना हे करा. दोन्हींची सूचना प्रशासकांना जाते.',
     'कार्यालयीन कर्मचारी कार्यालयात १०० मीटर अचूकतेने चेक-इन करतात. त्यांना रविवारी व जाहीर सुट्ट्यांना सुट्टी असते.',
 ])
@@ -407,7 +427,7 @@ steps(d, [
     'Offices: on the same page, with the premises as a GeoJSON polygon and the allowed distance around it. Holidays: on the Calendar page.',
     'Staff: on the Staff page, Import from file creates many people from a CSV file (Excel: Save as CSV UTF-8). Download the template there; each row has employeeCode, fullName, fullNameMr, phone, role, wardCode or officeCode, reportsToCode (the manager\'s employee code), department, shift times and, for web roles only, initialPassword. Managers are created before their staff whatever the row order. Rows with problems are listed with the reason and can be downloaded, fixed and uploaded again: people already created are skipped. Delete the file afterwards if it held passwords. Single people can be added with Add staff. Inspectors (in the app) and ward inspectors (on the Staff page) also add workers under them, active at once, and ward inspectors can make a worker an inspector. You are notified each time under the bell; check these entries, because nobody approves them first. The audit log shows who added whom.',
     'Shifts: set each person\'s shift times on their record, and use a shift override for a single day.',
-    'Rosters: create standing rosters of worker and inspector, then generate the day\'s placements on the planning page. Nobody can check in without an approved placement.',
+    'Rosters: create standing rosters of worker and inspector on the planning page. From 20:00 every evening the server places all of them for the next day. To change a day, use Remove and Place someone on the planning page, or Create from standing squads to place a squad now. A placement with attendance, or an inspector who still has workers that day, cannot be removed. Nobody can check in without an approved placement.',
     'Faces: on the Staff page, tap Enrol and add 3 to 5 clear photos of the person alone. Photos can be added only after the person has agreed to the privacy notice, normally in the app (see Privacy below). Only the computed face data is stored.',
 ])
 h1(d, 'Attendance rules you can change')
@@ -426,6 +446,7 @@ para(d, 'These settings are in backend\\.env.production. Run pm2 restart fieldop
 para(d, 'A mid-shift ABSENT is provisional: if the person arrives before the shift ends, the day becomes HALF_DAY and the alerts close. Use reports for closed days.')
 h1(d, 'What runs by itself')
 table(d, ['Job', 'When', 'What it does'], [
+    ['Daily placements', 'From 20:00 IST, tried every 30 min until 06:00', 'Places every standing squad for the next day, once. People already placed are left as they are, and a placement removed afterwards stays removed'],
     ['Not checked in', 'Every 15 min', 'Alerts supervisors once the grace has passed'],
     ['Day close', 'Every 30 min', 'Writes absent, leave and holiday days'],
     ['Auto check-out', 'Every 30 min', 'Closes shifts 60 minutes after they end'],
@@ -436,7 +457,7 @@ table(d, ['Job', 'When', 'What it does'], [
 ], [4, 3, 9.5])
 para(d, 'The job_locks table shows each job\'s last run and status. A failed run is retried at the next slot.')
 h1(d, 'Backups')
-para(d, 'Backups run by themselves once installed. Every night deploy\\backup-oracle.ps1 exports the database at one consistent point in time (Data Pump with flashback_time, while the app keeps running), zips the uploaded photos and voice notes, and records a SHA-256 checksum of every file. Every Sunday deploy\\verify-backup.ps1 checks those checksums and has Oracle read the whole dump back without importing it, so a damaged or unreadable backup is found before it is needed.')
+para(d, 'Backups run by themselves once installed. Every night deploy\\backup-postgres.ps1 dumps the database at one consistent point in time (pg_dump, while the app keeps running), zips the uploaded photos and voice notes, and records a SHA-256 checksum of every file. Every Sunday deploy\\verify-postgres.ps1 checks those checksums and reads every row of the dump back without loading it, so a damaged or unreadable backup is found before it is needed.')
 table(d, ['What', 'How'], [
     ['Schedule', 'FieldOps backup, daily 03:15 (after the app\'s own night jobs); FieldOps backup check, Sundays 05:00. Both run as SYSTEM in Task Scheduler'],
     ['Kept', 'The last 14 daily, 8 weekly and 12 monthly backups; a failed night never removes older backups'],
@@ -445,42 +466,58 @@ table(d, ['What', 'How'], [
     ['Alerts', 'Windows Application log, source FieldOps-Backup: 1000 backup done, 1001 backup failed, 1002 disk nearly full, 1010 check passed, 1011 check failed. Attach an e-mail or SMS action to 1001, 1002 and 1011 in Task Scheduler or the monitoring tool'],
     ['Logs', 'backup.log, verify.log and restore.log in the backup folder; last-success.txt names the newest good backup'],
 ], [3.5, 13])
-para(d, 'Install once, as Administrator. A DBA first creates the Oracle directory object (the script prints the two SQL lines):')
+para(d, 'Install once, as Administrator. It asks for the password of the database account fieldops_app:')
+code(d, """
+powershell -ExecutionPolicy Bypass -File deploy\\install-backup-tasks.ps1 -SaveSecrets ^
+  -DbHost localhost -DbName fieldops -OffsiteDir \\\\<nas>\\fieldops-backups
+Start-ScheduledTask 'FieldOps backup'      # first backup now; then read backup.log
+""")
+para(d, 'Write the 7-Zip passphrase down and keep it in a safe away from the server: without it the encrypted copies cannot be opened. The PostgreSQL tools must be on the server that runs the backup; pass -PgBin if they are not under Program Files.')
+h2(d, 'Restoring')
+para(d, 'restore-postgres.ps1 checks the checksums first and refuses a damaged backup. It restores into an empty database that the postgres superuser creates, so the live data is untouched while you check the restored copy; then point DB_NAME at it or copy rows back. The restore is one transaction: if anything fails, nothing is changed. Uploads are unpacked next to the live folder, never over it.')
+code(d, """
+CREATE DATABASE fieldops_restore OWNER fieldops_app ENCODING 'UTF8' TEMPLATE template0;
+
+.\\restore-postgres.ps1 -Backup 20261213-0315 -TargetDatabase fieldops_restore -RestoreUploads
+""")
+para(d, 'Replacing the live tables needs -ReplaceExisting with the API stopped, and asks you to type the database name. Practise a restore into a scratch database once a quarter.')
+h2(d, 'If a backup fails')
+bullets(d, [
+    'backup.log and the event log name the first error. The full output is in pg_dump-console.txt in that night\'s backup folder (verify-pg_restore-console.txt and restore-<backup>-console.txt for the check and the restore).',
+    'Password authentication failed: the saved password is out of date. Run install-backup-tasks.ps1 -SaveSecrets again, with the same options as before.',
+    'Server version mismatch: pg_dump is older than the database server. Install the tools of the server\'s version, or pass -PgBin.',
+])
+h2(d, 'With Oracle')
+para(d, 'On Oracle the same schedule, checks, copies and retention apply, through backup-oracle.ps1, verify-oracle.ps1 and restore-oracle.ps1 (Data Pump). A DBA first creates the directory object; the installer prints these two lines:')
 code(d, """
 CREATE OR REPLACE DIRECTORY FIELDOPS_BACKUP AS 'D:\\fieldops-backups\\dumps';
 GRANT READ, WRITE ON DIRECTORY FIELDOPS_BACKUP TO FIELDOPS_APP;
 
-powershell -ExecutionPolicy Bypass -File deploy\\install-backup-tasks.ps1 -SaveSecrets ^
+powershell -ExecutionPolicy Bypass -File deploy\\install-backup-tasks.ps1 -Database oracle -SaveSecrets ^
   -ConnectString <host>:1521/<service> -OffsiteDir \\\\<nas>\\fieldops-backups
-Start-ScheduledTask 'FieldOps backup'      # first backup now; then read backup.log
 """)
-para(d, 'Write the 7-Zip passphrase down and keep it in a safe away from the server: without it the encrypted copies cannot be opened. If the database runs on another server, pass -DumpDir as the network path of the directory object\'s folder.')
-h2(d, 'Restoring')
-para(d, 'restore-oracle.ps1 checks the checksums first and refuses a damaged backup. By default it restores into a separate schema that a DBA creates (for example FIELDOPS_RESTORE), so the live data is untouched while you check the restored copy; then point DB_USERNAME at it or copy rows back. Uploads are unpacked next to the live folder, never over it.')
-code(d, """
-.\\restore-oracle.ps1 -Backup 20261213-0315 -TargetSchema FIELDOPS_RESTORE -DbaUser system -RestoreUploads
-""")
-para(d, 'Replacing the live tables needs -ReplaceExisting with the API stopped, and asks you to type the schema name. Practise a restore into a scratch schema once a quarter.')
-para(d, 'The restoring account must be a DBA (such as SYSTEM). An account with only the DATAPUMP_IMP_FULL_DATABASE role restores the data but cannot recreate the auto-number column of the migrations table (ORA-31685). The DBA creates the target schema first:')
+para(d, 'To restore, a DBA (such as SYSTEM; a lesser account fails with ORA-31685) creates the target schema, then runs the script:')
 code(d, """
 CREATE USER FIELDOPS_RESTORE IDENTIFIED BY "<password>" DEFAULT TABLESPACE users QUOTA UNLIMITED ON users;
 GRANT CREATE SESSION, CREATE TABLE, CREATE VIEW, CREATE SEQUENCE TO FIELDOPS_RESTORE;
+
+.\\restore-oracle.ps1 -Backup 20261213-0315 -TargetSchema FIELDOPS_RESTORE -DbaUser system -RestoreUploads
 """)
-h2(d, 'If a backup fails')
 bullets(d, [
-    'backup.log and the event log name the first Oracle error. Data Pump\'s full output is in expdp-console.txt in that night\'s backup folder (verify-impdp-console.txt and restore-<backup>-console.txt for the check and the restore).',
     'ORA-39070 or ORA-29283: the Oracle service cannot use the directory object\'s folder. Point the directory object, and -DumpDir, at the folder of DATA_PUMP_DIR (select directory_path from dba_directories).',
     'An export prints nothing for several minutes. Do not stop it: the export carries on inside Oracle. The next backup leaves out its job table, and its unfinished files are removed after a day.',
+    'If the database runs on another server, pass -DumpDir as the network path of the directory object\'s folder.',
 ])
 h2(d, 'Tested so far')
-para(d, 'Full drill on Oracle XE 21c on a development PC, 14 December 2026: the backup, the second copy, the weekly check and a restore into a separate schema all passed. The restored copy matched the source exactly (32 tables, 503 rows, 115 indexes, 442 constraints), and the API started on it and reported ready. The backup took about 3 minutes, the check 30 seconds and the restore a minute and a half; real data will take longer.')
+para(d, 'PostgreSQL 18 on a development PC, 14 December 2026 (scripts\\postgres-backup-drill.ps1): the backup, the second copy, the check, and a restore into a separate server all passed. Every row of the restored copy matched the source (33 tables, 36,296 rows, 114 indexes, 457 constraints), and the API started on it in production mode and reported ready. A dump with one changed byte was refused, a restore over existing tables was refused, and -ReplaceExisting replaced them. The backup took 18 seconds and the restore 2; real data will take longer.')
+para(d, 'Oracle XE 21c on the same PC and day (scripts\\oracle-backup-drill.ps1): the backup, the second copy, the check and a restore into a separate schema passed, the row, index and constraint counts matched, and the API reported ready on the restored copy. 28 of the 33 tables were empty in that drill.')
 para(d, 'Not tested yet, so do this on the SMKC server before go-live:')
 bullets(d, [
-    'Oracle 12c and Windows Server.',
-    'A realistic amount of data. 23 of the 32 tables were empty in the drill, including attendance, locations, face templates and chat.',
+    'Windows Server, and Oracle 12c if it is used.',
+    'A full-size database: 4,000 staff produce about 190,000 location rows a day.',
     'install-backup-tasks.ps1 and the two scheduled tasks.',
     'The second copy on a network share, and the encrypted 7-Zip copy.',
-    'Replacing live tables with -ReplaceExisting.',
+    'On Oracle, replacing live tables with -ReplaceExisting.',
 ])
 h1(d, 'Everyday operation')
 table(d, ['Task', 'How'], [
@@ -513,7 +550,7 @@ d = new_doc('Deliverable 14: Source-code build instructions', 'Backend, web and 
 h1(d, 'Tools')
 table(d, ['Tool', 'Version used', 'For'], [
     ['Node.js', '24.11 (minimum 18.18)', 'Backend, web'],
-    ['PostgreSQL', '16 or later (18 on the dev PC)', 'Development and tests'],
+    ['PostgreSQL', '16 or later (18 on the dev PC)', 'Development, tests and production'],
     ['Oracle XE', '21c', 'Portability checks'],
     ['Flutter', 'Dart 3.11 toolchain', 'Mobile'],
     ['Android SDK, Java', 'SDK with platform tools, JDK 21', 'Mobile'],
@@ -613,6 +650,7 @@ table(d, ['Item', 'Licence', 'Note'], [
 para(d, 'react-leaflet was removed on 8 November 2026 because its Hippocratic-2.1 licence is not an open-source licence and adds conditions unsuited to a government handover. The maps now use Leaflet directly (BSD-2-Clause).')
 h2(d, 'Map data')
 para(d, 'Map data is © OpenStreetMap contributors under the Open Database Licence, and the maps show this credit. The app and web use the offline SMKMC tile pack served by our own backend, built from OpenStreetMap data with scripts/build-tile-pack.py, so no map request leaves the network. If no pack is installed they fall back to the public OpenStreetMap tile server, and then only tile requests leave the network, never staff data.')
+para(d, 'The satellite view in the app uses Copernicus Sentinel-2 pictures of 9 December 2026 (10 m per pixel), built into the app by scripts/build-satellite-pack.py (615 tiles, 6.9 MB). Sentinel data is free to use and redistribute with a credit, and the map shows it: Contains modified Copernicus Sentinel data 2026. Google and Esri pictures are sharper, but their terms do not allow shipping them inside an app.')
 h2(d, 'External APIs')
 table(d, ['Service', 'Use', 'State'], [
     ['SMKC SMS gateway', 'OTP sign-in and high-priority messages', 'Needs configuring. Field staff cannot sign in without it in production'],
@@ -623,7 +661,8 @@ table(d, ['Service', 'Use', 'State'], [
 h1(d, '16. Paid services, APIs and subscriptions')
 para(d, 'FieldOps needs no paid software or subscription. The costs below belong to SMKC only if it uses these options, and we have no quotes for them.')
 table(d, ['Item', 'Paid?', 'Note'], [
-    ['Oracle Database', 'SMKC\'s existing licence', 'Not part of this project. XE was used for testing'],
+    ['PostgreSQL', 'No charge', 'Open source (PostgreSQL Licence)'],
+    ['Oracle Database', 'SMKC\'s existing licence, if used', 'Optional. XE was used for testing'],
     ['SMS gateway', 'Yes, per message, through SMKC\'s provider', 'Needed for OTP sign-in'],
     ['TLS certificate', 'Depends on SMKC\'s supplier', ''],
     ['Google Play', 'One-time developer fee, if used', 'The app can also be installed from SMKC\'s own download page'],
@@ -636,13 +675,16 @@ table(d, ['Topic', 'How it is handled'], [
     ['Booleans', 'Stored as 0 or 1 with a check constraint'],
     ['UUIDs', 'VARCHAR(36), generated in Node'],
     ['Times', 'TIMESTAMP in UTC. IST is used only for shift dates and display'],
+    ['Locations', 'Plain latitude, longitude, time and accuracy in metres (DECIMAL). Accuracy is empty when the device gave none, and for complaints, task updates, chat locations and tamper events recorded before 14 December 2026'],
     ['Long text', 'TEXT on PostgreSQL, CLOB on Oracle, through one column helper'],
     ['Marathi text', 'VARCHAR on PostgreSQL, NVARCHAR2 on Oracle'],
     ['Face templates', 'Base64 text in VARCHAR2(4000), about 2.7 KB per photo'],
     ['Oracle session date format', 'Each connection sets NLS_DATE_FORMAT to YYYY-MM-DD, because queries bind dates as text. Found by the first Oracle test run'],
-    ['Driver', 'node-oracledb in Thin mode, which needs Oracle 12.1 or later'],
+    ['Oracle driver', 'node-oracledb in Thin mode, which needs Oracle 12.1 or later'],
+    ['Backups', 'Scripts outside the application: pg_dump for PostgreSQL, Data Pump for Oracle'],
+    ['Moving to Oracle 12c', 'Set DB_TYPE=oracle and run the same migrations to create the tables. Copying existing rows across has no script yet'],
 ], [5, 11.5])
-para(d, 'All migrations and 326 end-to-end tests pass on PostgreSQL and Oracle XE 21c (14 December 2026). They have not been run on 12.1 itself, so check the first migration run there. Identity columns in the TypeORM migrations table need 12.1.')
+para(d, 'All 18 migrations and 335 end-to-end tests pass on PostgreSQL and Oracle XE 21c (14 December 2026). They have not been run on Oracle 12.1 itself, so check the first migration run there. Identity columns in the TypeORM migrations table need 12.1.')
 save_name = 'FieldOps_Deliverable_15_16_17_Licences_Paid_Services_Database_Features_2026-11-08.docx'
 import json
 summary = json.loads((OUT / 'licence-summary.json').read_text(encoding='utf8'))

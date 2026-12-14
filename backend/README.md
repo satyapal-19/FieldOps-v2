@@ -1,7 +1,7 @@
 # FieldOps backend (NestJS)
 
-REST API for FieldOps SMKMC: one NestJS modular monolith, PostgreSQL in development,
-Oracle 12c-compatible schema for production. Apps never touch the database; everything
+REST API for FieldOps SMKMC: one NestJS modular monolith on PostgreSQL, with a
+schema that also runs on Oracle so SMKC can move to Oracle 12c later. Apps never touch the database; everything
 goes through `/api/v1`.
 
 ## Prerequisites (Windows or Linux)
