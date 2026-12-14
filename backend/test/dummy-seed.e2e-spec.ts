@@ -13,6 +13,7 @@ import { TaskUpdate } from '../src/modules/tasks/entities/task-update.entity';
 import { Task } from '../src/modules/tasks/entities/task.entity';
 import { Role } from '../src/shared/auth/roles';
 import { Clock } from '../src/shared/clock/clock';
+import { istDate } from '../src/shared/clock/ist';
 import { createTestApp, TestApp } from './helpers';
 
 describe('dummy seed (e2e)', () => {
@@ -90,9 +91,14 @@ describe('dummy seed (e2e)', () => {
   });
 
   it('run again the same day, it adds nothing twice', async () => {
-    const before = (await all(AttendanceLog)).length;
+    const logs = await all(AttendanceLog);
+    const before = logs.length;
+    // Before the shift starts nobody has attendance for today, so the seed looks at today again.
+    const first = people.find((p) => p.employeeCode === 'TST-WI-07')!;
+    const today = istDate(t.app.get(Clock).now());
+    const days = logs.some((l) => l.staffId === first.id && l.attendanceDate === today) ? 0 : 1;
     const again = await seedDummyData(t.app, { webPassword: 'Dummy-Check-2026', days: 4 });
-    expect(again).toMatchObject({ firstRun: false, days: 0, skipped: {} });
+    expect(again).toMatchObject({ firstRun: false, days, skipped: {} });
     expect((await all(AttendanceLog)).length).toBe(before);
   }, 120_000);
 });
