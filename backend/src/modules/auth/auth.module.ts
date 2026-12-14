@@ -18,6 +18,7 @@ import {
   LogOtpSender,
   OtpSender,
 } from './otp/otp-sender';
+import { TwilioVerifyOtpSender } from './otp/twilio-verify.sender';
 import { rateLimitOptions, UserThrottlerGuard } from './rate-limit';
 import { RolesGuard } from './roles.guard';
 
@@ -51,6 +52,7 @@ import { RolesGuard } from './roles.guard';
         if (auth.otpFixedCode) return new FixedOtpSender();
         if (auth.otpSender === 'log') return new LogOtpSender();
         if (auth.otpSender === 'sms_http') return new HttpSmsOtpSender(auth.sms);
+        if (auth.otpSender === 'twilio_verify') return new TwilioVerifyOtpSender(auth.twilio);
         return new DisabledOtpSender();
       },
     },

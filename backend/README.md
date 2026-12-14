@@ -97,6 +97,18 @@ Rules go in `*.policy.ts` as pure functions with table-driven tests; only reposi
   `application/problem+json` with `code`, `title`, `status` and `requestId`.
 - Clients send `X-Request-Id`; the same ID appears in every log line and error body.
 
+## Sign-in codes by SMS (Twilio, interim)
+
+Until SMKC's own SMS gateway is approved, codes can go through Twilio Verify. Twilio writes the
+message, makes the code and checks it.
+
+1. In the Twilio console create a Verify service with SMS on and 6-digit codes.
+2. In `.env.<NODE_ENV>` set `OTP_SENDER=twilio_verify`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`
+   and `TWILIO_VERIFY_SERVICE_SID`, and remove `OTP_FIXED_CODE` (the API refuses to start with both).
+3. Restart the API. A trial account only sends to numbers verified in the Twilio console.
+
+When SMKC's gateway is ready, set `OTP_SENDER=sms_http` and `SMS_GATEWAY_URL`; no code changes.
+
 ## Offline map tiles
 
 `GET /api/v1/tiles/manifest` and `GET /api/v1/tiles/{z}/{x}/{y}.png` serve the folder set by

@@ -37,7 +37,7 @@ JWT_REFRESH_SECRET=
 JWT_ACCESS_TTL_SECONDS=900
 AUTH_REFRESH_TTL_DAYS=30
 AUTH_MAX_SESSIONS_PER_STAFF=5
-# OTP delivery: sms_http (SMKC's SMS gateway) or disabled. 'log' is refused in production.
+# OTP delivery: sms_http (SMKC's SMS gateway), twilio_verify (interim) or disabled. 'log' is refused in production.
 OTP_SENDER=disabled
 OTP_TTL_SECONDS=300
 OTP_MAX_ATTEMPTS=5
@@ -45,6 +45,12 @@ OTP_MAX_PER_15_MIN=3
 # Trials before the SMS gateway exists: every OTP is this 6-digit code and nothing is sent.
 # Anyone who knows a staff phone number can then sign in as them. Remove it before real use.
 # OTP_FIXED_CODE=123456
+# Only when OTP_SENDER=twilio_verify (interim, until SMKC's SMS gateway is approved). From the
+# Twilio console: the account's SID and auth token, and a Verify service with 6-digit codes.
+# Remove OTP_FIXED_CODE. A trial account only sends to numbers verified in the console.
+# TWILIO_ACCOUNT_SID=
+# TWILIO_AUTH_TOKEN=
+# TWILIO_VERIFY_SERVICE_SID=
 # Wrong passwords in a row before web sign-in locks, and for how long.
 AUTH_MAX_FAILED_LOGINS=5
 AUTH_LOCK_MINUTES=15

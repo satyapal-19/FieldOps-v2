@@ -156,6 +156,8 @@ export class AppConfig {
       templateId: string;
       timeoutMs: number;
     };
+    /** Validated as present when OTP_SENDER=twilio_verify. */
+    twilio: { accountSid: string; authToken: string; serviceSid: string; timeoutMs: number };
   } {
     const c = this.config;
     return {
@@ -177,6 +179,12 @@ export class AppConfig {
         messageTemplate: c.get('SMS_OTP_MESSAGE', { infer: true }),
         senderId: c.get('SMS_SENDER_ID', { infer: true }),
         templateId: c.get('SMS_DLT_TEMPLATE_ID', { infer: true }),
+        timeoutMs: c.get('SMS_TIMEOUT_MS', { infer: true }),
+      },
+      twilio: {
+        accountSid: c.get('TWILIO_ACCOUNT_SID', { infer: true }) ?? '',
+        authToken: c.get('TWILIO_AUTH_TOKEN', { infer: true }) ?? '',
+        serviceSid: c.get('TWILIO_VERIFY_SERVICE_SID', { infer: true }) ?? '',
         timeoutMs: c.get('SMS_TIMEOUT_MS', { infer: true }),
       },
     };

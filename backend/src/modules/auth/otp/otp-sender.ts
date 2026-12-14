@@ -13,11 +13,18 @@ export interface OtpMessage {
  * Delivers sign-in codes. Chosen by OTP_SENDER:
  * - log: writes the code to the server log (development / test only; refused in production)
  * - sms_http: calls SMKC's SMS gateway (URL template in SMS_GATEWAY_URL)
+ * - twilio_verify: Twilio Verify sends and checks the code (interim, until SMKC's gateway)
  * - disabled: OTP sign-in is off; web users sign in with a password
  */
 export abstract class OtpSender {
   abstract readonly name: string;
   abstract send(message: OtpMessage): Promise<void>;
+
+  /**
+   * Only for a provider that makes its own codes: says whether the typed code is right.
+   * Without it the code is compared with the hash we stored.
+   */
+  check?(phone: string, code: string): Promise<boolean>;
 }
 
 export class LogOtpSender extends OtpSender {
