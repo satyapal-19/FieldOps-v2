@@ -215,7 +215,11 @@ const schema = Joi.object<Env>({
   SMS_SENDER_ID: Joi.string().allow('').default(''),
   SMS_DLT_TEMPLATE_ID: Joi.string().allow('').default(''),
   SMS_TIMEOUT_MS: Joi.number().integer().min(1000).max(30000).default(8000),
-  TWILIO_ACCOUNT_SID: twilioRequired(/^AC[0-9a-f]{32}$/i, 'TWILIO_ACCOUNT_SID must be AC + 32 hex digits'),
+  // The account SID with its auth token, or an API key SID with its secret (can be revoked alone).
+  TWILIO_ACCOUNT_SID: twilioRequired(
+    /^(AC|SK)[0-9a-f]{32}$/i,
+    'TWILIO_ACCOUNT_SID must be AC (account) or SK (API key) + 32 hex digits',
+  ),
   TWILIO_AUTH_TOKEN: twilioRequired(/^\S+$/, 'TWILIO_AUTH_TOKEN must not contain spaces'),
   TWILIO_VERIFY_SERVICE_SID: twilioRequired(
     /^VA[0-9a-f]{32}$/i,

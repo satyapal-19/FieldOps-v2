@@ -255,6 +255,8 @@ describe('validateEnv', () => {
         TWILIO_VERIFY_SERVICE_SID: `VA${'0'.repeat(32)}`,
       };
       expect(validateEnv(twilio).OTP_SENDER).toBe('twilio_verify');
+      const apiKey = `SK${'0'.repeat(32)}`;
+      expect(validateEnv({ ...twilio, TWILIO_ACCOUNT_SID: apiKey }).TWILIO_ACCOUNT_SID).toBe(apiKey);
       for (const key of ['TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'TWILIO_VERIFY_SERVICE_SID']) {
         expect(() => validateEnv({ ...twilio, [key]: undefined })).toThrow(key);
         expect(() => validateEnv({ ...twilio, [key]: '' })).toThrow(key);

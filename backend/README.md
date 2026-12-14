@@ -103,8 +103,10 @@ Until SMKC's own SMS gateway is approved, codes can go through Twilio Verify. Tw
 message, makes the code and checks it.
 
 1. In the Twilio console create a Verify service with SMS on and 6-digit codes.
-2. In `.env.<NODE_ENV>` set `OTP_SENDER=twilio_verify`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`
-   and `TWILIO_VERIFY_SERVICE_SID`, and remove `OTP_FIXED_CODE` (the API refuses to start with both).
+2. Run `scripts\set-twilio-env.ps1` (repo root). It asks for the values and saves them in
+   `.env.development` (`-EnvFile` for another file): `OTP_SENDER=twilio_verify`, `TWILIO_ACCOUNT_SID`
+   and `TWILIO_AUTH_TOKEN` (an API key's SID and secret also work) and `TWILIO_VERIFY_SERVICE_SID`.
+   It removes `OTP_FIXED_CODE`: the API refuses to start with both.
 3. Restart the API. A trial account only sends to numbers verified in the Twilio console.
 
 When SMKC's gateway is ready, set `OTP_SENDER=sms_http` and `SMS_GATEWAY_URL`; no code changes.

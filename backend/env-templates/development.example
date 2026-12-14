@@ -39,7 +39,8 @@ OTP_MAX_PER_15_MIN=3
 # Anyone who knows a staff phone number can then sign in as them. Remove it before real use.
 # OTP_FIXED_CODE=123456
 # Only when OTP_SENDER=twilio_verify (interim, until SMKC's SMS gateway is approved). From the
-# Twilio console: the account's SID and auth token, and a Verify service with 6-digit codes.
+# Twilio console: an API key's SID (SK...) and secret, or the account's SID (AC...) and auth token,
+# and a Verify service with 6-digit codes. scripts\set-twilio-env.ps1 asks for them and saves them.
 # Remove OTP_FIXED_CODE. A trial account only sends to numbers verified in the console.
 # TWILIO_ACCOUNT_SID=
 # TWILIO_AUTH_TOKEN=
