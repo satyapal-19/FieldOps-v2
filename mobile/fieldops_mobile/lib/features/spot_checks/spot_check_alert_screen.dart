@@ -8,7 +8,9 @@ import 'package:get/get.dart';
 import '../../core/api/api_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/notify.dart';
-import '../attendance/screens/checkin_flow_screen.dart';
+
+/// What the worker chose on the alert; null when the time ran out.
+enum SpotChoice { answer, snoozed }
 
 /// Full-screen alert for a spot check: a live countdown, answer now, or one
 /// 10-minute snooze. It cannot be dismissed with the back button.
@@ -52,7 +54,7 @@ class _SpotCheckAlertScreenState extends State<SpotCheckAlertScreen> {
     setState(() => _busy = true);
     try {
       await Get.find<ApiService>().spotChecks.spotChecksControllerSnooze(id: widget.check.id);
-      Get.back<void>();
+      Get.back<SpotChoice>(result: SpotChoice.snoozed);
     } catch (e) {
       Notify.failure(e);
       if (mounted) setState(() => _busy = false);
@@ -108,7 +110,7 @@ class _SpotCheckAlertScreenState extends State<SpotCheckAlertScreen> {
                   ),
                   onPressed: _busy || expired
                       ? null
-                      : () => Get.off<void>(() => CheckInFlowScreen(spotCheck: widget.check)),
+                      : () => Get.back<SpotChoice>(result: SpotChoice.answer),
                   child: Text('spot_check_answer'.tr, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                 ),
                 const SizedBox(height: 12),
@@ -129,7 +131,7 @@ class _SpotCheckAlertScreenState extends State<SpotCheckAlertScreen> {
                     style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
                   ),
                   TextButton(
-                    onPressed: () => Get.back<void>(),
+                    onPressed: () => Get.back<SpotChoice>(),
                     child: Text('close'.tr, style: const TextStyle(color: Colors.white)),
                   ),
                 ],
