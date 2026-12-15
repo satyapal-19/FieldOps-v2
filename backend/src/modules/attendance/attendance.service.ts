@@ -242,7 +242,7 @@ export class AttendanceService {
 
     const assignment = await this.assignmentFacts(shift.date, subject.id);
     const mode = punchMode(actor, subject, assignment);
-    const copresence = this.checkCopresence(mode, subject.id, dto.presenceCode, now);
+    const copresence = await this.checkCopresence(actor, mode, subject.id, dto, now);
     if (await this.leave.isOnApprovedLeave(subject.id, shift.date)) {
       throw new AppError(ErrorCode.ON_LEAVE, undefined, { date: shift.date });
     }
@@ -329,7 +329,7 @@ export class AttendanceService {
     );
     const assignment = await this.assignmentFacts(open.attendanceDate, subject.id);
     const mode = punchMode(actor, subject, assignment);
-    const copresence = this.checkCopresence(mode, subject.id, dto.presenceCode, now);
+    const copresence = await this.checkCopresence(actor, mode, subject.id, dto, now);
 
     const place: PunchPlace = open.officeId
       ? { kind: 'OFFICE', officeId: open.officeId }
@@ -422,18 +422,27 @@ export class AttendanceService {
   }
 
   /** A proxy punch shows the worker's phone was there: its rolling code (required by config). */
-  private checkCopresence(
+  private async checkCopresence(
+    actor: AuthUser,
     mode: string,
     subjectId: string,
-    code: string | undefined,
+    dto: Pick<CreatePunchDto, 'presenceCode' | 'challengeId'>,
     now: Date,
-  ): 'NOT_NEEDED' | 'CONFIRMED' {
+  ): Promise<'NOT_NEEDED' | 'CONFIRMED'> {
+    const code = dto.presenceCode;
+    let issuedAt = now;
+    if (mode !== 'SELF' && code) {
+      // A spent, expired or foreign challenge must not stretch the code's life: refuse it here.
+      const challenge = await this.repo.findChallenge(dto.challengeId);
+      checkChallenge(challenge, actor.staffId, subjectId, now);
+      issuedAt = challenge!.issuedAt;
+    }
     const key = presenceKey(this.config.auth.refreshSecret, subjectId);
     const outcome = copresenceOutcome(
       mode !== 'SELF',
       this.config.copresenceRequired,
       code,
-      !!code && verifyPresenceCode(key, code, now),
+      !!code && verifyPresenceCode(key, code, now, issuedAt),
     );
     if (outcome === 'MISSING' || outcome === 'WRONG') {
       throw new AppError(ErrorCode.COPRESENCE_FAILED, undefined, { reason: outcome });

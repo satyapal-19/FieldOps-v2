@@ -70,14 +70,18 @@ class _TeamScreenState extends State<TeamScreen> {
   }
 
   Future<void> _proxy(_Member member) async {
-    final code = await Get.to<String>(() => const _ScanCodeScreen());
-    if (code == null) return;
-    await Get.to<void>(() => CheckInFlowScreen(
-          isCheckOut: member.checkedIn,
-          proxyStaffId: member.person.id,
-          presenceCode: code,
-        ));
-    _load();
+    // The worker's code changes every 30 seconds, so trying again means a new scan.
+    bool? again = true;
+    while (again == true) {
+      final code = await Get.to<String>(() => const _ScanCodeScreen());
+      if (code == null) break;
+      again = await Get.to<bool>(() => CheckInFlowScreen(
+            isCheckOut: member.checkedIn,
+            proxyStaffId: member.person.id,
+            presenceCode: code,
+          ));
+    }
+    if (mounted) _load();
   }
 
   Future<void> _addWorker() async {

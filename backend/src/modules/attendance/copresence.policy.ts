@@ -11,6 +11,11 @@ export const PRESENCE_PERIOD_SECONDS = 30;
 export const PRESENCE_DIGITS = 6;
 /** Accept the code of the previous and next window too (clock drift, slow scan). */
 export const PRESENCE_SKEW_WINDOWS = 1;
+/**
+ * The inspector scans first, then the app waits for GPS (up to 45 s) before it asks for the
+ * liveness challenge, so a code may be this much older than the challenge.
+ */
+export const PRESENCE_SCAN_LEAD_SECONDS = 45;
 
 /** The per-person key: derived from the server secret, so nothing new is stored. */
 export function presenceKey(serverSecret: string, staffId: string): Buffer {
@@ -31,12 +36,25 @@ export function windowAt(at: Date): number {
   return Math.floor(at.getTime() / 1000 / PRESENCE_PERIOD_SECONDS);
 }
 
-/** Whether a scanned code is the person's code for now (± one window). */
-export function verifyPresenceCode(key: Buffer, code: string, now: Date): boolean {
+/**
+ * Whether a scanned code was the person's code at some moment from the scan until now (± one
+ * window). The face scan comes after the code, so checking only `now` would refuse a slow but
+ * honest punch. `challengeIssuedAt` (server time, at most 2 minutes ago) bounds how old it can be.
+ */
+export function verifyPresenceCode(
+  key: Buffer,
+  code: string,
+  now: Date,
+  challengeIssuedAt: Date = now,
+): boolean {
   if (!/^\d{6}$/.test(code)) return false;
-  const current = windowAt(now);
-  for (let d = -PRESENCE_SKEW_WINDOWS; d <= PRESENCE_SKEW_WINDOWS; d++) {
-    if (presenceCode(key, current + d) === code) return true;
+  const scannedAt =
+    challengeIssuedAt < now
+      ? new Date(challengeIssuedAt.getTime() - PRESENCE_SCAN_LEAD_SECONDS * 1000)
+      : now;
+  const last = windowAt(now) + PRESENCE_SKEW_WINDOWS;
+  for (let w = windowAt(scannedAt) - PRESENCE_SKEW_WINDOWS; w <= last; w++) {
+    if (presenceCode(key, w) === code) return true;
   }
   return false;
 }
