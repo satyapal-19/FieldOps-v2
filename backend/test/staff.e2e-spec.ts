@@ -294,6 +294,39 @@ describe('staff (e2e)', () => {
       expect(res.body.code).toBe('RULE_VIOLATION');
     });
 
+    it('keeps a field that is left out and clears one sent as null', async () => {
+      const person = (
+        await create({
+          employeeCode: 'S-WK-CLEAR',
+          fullName: 'Worker To Move',
+          fullNameMr: 'कामगार',
+          phone: phone(),
+          role: 'WORKER',
+          homeWardId: ward1,
+          reportsToId: inspectorId,
+          department: 'Sanitation',
+        }).expect(201)
+      ).body;
+      const patch = (body: Record<string, unknown>) =>
+        http.patch(`/api/v1/staff/${person.id}`).set('Authorization', admin).send(body);
+
+      // Left out, the manager stays, and they belong to the old ward.
+      const refused = await patch({ expectedVersion: 1, homeWardId: ward2 }).expect(422);
+      expect(refused.body.code).toBe('RULE_VIOLATION');
+
+      const moved = await patch({
+        expectedVersion: 1,
+        homeWardId: ward2,
+        reportsToId: null,
+        department: null,
+        fullNameMr: null,
+      }).expect(200);
+      expect(moved.body.homeWardId).toBe(ward2);
+      for (const field of ['reportsToId', 'department', 'fullNameMr']) {
+        expect(moved.body[field] ?? null).toBeNull();
+      }
+    });
+
     it('refuses to deactivate or move a manager while people report to them', async () => {
       const current = await http
         .get(`/api/v1/staff/${inspectorId}`)
