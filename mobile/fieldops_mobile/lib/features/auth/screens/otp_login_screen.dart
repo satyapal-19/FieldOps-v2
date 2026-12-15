@@ -23,9 +23,9 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
 
   bool _otpSent = false;
 
-  /// Each new code cancels the previous one, and the server allows 3 codes per
-  /// 15 minutes, so a resend waits this long after the last code was sent.
-  static const _resendWait = 60;
+  /// Seconds before a resend. Each new code cancels the previous one, and the server
+  /// limits codes per number (OTP_MAX_PER_15_MIN).
+  static const _resendWait = 30;
   int _resendIn = 0;
   Timer? _resendTimer;
 

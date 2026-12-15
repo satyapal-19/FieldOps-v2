@@ -35,6 +35,9 @@
 
     <!-- Vibration (biometric feedback) -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Spot checks ring like a call, also over the lock screen -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <application
@@ -61,6 +64,22 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+
+        <!-- Spot checks: a push (ids only) rings the phone; a snooze rings again later -->
+        <service
+            android:name=".SpotCallService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <receiver
+            android:name=".SpotCallAlarm"
+            android:exported="false" />
+        <!-- No push token before someone signs in -->
+        <meta-data
+            android:name="firebase_messaging_auto_init_enabled"
+            android:value="false" />
 
         <!-- Workmanager background task receiver -->
         <service

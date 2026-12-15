@@ -58,6 +58,8 @@ function initial(staff: Staff | null): FormState {
 }
 
 const orUndefined = (v: string) => (v.trim() === '' ? undefined : v.trim());
+/** For edits: the API keeps a field that is left out, so an emptied one must be sent as null. */
+const orNull = (v: string) => orUndefined(v) ?? null;
 
 /** Create (staff = null) or edit a staff member. ADMIN only; the API validates every rule. */
 export function StaffForm({ staff, onDone }: { staff: Staff | null; onDone(): void }) {
@@ -93,20 +95,28 @@ export function StaffForm({ staff, onDone }: { staff: Staff | null; onDone(): vo
     mutationFn: () => {
       const common = {
         fullName: f.fullName.trim(),
-        fullNameMr: orUndefined(f.fullNameMr),
         role: f.role,
-        homeWardId: needsWard ? orUndefined(f.homeWardId) : undefined,
-        officeId: f.role === 'OFFICE_STAFF' ? orUndefined(f.officeId) : undefined,
-        reportsToId: managerRole ? orUndefined(f.reportsToId) : undefined,
-        department: orUndefined(f.department),
         shiftStart: f.shiftStart,
         shiftEnd: f.shiftEnd,
+      };
+      // Fields that may be empty; one the chosen role does not use counts as empty.
+      const optional = {
+        fullNameMr: f.fullNameMr,
+        homeWardId: needsWard ? f.homeWardId : '',
+        officeId: f.role === 'OFFICE_STAFF' ? f.officeId : '',
+        reportsToId: managerRole ? f.reportsToId : '',
+        department: f.department,
       };
       if (!staff) {
         return unwrap(
           api.POST('/api/v1/staff', {
             body: {
               ...common,
+              fullNameMr: orUndefined(optional.fullNameMr),
+              homeWardId: orUndefined(optional.homeWardId),
+              officeId: orUndefined(optional.officeId),
+              reportsToId: orUndefined(optional.reportsToId),
+              department: orUndefined(optional.department),
               employeeCode: f.employeeCode.trim(),
               phone: f.phone.trim(),
               initialPassword: PASSWORD_ROLES.includes(f.role) ? orUndefined(f.initialPassword) : undefined,
@@ -117,7 +127,17 @@ export function StaffForm({ staff, onDone }: { staff: Staff | null; onDone(): vo
       return unwrap(
         api.PATCH('/api/v1/staff/{id}', {
           params: { path: { id: staff.id } },
-          body: { ...common, expectedVersion: staff.version, phone: orUndefined(f.phone), isActive: f.isActive },
+          body: {
+            ...common,
+            fullNameMr: orNull(optional.fullNameMr),
+            homeWardId: orNull(optional.homeWardId),
+            officeId: orNull(optional.officeId),
+            reportsToId: orNull(optional.reportsToId),
+            department: orNull(optional.department),
+            expectedVersion: staff.version,
+            phone: orUndefined(f.phone),
+            isActive: f.isActive,
+          },
         }),
       );
     },

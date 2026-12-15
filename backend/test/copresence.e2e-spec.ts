@@ -71,6 +71,7 @@ describe('co-presence and tiles (e2e)', () => {
       ['WI1', Role.WARD_INSPECTOR, w1, null],
       ['IN1', Role.INSPECTOR, w1, 'WI1'],
       ['WK1', Role.WORKER, w1, 'IN1'],
+      ['WK2', Role.WORKER, w1, 'IN1'],
     ];
     for (const [key, role, homeWardId, managerKey] of people) {
       s[key] = await seedStaff(t.dataSource, {
@@ -84,6 +85,7 @@ describe('co-presence and tiles (e2e)', () => {
     for (const body of [
       { date: DAY, staffId: s.IN1.id, wardId: w1 },
       { date: DAY, staffId: s.WK1.id, inspectorId: s.IN1.id },
+      { date: DAY, staffId: s.WK2.id, inspectorId: s.IN1.id },
     ]) {
       await http.post('/api/v1/assignments').set(as('WI1')).send(body).expect(201);
     }
@@ -113,6 +115,46 @@ describe('co-presence and tiles (e2e)', () => {
     const ok = await proxyCheckIn('WK1', code);
     expect(ok.status).toBe(200);
     expect(ok.body.attendance.checkin.mode).toBe('INSPECTOR_PROXY');
+  });
+
+  it('accepts the scanned code after a slow face scan, not a code from before the scan', async () => {
+    const scannedAt = clock.now().getTime() + 29_000; // just before the code changes
+    const at = jest.spyOn(clock, 'now').mockReturnValue(new Date(scannedAt));
+    const later = (seconds: number) => at.mockReturnValue(new Date(scannedAt + seconds * 1000));
+    try {
+      const key = await http.get('/api/v1/attendance/presence-key').set(as('WK2')).expect(200);
+      const code = presenceCode(Buffer.from(key.body.key, 'base64'), windowAt(clock.now()));
+      const punchAfter = async (gps: number, face: number) => {
+        later(gps);
+        const challenge = await http
+          .post('/api/v1/attendance/challenges')
+          .set(as('IN1'))
+          .send({ staffId: s.WK2.id })
+          .expect(201);
+        later(gps + face);
+        return http
+          .post('/api/v1/attendance/punches')
+          .set(as('IN1'))
+          .send({
+            clientUuid: randomUUID(),
+            type: 'CHECK_IN',
+            staffId: s.WK2.id,
+            challengeId: challenge.body.challengeId,
+            ...INSIDE,
+            accuracyM: 10,
+            faceImageBase64: Buffer.from('face').toString('base64'),
+            presenceCode: code,
+          });
+      };
+      const old = await punchAfter(180, 5);
+      expect(old.status).toBe(422);
+      expect(old.body.details.reason).toBe('WRONG');
+      const slow = await punchAfter(40, 100);
+      expect(slow.status).toBe(200);
+      expect(slow.body.attendance.checkin.mode).toBe('INSPECTOR_PROXY');
+    } finally {
+      at.mockRestore();
+    }
   });
 
   it('answers the tile manifest without a pack, and 404 for tiles', async () => {

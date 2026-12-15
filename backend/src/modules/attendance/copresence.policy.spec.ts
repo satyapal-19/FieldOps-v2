@@ -40,6 +40,26 @@ describe('verifyPresenceCode', () => {
   });
 });
 
+describe('verifyPresenceCode after the face scan', () => {
+  const key = presenceKey('server-secret', 'worker-1');
+  const scan = new Date('2026-11-02T03:00:29Z'); // the last second of a window
+  const code = presenceCode(key, windowAt(scan));
+  const after = (seconds: number) => new Date(scan.getTime() + seconds * 1000);
+  it.each([
+    ['quick GPS, slow face scan', 2, 110, true],
+    ['slow GPS, slow face scan', 45, 160, true],
+    ['an old code with a new challenge', 180, 185, false],
+    ['a challenge dated ahead of the punch', 300, 120, false],
+  ])('%s', (_case, challengeAfter, punchAfter, expected) => {
+    expect(verifyPresenceCode(key, code, after(punchAfter), after(challengeAfter))).toBe(expected);
+  });
+
+  it('refuses a code from the future', () => {
+    const ahead = presenceCode(key, windowAt(after(120)));
+    expect(verifyPresenceCode(key, ahead, after(10), after(2))).toBe(false);
+  });
+});
+
 describe('copresenceOutcome', () => {
   it.each([
     ['self punch', false, true, undefined, false, 'NOT_NEEDED'],

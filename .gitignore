@@ -88,3 +88,8 @@ downloads/
 docs/PROJECT_CONTEXT.md
 docs/FieldOps_Revamp_Action_Plan_SMKC_TechStack_Alignment_v1_2026-10-27.docx
 *.bak-local
+
+# Firebase keys stay outside the project (see scripts/set-firebase-env.ps1)
+google-services.json
+*firebase-adminsdk*.json
+*service-account*.json

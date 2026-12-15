@@ -3,6 +3,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api, unwrap, type Schemas } from '@/api/client';
+import { useMe } from '@/features/shell/use-me';
 import { useLocale, type Bilingual } from '@/shared/i18n/locale';
 import { istDateTime, istToday } from '@/shared/ist';
 import { StaffPicker } from '@/shared/lookups/staff-picker';
@@ -19,6 +20,9 @@ import { Pager } from '@/shared/ui/pager';
 type Check = Schemas['SpotCheckDto'];
 type Status = Check['status'];
 const PAGE_SIZE = 50;
+/** Everyone on a field shift; ward inspectors check in at their ward too, and only an admin is above them. */
+const ADMIN_CHECKS = ['WARD_INSPECTOR', 'INSPECTOR', 'WORKER'] as const;
+const OTHERS_CHECK = ['INSPECTOR', 'WORKER'] as const;
 
 export const SPOT_STATUS_TEXT: Record<Status, Bilingual & { tone: Tone }> = {
   SCHEDULED: { en: 'Scheduled', mr: 'नियोजित', tone: 'slate' },
@@ -36,6 +40,7 @@ export const SPOT_STATUS_TEXT: Record<Status, Bilingual & { tone: Tone }> = {
 export function SpotChecksPage() {
   const { t, pick, lang } = useLocale();
   const queryClient = useQueryClient();
+  const me = useMe();
   const { wardName } = useWards();
   const [date, setDate] = useState(istToday());
   const [status, setStatus] = useState<Status | ''>('');
@@ -151,7 +156,7 @@ export function SpotChecksPage() {
                 'त्यांच्या फोनवर लगेच सूचना जाते; चेहरा व ठिकाणाने कामावर असल्याचे सिद्ध करण्यास १० मिनिटे (एकदा १० मिनिटे वाढ) असतात.',
               )}
             </p>
-            <StaffPicker label={t('staffMember')} value={staffId} onChange={setStaffId} roles={['INSPECTOR', 'WORKER']} />
+            <StaffPicker label={t('staffMember')} value={staffId} onChange={setStaffId} roles={me.data?.role === 'ADMIN' ? ADMIN_CHECKS : OTHERS_CHECK} />
             <Field label={L('Reason (optional, seen by the employee)', 'कारण (ऐच्छिक, कर्मचाऱ्याला दिसेल)')}>
               <TextArea maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
             </Field>

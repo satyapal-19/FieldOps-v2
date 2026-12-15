@@ -23,6 +23,9 @@ param(
   # Optional Google satellite map: an Android key restricted to this app (see deliverable 14).
   # Without it the app shows only the satellite pictures stored inside it.
   [string]$GoogleMapsKey = $env:GOOGLE_MAPS_KEY,
+  # Optional Firebase push, so spot checks ring a closed app: the google-services.json of the
+  # Firebase project (its Android app is com.smkmc.fieldops_mobile). Keep it outside this folder.
+  [string]$GoogleServices = $env:FIELDOPS_GOOGLE_SERVICES,
   # Only for a test phone: build without the release key.
   [switch]$AllowDebugKey
 )
@@ -40,6 +43,17 @@ if (-not (Test-Path (Join-Path $app 'android\key.properties')) -and -not $AllowD
 
 $defines = @("--dart-define=API_BASE_URL=$ApiBaseUrl", "--dart-define=APP_VERSION_CODE=$VersionCode")
 if ($GoogleMapsKey) { $defines += "--dart-define=GOOGLE_MAPS_KEY=$GoogleMapsKey" }
+if ($GoogleServices) {
+  $firebase = Get-Content -Raw -LiteralPath $GoogleServices | ConvertFrom-Json
+  $client = $firebase.client | Where-Object { $_.client_info.android_client_info.package_name -eq 'com.smkmc.fieldops_mobile' } | Select-Object -First 1
+  if (-not $client) { throw "$GoogleServices has no Android app com.smkmc.fieldops_mobile." }
+  $defines += "--dart-define=FCM_APP_ID=$($client.client_info.mobilesdk_app_id)"
+  $defines += "--dart-define=FCM_API_KEY=$($client.api_key[0].current_key)"
+  $defines += "--dart-define=FCM_SENDER_ID=$($firebase.project_info.project_number)"
+  $defines += "--dart-define=FCM_PROJECT_ID=$($firebase.project_info.project_id)"
+} else {
+  Write-Warning 'No google-services.json: spot checks will not ring while the app is closed.'
+}
 if ($TileUrl) { $defines += "--dart-define=TILE_URL=$TileUrl" }
 
 Push-Location $app

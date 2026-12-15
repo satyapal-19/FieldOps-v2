@@ -288,7 +288,7 @@ h2(d, 'Sign in')
 steps(d, [
     'Open the FieldOps app and enter your mobile number.',
     'Tap Send OTP and enter the code you receive.',
-    'No code? Wait for the Resend OTP button (60 seconds). Each new code replaces the old one, and only 3 codes can be sent in 15 minutes.',
+    'No code? Wait for the Resend OTP button (30 seconds). Each new code replaces the old one, and only 3 codes can be sent in 15 minutes.',
     'Read the privacy notice, or tap Listen to hear it. It says what is recorded and for how long. Tap I agree or I do not agree.',
 ])
 para(d, 'Your face can be enrolled only after you agree. If you do not agree, the rest of the app works but check-in is off: ask your supervisor to use the paper muster. You can read the notice again or withdraw your consent at any time under More, Privacy. Withdrawing deletes your face data at once, so check out first if you are on shift.')
@@ -355,7 +355,7 @@ h2(d, 'साइन इन')
 steps(d, [
     'FieldOps ॲप उघडा आणि तुमचा मोबाइल क्रमांक टाका.',
     'OTP पाठवा वर टॅप करा आणि मिळालेला कोड टाका.',
-    'कोड आला नाही? OTP पुन्हा पाठवा बटण सुरू होईपर्यंत (६० सेकंद) थांबा. प्रत्येक नवा कोड जुना रद्द करतो आणि १५ मिनिटांत फक्त ३ कोड पाठवता येतात.',
+    'कोड आला नाही? OTP पुन्हा पाठवा बटण सुरू होईपर्यंत (३० सेकंद) थांबा. प्रत्येक नवा कोड जुना रद्द करतो आणि १५ मिनिटांत फक्त ३ कोड पाठवता येतात.',
     'गोपनीयता सूचना वाचा किंवा ऐका वर टॅप करून ऐका. काय नोंदवले जाते आणि किती काळ ठेवले जाते ते त्यात आहे. मी सहमत आहे किंवा मी सहमत नाही वर टॅप करा.',
 ])
 para(d, 'तुम्ही संमती दिल्यानंतरच तुमचा चेहरा नोंदवता येतो. संमती न दिल्यास ॲपचा इतर भाग चालतो, पण चेक-इन बंद राहते: हजेरी कागदी हजेरीपटावर घेण्यास वरिष्ठांना सांगा. अधिक, गोपनीयता येथे सूचना पुन्हा वाचता येते आणि संमती कधीही मागे घेता येते. संमती मागे घेतल्यावर चेहऱ्याची माहिती लगेच काढून टाकली जाते, म्हणून शिफ्ट सुरू असल्यास आधी चेक-आउट करा.')

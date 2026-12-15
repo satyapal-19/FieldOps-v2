@@ -35,8 +35,12 @@ abstract class PhoneSettings {
   Future<String?> maker();
   Future<bool> batteryUnrestricted();
   Future<bool> locationAlways();
+
+  /// Spot checks can ring: notifications and full-screen alerts are both allowed.
+  Future<bool> canRing();
   Future<void> askBattery();
   Future<void> askLocationAlways();
+  Future<void> askRing();
   Future<void> openMakerSettings();
 }
 
@@ -71,6 +75,23 @@ class AndroidPhoneSettings implements PhoneSettings {
   }
 
   @override
+  Future<bool> canRing() async =>
+      await Permission.notification.isGranted && (await _channel.invokeMethod<bool>('fullScreenAllowed') ?? true);
+
+  /// Notifications first; from Android 14 full-screen alerts have their own page.
+  @override
+  Future<void> askRing() async {
+    final shown = await Permission.notification.request();
+    if (!shown.isGranted) {
+      if (shown.isPermanentlyDenied) await openAppSettings();
+      return;
+    }
+    if (await _channel.invokeMethod<bool>('fullScreenAllowed') == false) {
+      await _channel.invokeMethod<void>('openFullScreenSettings');
+    }
+  }
+
+  @override
   Future<void> openMakerSettings() => _channel.invokeMethod<void>('openMakerSettings');
 }
 
@@ -89,6 +110,7 @@ class PhoneSetupController extends GetxController with WidgetsBindingObserver {
   /// Null while unknown (not Android, or the phone would not say): nobody is nagged.
   final Rx<bool?> batteryOk = Rx(null);
   final Rx<bool?> locationOk = Rx(null);
+  final Rx<bool?> ringOk = Rx(null);
 
   /// Apps cannot read the maker's setting, so the worker confirms it.
   final makerDone = false.obs;
@@ -96,7 +118,9 @@ class PhoneSetupController extends GetxController with WidgetsBindingObserver {
   bool get needsMakerStep => maker.value != PhoneMaker.other;
 
   bool get incomplete =>
-      batteryOk.value == false || locationOk.value == false || (needsMakerStep && !makerDone.value);
+      batteryOk.value == false ||
+      locationOk.value == false ||
+      ringOk.value == false || (needsMakerStep && !makerDone.value);
 
   /// Only field staff send their location.
   bool get applies => _auth.staffId != null && !_auth.isOfficeStaff && !_auth.isAdmin;
@@ -126,6 +150,7 @@ class PhoneSetupController extends GetxController with WidgetsBindingObserver {
       maker.value = PhoneMaker.of(await settings.maker());
       batteryOk.value = await settings.batteryUnrestricted();
       locationOk.value = await settings.locationAlways();
+      ringOk.value = await settings.canRing();
       makerDone.value = (await SharedPreferences.getInstance()).getBool(_makerDoneKey) ?? false;
     } catch (e) {
       debugPrint('Phone setup: $e');

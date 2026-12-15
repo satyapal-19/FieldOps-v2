@@ -5,6 +5,7 @@ import '../../../core/controllers/auth_controller.dart';
 import '../../../core/controllers/locale_controller.dart';
 import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../spot_checks/spot_check_controller.dart';
 
 class BiometricLockScreen extends StatefulWidget {
   const BiometricLockScreen({super.key});
@@ -39,7 +40,9 @@ class _BiometricLockScreenState extends State<BiometricLockScreen>
     // Auto-prompt biometric after a short render delay
     WidgetsBinding.instance.addPostFrameCallback((_) {
       Future.delayed(const Duration(milliseconds: 400), () {
-        if (mounted) _authenticate();
+        // A ringing spot check opens on top; unlock afterwards.
+        final ringing = Get.isRegistered<SpotCheckController>() && Get.find<SpotCheckController>().callOpen;
+        if (mounted && !ringing) _authenticate();
       });
     });
   }

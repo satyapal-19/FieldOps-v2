@@ -11,6 +11,8 @@ import '../api/env.dart';
 import '../routes/app_routes.dart';
 import '../services/location_ping_service.dart';
 import '../../features/attendance/controllers/attendance_controller.dart';
+import '../../features/copresence/presence_key_store.dart';
+import '../../features/spot_checks/spot_check_controller.dart';
 
 /// Sign-in by OTP through `/auth/otp/*`, the signed-in profile and sign-out.
 /// Tokens live in the keystore (SessionManager); only the profile, which holds
@@ -193,6 +195,7 @@ class AuthController extends GetxController {
   // ── Sign-out ───────────────────────────────────────────────
 
   Future<void> signOut() async {
+    if (Get.isRegistered<SpotCheckController>()) await Get.find<SpotCheckController>().forgetPhone();
     try {
       await _api.auth.authControllerLogout(logoutDto: LogoutDto());
     } catch (e) {
@@ -215,6 +218,11 @@ class AuthController extends GetxController {
   Future<void> _clearLocal() async {
     LocationPingService().stopLiveTracking();
     await _api.session.clear();
+    try {
+      await PresenceKeyStore().clear();
+    } catch (e) {
+      debugPrint('Presence key: $e');
+    }
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_profileKey);
     await prefs.remove(_wardKey);

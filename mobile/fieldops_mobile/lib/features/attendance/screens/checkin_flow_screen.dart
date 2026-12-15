@@ -23,6 +23,7 @@ import '../attendance_rules.dart';
 /// 3 result. The server's answer is the only verdict shown. The same flow answers
 /// a spot check, and lets an inspector punch for a team member (back camera).
 /// Every step is also spoken aloud so the worker need not read the screen.
+/// Closes with `true` when a proxy punch should be tried again with a fresh code.
 class CheckInFlowScreen extends StatefulWidget {
   final bool isCheckOut;
   final SpotCheckDto? spotCheck;
@@ -135,6 +136,10 @@ class _CheckInFlowScreenState extends State<CheckInFlowScreen> {
   Future<void> _retry() async {
     await _stopCamera();
     _ctrl.resetFlow();
+    if (widget.presenceCode != null) {
+      Get.back<bool>(result: true);
+      return;
+    }
     await _start();
   }
 

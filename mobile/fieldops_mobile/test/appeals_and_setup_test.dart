@@ -56,6 +56,11 @@ class _FakePhone implements PhoneSettings {
   Future<void> askBattery() async => battery = true;
   @override
   Future<void> askLocationAlways() async => always = true;
+  bool ring = false;
+  @override
+  Future<bool> canRing() async => ring;
+  @override
+  Future<void> askRing() async => ring = true;
   @override
   Future<void> openMakerSettings() async => makerOpened++;
 }
@@ -185,7 +190,6 @@ void main() {
       await tester.pumpWidget(app(const PhoneSetupScreen()));
       await settle(tester);
       expect(setup.incomplete, isTrue);
-      expect(find.textContaining('Autostart'), findsOneWidget);
 
       await tester.tap(find.text('Open setting').first);
       await settle(tester);
@@ -193,19 +197,28 @@ void main() {
       await tester.tap(find.text('Open setting').first);
       await settle(tester);
       expect(setup.batteryOk.value, isTrue);
+      await tester.tap(find.text('Open setting').first);
+      await settle(tester);
+      expect(setup.ringOk.value, isTrue);
       expect(setup.incomplete, isTrue);
 
+      // The maker step is the last one, below the others.
+      await tester.scrollUntilVisible(find.textContaining('Autostart'), 200, scrollable: find.byType(Scrollable).first);
       await tester.ensureVisible(find.byType(CheckboxListTile));
+      await settle(tester);
       await tester.tap(find.byType(CheckboxListTile));
       await settle(tester);
       expect(setup.incomplete, isFalse);
     });
 
-    test('a phone without a maker step is done after the two Android settings', () async {
+    test('a phone without a maker step is done after the three Android settings', () async {
       final phone = _FakePhone('Google')
         ..battery = true
         ..always = true;
       final setup = Get.put(PhoneSetupController(settings: phone));
+      await setup.check();
+      expect(setup.incomplete, isTrue, reason: 'spot checks cannot ring yet');
+      phone.ring = true;
       await setup.check();
       expect(setup.incomplete, isFalse);
     });
@@ -233,7 +246,7 @@ void main() {
     final tables = AppTranslations().keys;
     final keys = tables['en']!
         .keys
-        .where((k) => k.startsWith('appeal') || k.startsWith('setup_') || k.startsWith('fix_'));
+        .where((k) => k.startsWith('appeal') || k.startsWith('setup_') || k.startsWith('fix_') || k.startsWith('spot_check_'));
     for (final lang in ['mr', 'hi', 'kn']) {
       expect(keys.where((k) => !tables[lang]!.containsKey(k)), isEmpty, reason: lang);
     }

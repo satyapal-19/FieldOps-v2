@@ -4,7 +4,7 @@ import 'package:get/get.dart';
 import '../../core/theme/app_theme.dart';
 import 'phone_setup.dart';
 
-/// Three settings that keep the app alive during a shift, each with its state.
+/// Settings that keep the app alive during a shift, each with its state.
 class PhoneSetupScreen extends StatefulWidget {
   const PhoneSetupScreen({super.key});
 
@@ -47,6 +47,13 @@ class _PhoneSetupScreenState extends State<PhoneSetupScreen> {
                 body: 'setup_battery_help'.tr,
                 action: 'setup_open'.tr,
                 onAction: () => s.run(s.settings.askBattery),
+              ),
+              _Step(
+                done: s.ringOk.value ?? false,
+                title: 'setup_ring'.tr,
+                body: 'setup_ring_help'.tr,
+                action: 'setup_open'.tr,
+                onAction: () => s.run(s.settings.askRing),
               ),
               if (s.needsMakerStep)
                 _Step(

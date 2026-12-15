@@ -203,5 +203,8 @@ Invoke-WebRequest 'http://127.0.0.1:3001/login' -UseBasicParsing -TimeoutSec 30 
 Write-Output ''
 Write-Output 'The API and web app are running on this machine.'
 Write-Output "  Web sign-in:    phone 9999999901 (admin) or 9999999902 (ward inspector), the password you chose"
-Write-Output "  Mobile sign-in: phone $DemoPhone (worker) or 9999999904 (inspector), code $(Get-EnvValue 'OTP_FIXED_CODE')"
+# The fixed code is absent once real SMS is set up (OTP_SENDER=twilio_verify refuses to start with it).
+$hasFixedCode = Get-Content $envFile | Where-Object { $_ -like 'OTP_FIXED_CODE=?*' }
+$codeText = if ($hasFixedCode) { "code $(Get-EnvValue 'OTP_FIXED_CODE')" } else { "code sent by OTP_SENDER=$(Get-EnvValue 'OTP_SENDER')" }
+Write-Output "  Mobile sign-in: phone $DemoPhone (worker) or 9999999904 (inspector), $codeText"
 Write-Output "Next: certificate and IIS for https://$HostName (deploy\SHOWCASE_AWS.md, step 5)."
