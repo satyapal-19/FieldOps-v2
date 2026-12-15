@@ -6,6 +6,7 @@ import { AppError } from '../../shared/errors/app-error';
 import { ErrorCode } from '../../shared/errors/error-codes';
 import { IdGenerator } from '../../shared/ids/id-generator';
 import type { LocationCheckDto } from '../wards/dto/ward.dto';
+import type { GeoPoint, LocationCheck } from '../wards/wards.policy';
 import type { CreateOfficeDto, OfficeDto, OfficeLocationCheckResultDto, UpdateOfficeDto } from './dto/office.dto';
 import { CorporationOffice } from './entities/corporation-office.entity';
 import {
@@ -117,6 +118,15 @@ export class OfficesService {
     const bufferMeters = Number(office.bufferMeters);
     const result = checkLocationAtOffice(parseOfficePremises(office.premisesGeojson), point, bufferMeters);
     return { officeId: office.id, ...result, bufferMeters };
+  }
+
+  /** For the attendance engine: premises parsed once, to test many points. Null when unknown. */
+  async geofence(id: string): Promise<((point: GeoPoint) => LocationCheck) | null> {
+    const office = await this.offices.findById(id);
+    if (!office) return null;
+    const premises = parseOfficePremises(office.premisesGeojson);
+    const bufferMeters = Number(office.bufferMeters);
+    return (point) => checkLocationAtOffice(premises, point, bufferMeters);
   }
 
   private async findOrThrow(id: string): Promise<CorporationOffice> {

@@ -244,7 +244,7 @@ describe('Auth and roles (e2e)', () => {
       expect(failures).toBeGreaterThan(0);
     });
 
-    it('checks office geofences with the 100 m buffer', async () => {
+    it('checks office geofences strictly, unless the office has a buffer', async () => {
       const office = await http
         .post('/api/v1/offices')
         .set('Authorization', admin)
@@ -255,7 +255,18 @@ describe('Auth and roles (e2e)', () => {
         .set('Authorization', admin)
         .send({ latitude: 16.8605, longitude: 74.585 })
         .expect(200);
-      expect(near.body).toMatchObject({ inside: false, withinTolerance: true, bufferMeters: 100 });
+      expect(near.body).toMatchObject({ inside: false, withinTolerance: false, bufferMeters: 0 });
+      await http
+        .patch(`/api/v1/offices/${office.body.id}`)
+        .set('Authorization', admin)
+        .send({ expectedVersion: 1, bufferMeters: 100 })
+        .expect(200);
+      const buffered = await http
+        .post(`/api/v1/offices/${office.body.id}/location-check`)
+        .set('Authorization', admin)
+        .send({ latitude: 16.8605, longitude: 74.585 })
+        .expect(200);
+      expect(buffered.body).toMatchObject({ inside: false, withinTolerance: true });
     });
   });
 });

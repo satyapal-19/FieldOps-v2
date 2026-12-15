@@ -9,7 +9,6 @@ import {
   checkChallenge,
   checkCheckinGeofence,
   geofenceResult,
-  isOutOfZone,
   isRepeatedLate,
   logForPing,
   pingOnShift,
@@ -29,6 +28,7 @@ import {
   statusAtCheckout,
   tamperSeverity,
   workedMinutes,
+  zoneExits,
 } from './attendance.policy';
 
 const user = (role: StaffRole, staffId = 'me', homeWardId: string | null = 'w1'): AuthUser => ({
@@ -261,8 +261,8 @@ describe('geofence', () => {
   it.each([
     // inside, withinTolerance, distance -> inGeofence, distanceM, check-in allowed
     [true, true, 40, true, 0, 'OK'],
-    [false, true, 24.9, true, 24.9, 'OK'],
-    [false, false, 25.1, false, 25.1, ErrorCode.OUTSIDE_GEOFENCE],
+    [false, true, 24.9, true, 24.9, 'OK'], // an office with its own buffer
+    [false, false, 0.1, false, 0.1, ErrorCode.OUTSIDE_GEOFENCE],
   ] as const)(
     'inside=%s tolerance=%s edge=%d m',
     (inside, withinTolerance, distance, inGeofence, distanceM, expected) => {
@@ -470,15 +470,27 @@ describe('pings', () => {
     expect(pingTimeAcceptable(at(recorded), now)).toBe(expected);
   });
 
-  it.each<[(boolean | null)[], boolean]>([
-    [[], false],
-    [[false], false],
-    [[false, false], true],
-    [[true, false, false], true],
-    [[false, false, true], false],
-    [[false, null, false], false],
-  ])('%j -> out of zone %s', (flags, expected) => {
-    expect(isOutOfZone(flags)).toBe(expected);
+  // Metres outside the edge (0 = inside) and GPS accuracy, ten minutes apart -> [first, last] outside.
+  it.each<[string, 'WARD' | 'OFFICE', [number, number | null][], [number, number][]]>([
+    ['always inside', 'WARD', [[0, 10], [0, 10]], []],
+    ['clearly outside once', 'WARD', [[0, 10], [40, 10]], [[1, 1]]],
+    ['once, but within its GPS error', 'WARD', [[0, 10], [8, 10]], []],
+    ['twice within its GPS error', 'WARD', [[8, 10], [8, 10]], [[0, 1]]],
+    ['once with unknown accuracy', 'WARD', [[500, null]], []],
+    ['near the edge, then back', 'WARD', [[8, 10], [0, 10], [8, 10]], []],
+    ['out, back and out again', 'WARD', [[40, 10], [0, 10], [40, 10], [90, 10]], [[0, 0], [2, 3]]],
+    ['fixes too coarse for a ward', 'WARD', [[70, 60], [70, 60]], []],
+    ['the same fixes at an office', 'OFFICE', [[70, 60], [70, 60]], [[0, 1]]],
+    ['a coarse fix inside does not end it', 'WARD', [[40, 10], [0, 400], [40, 10]], [[0, 2]]],
+  ])('finds exits: %s', (_name, kind, fixes, expected) => {
+    const time = (i: number) => new Date(now.getTime() + i * 600_000);
+    const pings = fixes.map(([outsideM, accuracyM], i) => ({
+      at: time(i),
+      inside: outsideM === 0,
+      outsideM,
+      accuracyM,
+    }));
+    expect(zoneExits(pings, kind)).toEqual(expected.map(([a, b]) => ({ from: time(a), to: time(b) })));
   });
 });
 

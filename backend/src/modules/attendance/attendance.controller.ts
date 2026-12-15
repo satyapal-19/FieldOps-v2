@@ -110,7 +110,7 @@ export class AttendanceController {
     summary: 'Your location breadcrumbs (live or from the offline buffer), up to 200 per call',
     description:
       'Idempotent by clientUuid. Fixes older than 48 h or more than 2 minutes ahead of server ' +
-      'time are rejected. Two outside pings in a row during a ward shift raise OUT_OF_ZONE.',
+      'time are rejected. Leaving the ward or office during a shift raises OUT_OF_ZONE.',
   })
   @ApiOkResponse({ type: PingBatchResultDto })
   pings(@CurrentUser() user: AuthUser, @Body() dto: PingBatchDto): Promise<PingBatchResultDto> {

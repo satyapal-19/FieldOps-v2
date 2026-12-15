@@ -167,7 +167,7 @@ function PlaceForm({ kind, place, onDone }: { kind: 'ward' | 'office'; place: Wa
   const [name, setName] = useState(place?.name ?? '');
   const [nameMr, setNameMr] = useState(place?.nameMr ?? '');
   const [zone, setZone] = useState<Zone>(place?.zone ?? 'SANGLI');
-  const [buffer, setBuffer] = useState(String(office?.bufferMeters ?? 100));
+  const [buffer, setBuffer] = useState(String(office?.bufferMeters ?? 0));
   const [active, setActive] = useState(place?.isActive ?? true);
   const [shape, setShape] = useState<unknown>(null);
   const [fileError, setFileError] = useState('');
@@ -243,7 +243,7 @@ function PlaceForm({ kind, place, onDone }: { kind: 'ward' | 'office'; place: Wa
       </Field>
       {kind === 'office' ? (
         <Field label={L('Allowed distance outside the premises (m)', 'परिसराबाहेर मान्य अंतर (मी)')}>
-          <TextInput type="number" min={0} max={500} value={buffer} onChange={(e) => setBuffer(e.target.value)} />
+          <TextInput type="number" min={0} max={300} value={buffer} onChange={(e) => setBuffer(e.target.value)} />
         </Field>
       ) : null}
       <Field

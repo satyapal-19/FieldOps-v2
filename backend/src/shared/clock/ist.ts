@@ -39,3 +39,8 @@ export function addDays(date: string, days: number): string {
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 }
+
+/** 24-hour IST clock time of an instant, for messages: "14:05". */
+export function istTime(instant: Date): string {
+  return new Date(instant.getTime() + 330 * 60_000).toISOString().slice(11, 16);
+}

@@ -6,7 +6,7 @@
  * Deactivates (never deletes: attendance and audit history keep their references):
  *   - demo staff (DEMO-*) and the field-test hierarchy (SMK-WI-1919, SMK-IN-1919, SMK-WK-1919),
  *     workers first so no manager is left with active reports;
- *   - the demo wards D01-D20 and D1919, the test ward 1919 and the demo office DEMO-HQ.
+ *   - the demo wards D01-D20 and D1919, the test ward 1919 and the offices DEMO-HQ and TEST-HO.
  * Everything goes through the normal services, so deactivated staff are signed out everywhere.
  * The approximate pilot prabhags (W01-W20) stay: replace their boundaries with the official
  * ones on the Wards and offices page.
@@ -29,7 +29,7 @@ const DEMO_WARDS = new Set([
   'D1919',
   '1919',
 ]);
-const DEMO_OFFICES = new Set(['DEMO-HQ']);
+const DEMO_OFFICES = new Set(['DEMO-HQ', 'TEST-HO']);
 /** Reports before managers, so the "manager has active reports" rule never blocks a step. */
 const ORDER: Record<StaffRole, number> = {
   [Role.WORKER]: 0,

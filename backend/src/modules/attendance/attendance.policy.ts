@@ -110,7 +110,7 @@ export function punchPlace(subject: PunchSubject, assignment: PunchAssignment | 
 
 // ------------------------------------------------------------------ Geofence
 
-/** Field staff need a settled fix; office staff may be indoors (matches the 100 m office buffer). */
+/** Field staff need a settled fix; office staff may be indoors, where GPS is weaker. */
 export const FIELD_MAX_ACCURACY_M = 50;
 export const OFFICE_MAX_ACCURACY_M = 100;
 
@@ -135,7 +135,7 @@ export interface GeofenceResult {
   distanceM: number;
 }
 
-/** Reads a point-in-polygon check (25 m ward edge allowance, office buffer) as a punch result. */
+/** Reads a point-in-polygon check (strict; plus the office's buffer, if it has one) as a punch result. */
 export function geofenceResult(check: LocationCheck): GeofenceResult {
   return {
     inGeofence: check.withinTolerance,
@@ -335,7 +335,7 @@ export const MAX_PINGS_PER_BATCH = 200;
 export const MAX_PING_AGE_HOURS = 48;
 /** Phone clocks drift; a fix further ahead of server time than this is rejected. */
 export const MAX_PING_CLOCK_AHEAD_MS = 2 * MINUTE;
-/** Two outside pings in a row (about 20 minutes) raise an OUT_OF_ZONE alert, not one GPS jump. */
+/** Near the edge, this many outside pings in a row count as leaving, not one GPS jump. */
 export const OUT_OF_ZONE_CONSECUTIVE = 2;
 
 export function pingTimeAcceptable(recordedAt: Date, now: Date): boolean {
@@ -343,14 +343,44 @@ export function pingTimeAcceptable(recordedAt: Date, now: Date): boolean {
   return age >= -MAX_PING_CLOCK_AHEAD_MS && age <= MAX_PING_AGE_HOURS * 60 * MINUTE;
 }
 
-/** `inWard` flags oldest first; true when the newest run of outside pings is long enough. */
-export function isOutOfZone(inWard: (boolean | null)[]): boolean {
-  let run = 0;
-  for (let i = inWard.length - 1; i >= 0; i--) {
-    if (inWard[i] !== false) break;
-    run++;
+/** One ping against the geofence of the shift it belongs to. */
+export interface FencePing {
+  at: Date;
+  inside: boolean;
+  /** Metres outside the edge (0 when inside). */
+  outsideM: number;
+  accuracyM: number | null;
+}
+
+export interface ZoneExit {
+  /** The first ping outside: names this exit, so each one is reported once. */
+  from: Date;
+  /** The last ping outside so far. */
+  to: Date;
+}
+
+/**
+ * Every time the person left the geofence, oldest first (`pings` in time order). Leaving is
+ * certain with one ping further out than its own GPS error, or with two outside pings in a row.
+ * Fixes too coarse for a punch there are ignored; coming back inside ends an exit.
+ */
+export function zoneExits(pings: readonly FencePing[], kind: PunchPlace['kind']): ZoneExit[] {
+  const exits: ZoneExit[] = [];
+  let run: FencePing[] = [];
+  const close = () => {
+    const clear = run.some((p) => p.accuracyM !== null && p.outsideM > p.accuracyM);
+    if (clear || run.length >= OUT_OF_ZONE_CONSECUTIVE) {
+      exits.push({ from: run[0].at, to: run[run.length - 1].at });
+    }
+    run = [];
+  };
+  for (const p of pings) {
+    if (p.accuracyM !== null && p.accuracyM > maxAccuracyFor(kind)) continue;
+    if (p.inside) close();
+    else run.push(p);
   }
-  return run >= OUT_OF_ZONE_CONSECUTIVE;
+  close();
+  return exits;
 }
 
 // ------------------------------------------------------------------ Read scope

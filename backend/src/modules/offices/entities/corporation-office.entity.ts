@@ -35,7 +35,7 @@ export class CorporationOffice {
   @Column({ name: 'premises_geojson', type: longTextType() })
   premisesGeojson: string;
 
-  /** GPS allowance around the premises (concrete buildings weaken GPS). v4 default 100 m. */
+  /** Allowance around the premises. New offices get 0 (strict); the column default is older. */
   @Column({ name: 'buffer_meters', ...intColumn(), default: 100 })
   bufferMeters: number;
 

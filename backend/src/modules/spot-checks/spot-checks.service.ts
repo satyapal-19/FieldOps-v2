@@ -435,6 +435,17 @@ export class SpotChecksService {
         wardId: check.wardId ?? undefined,
         details: { spotCheckId: check.id, date: check.shiftDate, ...details },
         dedupeKey: dedupeKey(alertType, check.staffId, `SPOT:${check.id}`),
+        ...(alertType === 'OUT_OF_ZONE'
+          ? {
+              wholeHierarchy: true,
+              toPerson: {
+                title: 'You are outside your work area',
+                titleMr: 'तुम्ही तुमच्या कार्यक्षेत्राबाहेर आहात',
+                body: 'You answered a spot check from outside your ward. Please go back. Your seniors have been told.',
+                bodyMr: 'तुम्ही अचानक तपासणीला प्रभागाबाहेरून उत्तर दिले. कृपया परत या. तुमच्या वरिष्ठांना कळवले आहे.',
+              },
+            }
+          : {}),
       });
     } catch (error) {
       this.logger.error({ err: error }, 'Could not raise the spot-check alert');

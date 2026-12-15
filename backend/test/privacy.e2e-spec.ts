@@ -1,4 +1,5 @@
 /** Privacy notice and consent: who may answer for whom, and that "no" really erases face data. */
+import { PRIVACY_NOTICE_VERSION } from '../src/modules/privacy/privacy-notice';
 import { randomUUID } from 'node:crypto';
 import { AttendanceJobsService } from '../src/modules/attendance/attendance-jobs.service';
 import { FaceTemplate } from '../src/modules/face/entities/face-template.entity';
@@ -55,7 +56,7 @@ describe('privacy notice and consent (e2e)', () => {
 
   const body = (over: Record<string, unknown> = {}) => ({
     clientUuid: randomUUID(),
-    noticeVersion: 1,
+    noticeVersion: PRIVACY_NOTICE_VERSION,
     decision: 'ACCEPTED',
     language: 'mr',
     ...over,
@@ -77,7 +78,7 @@ describe('privacy notice and consent (e2e)', () => {
 
   it('publishes the notice without sign-in, in four languages', async () => {
     const res = await http.get('/api/v1/public/privacy-notice').expect(200);
-    expect(res.body.version).toBe(1);
+    expect(res.body.version).toBe(PRIVACY_NOTICE_VERSION);
     expect(res.body.texts.map((x: { language: string }) => x.language)).toEqual([
       'mr',
       'hi',
@@ -113,7 +114,7 @@ describe('privacy notice and consent (e2e)', () => {
   });
 
   it('refuses agreement to a notice that is not in force, and a bad request', async () => {
-    const stale = await answer('WK2', { noticeVersion: 2 }).expect(409);
+    const stale = await answer('WK2', { noticeVersion: PRIVACY_NOTICE_VERSION + 1 }).expect(409);
     expect(stale.body.code).toBe('PRIVACY_NOTICE_CHANGED');
     await answer('WK2', { decision: 'MAYBE' }).expect(400);
   });

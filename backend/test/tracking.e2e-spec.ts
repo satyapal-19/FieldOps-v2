@@ -13,7 +13,7 @@ import {
 import type { Staff } from '../src/modules/staff/entities/staff.entity';
 import { Role, type StaffRole } from '../src/shared/auth/roles';
 import { Clock, FixedClock } from '../src/shared/clock/clock';
-import { bearerFor, createTestApp, insertWard, seedStaff, TestApp } from './helpers';
+import { bearerFor, createTestApp, insertOffice, insertWard, seedStaff, TestApp } from './helpers';
 
 class AlwaysMatches extends FaceVerifier {
   readonly provider = 'local' as const;
@@ -65,17 +65,20 @@ describe('location pings and tamper events (e2e)', () => {
     );
     http = t.http;
     const w1 = await insertWard(t.dataSource, 'T1');
+    const office = await insertOffice(t.dataSource, 'T-HQ');
     const people: [string, StaffRole, string | null, string | null][] = [
       ['ADM', Role.ADMIN, null, null],
       ['WI1', Role.WARD_INSPECTOR, w1, 'ADM'],
       ['IN1', Role.INSPECTOR, w1, 'WI1'],
       ['WK1', Role.WORKER, w1, 'IN1'],
+      ['OF1', Role.OFFICE_STAFF, null, 'ADM'],
     ];
     for (const [key, role, homeWardId, managerKey] of people) {
       s[key] = await seedStaff(t.dataSource, {
         role,
         employeeCode: `T-${key}`,
         homeWardId,
+        officeId: role === Role.OFFICE_STAFF ? office : null,
         reportsToId: managerKey ? s[managerKey].id : null,
       });
       tok[key] = await bearerFor(http, `T-${key}`);
@@ -103,15 +106,15 @@ describe('location pings and tamper events (e2e)', () => {
     expect(await t.dataSource.getRepository(LocationPing).count()).toBe(0);
   });
 
-  it('links pings to the open shift and geofences them', async () => {
+  const checkIn = async (who: string): Promise<string> => {
     const challenge = await http
       .post('/api/v1/attendance/challenges')
-      .set('Authorization', tok.WK1)
+      .set('Authorization', tok[who])
       .send({})
       .expect(201);
     const punch = await http
       .post('/api/v1/attendance/punches')
-      .set('Authorization', tok.WK1)
+      .set('Authorization', tok[who])
       .send({
         clientUuid: randomUUID(),
         type: 'CHECK_IN',
@@ -121,7 +124,18 @@ describe('location pings and tamper events (e2e)', () => {
         faceImageBase64: Buffer.from('face').toString('base64'),
       })
       .expect(200);
-    attendanceId = punch.body.attendance.id;
+    return punch.body.attendance.id as string;
+  };
+  const exitNotices = async (who: string) =>
+    (
+      (await http.get('/api/v1/notifications?limit=50').set('Authorization', tok[who]).expect(200)).body
+        .items as { refType: string; title: string }[]
+    )
+      .filter((n) => n.refType === 'ALERT' || n.refType === 'OUT_OF_ZONE')
+      .map((n) => n.title);
+
+  it('links pings to the open shift and geofences them', async () => {
+    attendanceId = await checkIn('WK1');
 
     clock.advanceMinutes(10);
     const first = ping({ recordedAt: minutesAgo(5) });
@@ -152,18 +166,44 @@ describe('location pings and tamper events (e2e)', () => {
     ]);
   });
 
-  it('raises OUT_OF_ZONE after two outside pings in a row, once', async () => {
+  it('tells the person and everyone above them each time they leave, once per exit', async () => {
     clock.advanceMinutes(10);
-    await send('WK1', [ping(OUTSIDE)]).expect(200);
-    expect(await openAlerts('OUT_OF_ZONE')).toHaveLength(0);
+    const out = ping(OUTSIDE);
+    await send('WK1', [out]).expect(200);
+    await send('WK1', [out]).expect(200);
+    expect(await openAlerts('OUT_OF_ZONE')).toHaveLength(1);
+    expect(await exitNotices('WK1')).toEqual(['You are outside your work area']);
+    for (const senior of ['IN1', 'WI1', 'ADM']) {
+      const titles = await exitNotices(senior);
+      expect(titles).toHaveLength(1);
+      expect(titles[0]).toMatch(/ left .+ at \d\d:\d\d$/);
+    }
 
     clock.advanceMinutes(10);
-    await send('WK1', [ping(OUTSIDE)]).expect(200);
+    await send('WK1', [ping(OUTSIDE)]).expect(200); // still the same exit
     expect(await openAlerts('OUT_OF_ZONE')).toHaveLength(1);
 
     clock.advanceMinutes(10);
+    await send('WK1', [ping()]).expect(200); // back inside
+    clock.advanceMinutes(10);
     await send('WK1', [ping(OUTSIDE)]).expect(200);
-    expect(await openAlerts('OUT_OF_ZONE')).toHaveLength(1);
+    expect(await openAlerts('OUT_OF_ZONE')).toHaveLength(2);
+  });
+
+  it('tells office staff and the administrator, nobody else, when they leave the office', async () => {
+    clock.set('2026-11-02T05:00:00Z'); // 10:30 IST
+    await checkIn('OF1');
+    const before = { IN1: await exitNotices('IN1'), WI1: await exitNotices('WI1'), ADM: await exitNotices('ADM') };
+    clock.advanceMinutes(10);
+    await send('OF1', [ping({ recordedAt: minutesAgo(5) }), ping(OUTSIDE)]).expect(200);
+    expect(await exitNotices('OF1')).toEqual(['You are outside your work area']);
+    expect(await exitNotices('ADM')).toHaveLength(before.ADM.length + 1);
+    expect(await exitNotices('IN1')).toEqual(before.IN1);
+    expect(await exitNotices('WI1')).toEqual(before.WI1);
+    const flags = (await t.dataSource.getRepository(LocationPing).findBy({ staffId: s.OF1.id }))
+      .sort((a, b) => a.recordedAt.getTime() - b.recordedAt.getTime())
+      .map((r) => Boolean(Number(r.inWard)));
+    expect(flags).toEqual([true, false]);
   });
 
   it('validates the batch and who may send it', async () => {

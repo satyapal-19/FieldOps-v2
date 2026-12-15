@@ -12,6 +12,7 @@ import { StaffService } from '../staff/staff.service';
 import type { AlertDto, AlertPageDto, ListAlertsQueryDto } from './dto/alert.dto';
 import { Alert, AlertSeverity, AlertType } from './entities/alert.entity';
 import { alertScope, AlertRuleError, canHandleAlert, checkResolvable } from './alerts.policy';
+import type { OutgoingMessage } from '../notifications/notifications.policy';
 import { NotificationsService } from '../notifications/notifications.service';
 import { AlertFilter, AlertsRepository } from './alerts.repository';
 
@@ -46,6 +47,10 @@ export interface RaiseAlert {
   dedupeKey?: string;
   /** Listed only: nobody is notified. */
   quiet?: boolean;
+  /** Tells everyone above the person up to the administrator, not only their direct senior. */
+  wholeHierarchy?: boolean;
+  /** What the person the alert is about is told; without it they are not told. */
+  toPerson?: Pick<OutgoingMessage, 'title' | 'titleMr' | 'body' | 'bodyMr'>;
 }
 
 /**
@@ -96,25 +101,40 @@ export class AlertsService {
       throw error;
     }
     // Inside a caller's transaction the alert may still roll back: only notify committed ones.
-    if (!tx && !input.quiet) await this.notifySupervisors(row);
+    if (!tx && !input.quiet) await this.notifyPeople(row, input);
     return toAlertDto(row);
   }
 
   /**
    * Tells the people who act on an alert: the person's inspector (reporting line) and the ward
-   * inspector of the ward. HIGH / CRITICAL alerts go out as high priority (push + SMS).
+   * inspector of the ward, or the whole reporting line when asked, and the person themself when
+   * there is a message for them. HIGH / CRITICAL alerts go out as high priority (push + SMS).
    */
-  private async notifySupervisors(alert: Alert): Promise<void> {
+  private async notifyPeople(alert: Alert, input: RaiseAlert): Promise<void> {
     try {
       const person = alert.staffId ? await this.staff.findById(alert.staffId) : null;
       const wardId = alert.wardId ?? person?.homeWardId ?? null;
       const wardInspector = wardId ? await this.staff.findWardInspector(wardId) : null;
-      const to = [person?.reportsToId, wardInspector?.id].filter(
+      const seniors =
+        person && input.wholeHierarchy
+          ? (await this.staff.findSeniors(person.id)).map((s) => s.id)
+          : [person?.reportsToId];
+      const priority = alert.severity === 'HIGH' || alert.severity === 'CRITICAL' ? 'HIGH' : 'NORMAL';
+      if (person && input.toPerson) {
+        await this.notifications.notify([person.id], {
+          kind: 'ALERT',
+          priority,
+          ...input.toPerson,
+          refType: alert.alertType,
+          refId: alert.id,
+        });
+      }
+      const to = [...seniors, wardInspector?.id].filter(
         (id): id is string => !!id && id !== alert.staffId,
       );
       await this.notifications.notify(to, {
         kind: 'ALERT',
-        priority: alert.severity === 'HIGH' || alert.severity === 'CRITICAL' ? 'HIGH' : 'NORMAL',
+        priority,
         title: alert.message,
         titleMr: alert.messageMr,
         body: person ? `${person.fullName} (${person.employeeCode})` : null,

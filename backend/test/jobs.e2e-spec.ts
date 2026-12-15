@@ -3,6 +3,7 @@
  * run-once lock, silent gaps, auto-checkout, the nightly roll-up into route and ward
  * summaries, the retention purge, and GET /staff/:id/route before and after the purge.
  */
+import { PRIVACY_NOTICE_VERSION } from '../src/modules/privacy/privacy-notice';
 import { randomUUID } from 'node:crypto';
 import { AttendanceJobsService } from '../src/modules/attendance/attendance-jobs.service';
 import { AttendanceScheduler } from '../src/modules/attendance/attendance.scheduler';
@@ -205,7 +206,7 @@ describe('attendance jobs and route history (e2e)', () => {
       http
         .post('/api/v1/privacy/consents/me')
         .set('Authorization', tok.WK2)
-        .send({ clientUuid: randomUUID(), noticeVersion: 1, decision, language: 'mr' })
+        .send({ clientUuid: randomUUID(), noticeVersion: PRIVACY_NOTICE_VERSION, decision, language: 'mr' })
         .expect(200);
 
     it('does not treat someone who withdrew consent as tampering', async () => {

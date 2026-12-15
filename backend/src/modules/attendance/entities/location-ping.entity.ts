@@ -38,7 +38,7 @@ export class LocationPing {
   @Column({ name: 'battery_pct', ...intColumn(), nullable: true })
   batteryPct: number | null;
 
-  /** Inside the assigned ward (25 m edge allowance); null when there was no ward to check. */
+  /** Inside the assigned ward or office of the shift; null when there was no place to check. */
   @Column({ name: 'in_ward', ...booleanColumn(), nullable: true })
   inWard: boolean | null;
 

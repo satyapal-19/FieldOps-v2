@@ -40,8 +40,8 @@ describe('checkLocationInWard', () => {
   it.each([
     // [label, lat, lng, inside, withinTolerance]
     ['centre of the ward', 16.855, 74.585, true, true],
-    ['11 m north of the edge', 16.8601, 74.585, false, true],
-    ['21 m east of the edge', 16.855, 74.5902, false, true],
+    ['11 m north of the edge', 16.8601, 74.585, false, false],
+    ['21 m east of the edge', 16.855, 74.5902, false, false],
     ['111 m north of the edge', 16.861, 74.585, false, false],
     ['far away in Miraj', 16.8285, 74.6442, false, false],
   ])('%s', (_label, lat, lng, inside, withinTolerance) => {
@@ -72,6 +72,7 @@ describe('checkLocationInWard', () => {
   it('honours a custom tolerance', () => {
     const point = { latitude: 16.8601, longitude: 74.585 }; // ~11 m outside
     expect(checkLocationInWard(ward, point, 5).withinTolerance).toBe(false);
+    expect(checkLocationInWard(ward, point, 25).withinTolerance).toBe(true);
   });
 });
 

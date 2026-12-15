@@ -16,6 +16,7 @@ import type {
 import { Ward } from './entities/ward.entity';
 import {
   checkLocationInWard,
+  NEAREST_WARD_METERS,
   GeoPoint,
   LocationCheck,
   normalizeWardCode,
@@ -60,15 +61,15 @@ export class WardsService {
   }
 
   /**
-   * The active ward containing a point (strictly inside first, else within the 25 m edge
-   * allowance), or null. SMKMC has about 20 wards, so a scan is cheap.
+   * The active ward containing a point (strictly inside first, else within 25 m of its
+   * edge), or null. Attendance does not use this allowance. SMKMC has about 20 wards, so a scan is cheap.
    */
   async locate(point: GeoPoint): Promise<{ id: string; code: string } | null> {
     const [wards] = await this.wards.findPage(0, 1000);
     const active = wards.filter((w) => Boolean(Number(w.isActive)));
     const checks = active.map((w) => ({
       w,
-      c: checkLocationInWard(parseWardBoundary(w.boundaryGeojson), point),
+      c: checkLocationInWard(parseWardBoundary(w.boundaryGeojson), point, NEAREST_WARD_METERS),
     }));
     const hit = checks.find((x) => x.c.inside) ?? checks.find((x) => x.c.withinTolerance);
     return hit ? { id: hit.w.id, code: hit.w.code } : null;

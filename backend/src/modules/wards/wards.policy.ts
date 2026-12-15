@@ -9,8 +9,11 @@ import { ErrorCode } from '../../shared/errors/error-codes';
 export const ZONES = ['SANGLI', 'MIRAJ', 'KUPWAD'] as const;
 export type Zone = (typeof ZONES)[number];
 
-/** A check-in this close to the ward edge still counts (GPS drift allowance). */
-export const GEOFENCE_EDGE_TOLERANCE_METERS = 25;
+/** Geofences are strict (user decision, 15 Dec 2026): a fix outside the edge does not count. */
+export const GEOFENCE_EDGE_TOLERANCE_METERS = 0;
+
+/** Finding the ward of a public report: one on the road along the edge still gets a ward. */
+export const NEAREST_WARD_METERS = 25;
 
 /** GeoJSON position: [longitude, latitude]. */
 export type Position = [number, number];

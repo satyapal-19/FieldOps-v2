@@ -32,8 +32,8 @@ describe('privacy notice', () => {
       .digest('hex')
       .slice(0, 16);
     expect({ version: PRIVACY_NOTICE_VERSION, fingerprint }).toEqual({
-      version: 1,
-      fingerprint: '54d732a0a6cb3fc5',
+      version: 2,
+      fingerprint: 'd641e4e1f2a28479',
     });
   });
 });

@@ -19,6 +19,8 @@ export interface WardShape {
   id: string;
   label: string;
   ring: LatLngTuple[];
+  /** A corporation office, drawn in its own colour. */
+  office?: boolean;
 }
 
 const SANGLI: LatLngTuple = [16.8524, 74.5815];
@@ -37,7 +39,7 @@ function popupOf(m: LiveMarker): HTMLElement {
   return box;
 }
 
-/** Field staff on duty over ward boundaries on OpenStreetMap. Browser only (Leaflet needs window). */
+/** Field staff on duty over ward and office boundaries on OpenStreetMap. Browser only (Leaflet needs window). */
 export default function LiveMap({ markers, wards }: { markers: readonly LiveMarker[]; wards: readonly WardShape[] }) {
   const { element, map } = useLeafletMap(SANGLI, 13);
   const bounds = useMemo(() => {
@@ -54,7 +56,7 @@ export default function LiveMap({ markers, wards }: { markers: readonly LiveMark
     if (!map) return;
     const layer = L.layerGroup(
       wards.map((w) =>
-        L.polygon(w.ring, { color: '#2E5597', weight: 2, fillOpacity: 0.04 }).bindTooltip(textContent(w.label), { sticky: true }),
+        L.polygon(w.ring, { color: w.office ? '#b45309' : '#2E5597', weight: 2, fillOpacity: w.office ? 0.15 : 0.04 }).bindTooltip(textContent(w.label), { sticky: true }),
       ),
     ).addTo(map);
     return () => {

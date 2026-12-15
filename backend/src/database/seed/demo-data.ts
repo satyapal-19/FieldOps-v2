@@ -121,7 +121,7 @@ export async function seedDemoData(app: INestApplicationContext, options: DemoOp
     nameMr: 'सांगली मिरज कुपवाड महानगरपालिका मुख्य कार्यालय (डेमो)',
     zone: 'SANGLI' as Zone,
     premises: square(HQ.lng - HQ.halfSide, HQ.lat - HQ.halfSide, HQ.lng + HQ.halfSide, HQ.lat + HQ.halfSide),
-    bufferMeters: 100,
+    bufferMeters: 0,
   };
   const office = (await offices.list()).find((o) => o.code === officeDef.code) ?? (await offices.create(officeDef));
 

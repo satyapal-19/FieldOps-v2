@@ -6,8 +6,8 @@
  * Any change of meaning needs PRIVACY_NOTICE_VERSION + 1, which asks everyone again. The spec
  * keeps a fingerprint of the text so a change cannot slip in without that decision.
  */
-export const PRIVACY_NOTICE_VERSION = 1;
-export const PRIVACY_NOTICE_DATE = '2026-12-14';
+export const PRIVACY_NOTICE_VERSION = 2;
+export const PRIVACY_NOTICE_DATE = '2026-12-15';
 
 export const NOTICE_LANGUAGES = ['mr', 'hi', 'en', 'kn'] as const;
 export type NoticeLanguage = (typeof NOTICE_LANGUAGES)[number];
@@ -54,7 +54,7 @@ const TEXT: Record<NoticeLanguage, Template> = {
       {
         key: 'when',
         heading: 'When location is recorded',
-        body: 'For field staff, about every 10 minutes, only between check-in and check-out. The app shows “Location tracking is on” during that time. There is no tracking before check-in, after check-out or on leave. Office staff are not tracked between check-in and check-out.',
+        body: 'For field and office staff, about every 10 minutes, only between check-in and check-out. The app shows “Location tracking is on” during that time. There is no tracking before check-in, after check-out or on leave. If you leave your ward or office during that time, you, your seniors and the administrators get a message.',
       },
       {
         key: 'who',
@@ -96,7 +96,7 @@ const TEXT: Record<NoticeLanguage, Template> = {
       {
         key: 'when',
         heading: 'लोकेशन कधी नोंदवले जाते',
-        body: 'क्षेत्रीय कर्मचाऱ्यांसाठी सुमारे दर १० मिनिटांनी, फक्त चेक-इन ते चेक-आउट या वेळेत. त्या वेळी अ‍ॅपमध्ये “लोकेशन नोंद सुरू आहे” असे दिसते. चेक-इनपूर्वी, चेक-आउटनंतर किंवा रजेवर असताना नोंद होत नाही. कार्यालयीन कर्मचाऱ्यांचे चेक-इन ते चेक-आउट दरम्यानचे लोकेशन नोंदवले जात नाही.',
+        body: 'क्षेत्रीय व कार्यालयीन कर्मचाऱ्यांसाठी सुमारे दर १० मिनिटांनी, फक्त चेक-इन ते चेक-आउट या वेळेत. त्या वेळी अ‍ॅपमध्ये “लोकेशन नोंद सुरू आहे” असे दिसते. चेक-इनपूर्वी, चेक-आउटनंतर किंवा रजेवर असताना नोंद होत नाही. त्या वेळेत तुम्ही प्रभाग किंवा कार्यालयाबाहेर गेल्यास तुम्हाला, तुमच्या वरिष्ठांना व प्रशासकांना संदेश जातो.',
       },
       {
         key: 'who',
@@ -138,7 +138,7 @@ const TEXT: Record<NoticeLanguage, Template> = {
       {
         key: 'when',
         heading: 'लोकेशन कब दर्ज होती है',
-        body: 'फील्ड कर्मचारियों के लिए लगभग हर 10 मिनट में, केवल चेक-इन से चेक-आउट तक. उस समय ऐप में “लोकेशन दर्ज हो रही है” दिखता है. चेक-इन से पहले, चेक-आउट के बाद या छुट्टी पर कुछ दर्ज नहीं होता. कार्यालय कर्मचारियों की चेक-इन और चेक-आउट के बीच की लोकेशन दर्ज नहीं होती.',
+        body: 'फील्ड और कार्यालय कर्मचारियों के लिए लगभग हर 10 मिनट में, केवल चेक-इन से चेक-आउट तक. उस समय ऐप में “लोकेशन दर्ज हो रही है” दिखता है. चेक-इन से पहले, चेक-आउट के बाद या छुट्टी पर कुछ दर्ज नहीं होता. उस समय वार्ड या कार्यालय से बाहर जाने पर आपको, आपके वरिष्ठों और प्रशासकों को संदेश जाता है.',
       },
       {
         key: 'who',
@@ -180,7 +180,7 @@ const TEXT: Record<NoticeLanguage, Template> = {
       {
         key: 'when',
         heading: 'ಸ್ಥಳ ಯಾವಾಗ ದಾಖಲಾಗುತ್ತದೆ',
-        body: 'ಕ್ಷೇತ್ರ ಸಿಬ್ಬಂದಿಗೆ ಸುಮಾರು ಪ್ರತಿ 10 ನಿಮಿಷಕ್ಕೊಮ್ಮೆ, ಚೆಕ್-ಇನ್‌ನಿಂದ ಚೆಕ್-ಔಟ್‌ವರೆಗೆ ಮಾತ್ರ. ಆ ಸಮಯದಲ್ಲಿ ಆ್ಯಪ್‌ನಲ್ಲಿ “ಸ್ಥಳ ದಾಖಲಾತಿ ನಡೆಯುತ್ತಿದೆ” ಎಂದು ಕಾಣುತ್ತದೆ. ಚೆಕ್-ಇನ್‌ಗೆ ಮೊದಲು, ಚೆಕ್-ಔಟ್ ನಂತರ ಅಥವಾ ರಜೆಯಲ್ಲಿ ದಾಖಲಾಗುವುದಿಲ್ಲ. ಕಚೇರಿ ಸಿಬ್ಬಂದಿಯ ಚೆಕ್-ಇನ್ ಮತ್ತು ಚೆಕ್-ಔಟ್ ನಡುವಿನ ಸ್ಥಳ ದಾಖಲಾಗುವುದಿಲ್ಲ.',
+        body: 'ಕ್ಷೇತ್ರ ಮತ್ತು ಕಚೇರಿ ಸಿಬ್ಬಂದಿಗೆ ಸುಮಾರು ಪ್ರತಿ 10 ನಿಮಿಷಕ್ಕೊಮ್ಮೆ, ಚೆಕ್-ಇನ್‌ನಿಂದ ಚೆಕ್-ಔಟ್‌ವರೆಗೆ ಮಾತ್ರ. ಆ ಸಮಯದಲ್ಲಿ ಆ್ಯಪ್‌ನಲ್ಲಿ “ಸ್ಥಳ ದಾಖಲಾತಿ ನಡೆಯುತ್ತಿದೆ” ಎಂದು ಕಾಣುತ್ತದೆ. ಚೆಕ್-ಇನ್‌ಗೆ ಮೊದಲು, ಚೆಕ್-ಔಟ್ ನಂತರ ಅಥವಾ ರಜೆಯಲ್ಲಿ ದಾಖಲಾಗುವುದಿಲ್ಲ. ಆ ಸಮಯದಲ್ಲಿ ನೀವು ವಾರ್ಡ್ ಅಥವಾ ಕಚೇರಿಯಿಂದ ಹೊರಗೆ ಹೋದರೆ ನಿಮಗೆ, ನಿಮ್ಮ ಮೇಲಧಿಕಾರಿಗಳಿಗೆ ಮತ್ತು ಆಡಳಿತಾಧಿಕಾರಿಗಳಿಗೆ ಸಂದೇಶ ಹೋಗುತ್ತದೆ.',
       },
       {
         key: 'who',
