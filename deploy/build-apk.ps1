@@ -26,6 +26,9 @@ param(
   # Optional Firebase push, so spot checks ring a closed app: the google-services.json of the
   # Firebase project (its Android app is com.smkmc.fieldops_mobile). Keep it outside this folder.
   [string]$GoogleServices = $env:FIELDOPS_GOOGLE_SERVICES,
+  # Optional IT help desk shown in the app. Without them it says to ask the supervisor or ward office.
+  [string]$SupportPhone = '',
+  [string]$SupportEmail = '',
   # Only for a test phone: build without the release key.
   [switch]$AllowDebugKey
 )
@@ -54,13 +57,15 @@ if ($GoogleServices) {
 } else {
   Write-Warning 'No google-services.json: spot checks will not ring while the app is closed.'
 }
+if ($SupportPhone) { $defines += "--dart-define=SUPPORT_PHONE=$SupportPhone" }
+if ($SupportEmail) { $defines += "--dart-define=SUPPORT_EMAIL=$SupportEmail" }
 if ($TileUrl) { $defines += "--dart-define=TILE_URL=$TileUrl" }
 
 Push-Location $app
 try {
   & flutter pub get
   if ($LASTEXITCODE -ne 0) { throw 'flutter pub get failed' }
-  & flutter build apk --release --build-number=$VersionCode --build-name=$VersionName @defines
+  & flutter build apk --release --target-platform=android-arm,android-arm64 --build-number=$VersionCode --build-name=$VersionName @defines
   if ($LASTEXITCODE -ne 0) { throw 'flutter build apk failed' }
 } finally {
   Pop-Location

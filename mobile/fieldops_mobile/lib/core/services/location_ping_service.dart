@@ -16,7 +16,7 @@ import 'gps_accuracy.dart';
 const _pingTask = 'smkmc_location_ping';
 const _syncTask = 'smkmc_outbox_sync';
 
-/// Set while a field shift is checked in: pings are sent only then.
+/// Set while a shift is checked in (field or office): pings are sent only then.
 const _trackingKey = 'tracking_active';
 
 /// Milliseconds since the epoch after which nothing is recorded, checked out or not.
@@ -59,9 +59,9 @@ void workmanagerCallbackDispatcher() {
   });
 }
 
-/// Breadcrumb pings during a field shift (about every 10 minutes) and the
+/// Breadcrumb pings during a shift (about every 10 minutes) and the
 /// tamper watchdog. Pings never decide anything on the phone: the server
-/// checks the geofence and raises OUT_OF_ZONE itself.
+/// checks the ward or office geofence and tells the person and their seniors when they leave.
 class LocationPingService {
   static final LocationPingService _instance = LocationPingService._internal();
   factory LocationPingService() => _instance;
@@ -121,7 +121,7 @@ class LocationPingService {
   OutboxService? get _outbox =>
       Get.isRegistered<OutboxService>() ? Get.find<OutboxService>() : null;
 
-  /// After a field check-in: ping now, then every 10 minutes, in the
+  /// After a check-in: ping now, then every 10 minutes, in the
   /// foreground (timer) and background (Workmanager, every 15 minutes).
   /// Nothing is recorded after [until], even when nobody checks out.
   Future<void> startLiveTracking(DateTime until) async {

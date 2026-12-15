@@ -17,6 +17,11 @@ class Env {
   /// The Android build reads the same define for its manifest (android/app/build.gradle.kts).
   static const bool hasGoogleMaps = String.fromEnvironment('GOOGLE_MAPS_KEY') != '';
 
+  /// IT help desk shown under More > IT Help Desk. Optional: without them the app sends
+  /// people to their supervisor or ward office.
+  static const String supportPhone = String.fromEnvironment('SUPPORT_PHONE');
+  static const String supportEmail = String.fromEnvironment('SUPPORT_EMAIL');
+
   static bool get isConfigured => _apiBaseUrl.isNotEmpty;
 
   static String get apiBaseUrl => _apiBaseUrl.replaceAll(RegExp(r'/+$'), '');

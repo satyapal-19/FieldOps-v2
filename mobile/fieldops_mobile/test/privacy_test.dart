@@ -20,13 +20,13 @@ import 'helpers/fake_adapter.dart';
 
 const _me = '00000000-0000-0000-0000-000000000001';
 
-Map<String, Object?> _state(String status) => {
+Map<String, Object?> _state(String status, {int version = 1}) => {
       'staffId': _me,
       'status': status,
       'needsAnswer': status == 'NONE',
       'hasConsent': status == 'ACCEPTED',
-      'currentVersion': 1,
-      'answeredVersion': status == 'NONE' ? null : 1,
+      'currentVersion': version,
+      'answeredVersion': status == 'NONE' ? null : version,
       'method': status == 'NONE' ? null : 'APP',
       'paperRef': null,
       'decidedAt': status == 'NONE' ? null : '2026-12-14T06:00:00.000Z',
@@ -57,17 +57,19 @@ void main() {
   late FakeAdapter adapter;
   late String stored;
   var online = true;
+  var version = 1;
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     stored = 'NONE';
     online = true;
+    version = 1;
     adapter = FakeAdapter((o) async {
       if (!online) throw DioException(requestOptions: o, type: DioExceptionType.connectionError);
       if (o.path.endsWith('/public/privacy-notice')) return (200, _notice());
       if (o.path.endsWith('/privacy/consents/me')) {
         if (o.method == 'POST') stored = (o.data as Map)['decision'] as String;
-        return (200, _state(stored));
+        return (200, _state(stored, version: version));
       }
       return (503, {'code': 'SERVICE_UNAVAILABLE'});
     });
@@ -115,6 +117,21 @@ void main() {
     await privacy.load();
     expect(privacy.mustAnswer, isFalse);
     expect(privacy.mayCheckIn, isFalse);
+  });
+
+  test('office staff are tracked only after accepting the notice that says so', () async {
+    final auth = Get.find<AuthController>();
+    final privacy = Get.put(PrivacyController());
+    stored = 'ACCEPTED';
+    expect(await privacy.mayTrack(), isTrue); // a field worker, under either notice
+    auth.profile.value = auth.profile.value!.rebuild((b) => b..role = StaffProfileDtoRoleEnum.OFFICE_STAFF);
+    expect(await privacy.mayTrack(), isFalse); // version 1 promised no tracking
+    version = 2;
+    await privacy.load();
+    expect(await privacy.mayTrack(), isTrue);
+    stored = 'WITHDRAWN';
+    await privacy.load();
+    expect(await privacy.mayTrack(), isFalse);
   });
 
   test('offline, the last known answer still holds', () async {

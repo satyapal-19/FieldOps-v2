@@ -13,7 +13,7 @@ part 'location_check_result_dto.g.dart';
 /// Properties:
 /// * [wardId] 
 /// * [inside] - Strictly inside the boundary
-/// * [withinTolerance] - Inside, or within the 25 m edge allowance
+/// * [withinTolerance] - Counts for attendance: the same as inside, as geofences are strict
 /// * [distanceToEdgeMeters] 
 @BuiltValue()
 abstract class LocationCheckResultDto implements Built<LocationCheckResultDto, LocationCheckResultDtoBuilder> {
@@ -24,7 +24,7 @@ abstract class LocationCheckResultDto implements Built<LocationCheckResultDto, L
   @BuiltValueField(wireName: r'inside')
   bool get inside;
 
-  /// Inside, or within the 25 m edge allowance
+  /// Counts for attendance: the same as inside, as geofences are strict
   @BuiltValueField(wireName: r'withinTolerance')
   bool get withinTolerance;
 

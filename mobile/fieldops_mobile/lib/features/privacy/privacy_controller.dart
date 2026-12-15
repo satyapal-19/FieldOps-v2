@@ -41,6 +41,17 @@ class PrivacyController extends GetxController {
   /// False only after a known "no": the server has no face data to match then.
   bool get mayCheckIn => state.value?.hasConsent ?? true;
 
+  /// Notice version 1 promised that office staff are not tracked. Their location is recorded
+  /// only once the server shows a later version and they have accepted it.
+  static const officeTrackingVersion = 2;
+
+  Future<bool> mayTrack() async {
+    if (!_auth.isOfficeStaff) return true;
+    if (state.value == null) await load();
+    final s = state.value;
+    return s != null && s.hasConsent && s.currentVersion >= officeTrackingVersion;
+  }
+
   Future<void> load() async {
     try {
       final fresh = (await _api.privacy.privacyControllerMine()).data!;

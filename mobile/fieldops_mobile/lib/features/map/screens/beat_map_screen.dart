@@ -42,6 +42,7 @@ class BeatMapScreen extends StatefulWidget {
 class _BeatMapScreenState extends State<BeatMapScreen> {
   static const _satelliteKey = 'map_satellite';
   static const _wardsKey = 'map_wards';
+  static const _officeKey = 'map_office';
   static const _tileOverride = String.fromEnvironment('TILE_URL');
   // Sangli city centre, only until the first fix or ward arrives.
   static const _fallbackCentre = LatLng(16.8524, 74.5815);
@@ -50,6 +51,7 @@ class _BeatMapScreenState extends State<BeatMapScreen> {
   final _google = GlobalKey<GoogleSatelliteMapState>();
   final _auth = Get.find<AuthController>();
   WardDto? _ward;
+  OfficeDto? _office; // Office staff: their office instead of a ward.
   List<WardShape> _wards = const [];
   RouteDto? _route;
   Position? _me;
@@ -178,7 +180,7 @@ class _BeatMapScreenState extends State<BeatMapScreen> {
     final (store, pack) = (_store, _pack);
     if (store == null || pack == null) return;
     final boxes = [
-      for (final b in [_ward?.boundary, _auth.homeWard.value?.boundary])
+      for (final b in [_ward?.boundary, _auth.homeWard.value?.boundary, _office?.premises])
         if (b != null) _boxOf(outerRings(b.toMap().map((k, v) => MapEntry(k, v?.value)))),
     ].whereType<List<double>>().toList();
     store.prefetch(planOfflineTiles(
@@ -215,6 +217,7 @@ class _BeatMapScreenState extends State<BeatMapScreen> {
       _route = null; // no shift today yet
     }
     await _loadWards();
+    await _loadOffice();
     final wardId = _route?.shift?.wardId ?? _auth.profile.value?.homeWardId;
     try {
       if (wardId != null) {
@@ -246,7 +249,29 @@ class _BeatMapScreenState extends State<BeatMapScreen> {
     _wards = [for (final w in page.items) if (w.isActive) WardShape.of(w)];
   }
 
-  WardShape? get _own => _ward == null ? null : WardShape.of(_ward!);
+  /// The office of office staff, kept on the phone like the wards.
+  Future<void> _loadOffice() async {
+    final id = _auth.profile.value?.officeId;
+    if (id == null) {
+      _office = null;
+      return;
+    }
+    final api = Get.find<ApiService>();
+    final prefs = await SharedPreferences.getInstance();
+    try {
+      _office = (await api.client.getOfficesApi().officesControllerGet(id: id)).data;
+      if (_office != null) await prefs.setString(_officeKey, api.encode(OfficeDto.serializer, _office!));
+    } catch (_) {
+      final saved = api.decode(OfficeDto.serializer, prefs.getString(_officeKey));
+      _office = saved?.id == id ? saved : null;
+    }
+  }
+
+  WardShape? get _own => switch ((_ward, _office)) {
+        (final ward?, _) => WardShape.of(ward),
+        (_, final office?) => WardShape.office(office),
+        _ => null,
+      };
 
   LatLng? get _here => _me == null ? null : LatLng(_me!.latitude, _me!.longitude);
 
@@ -299,16 +324,14 @@ class _BeatMapScreenState extends State<BeatMapScreen> {
     await _google.currentState?.goTo(here);
   }
 
-  List<List<LatLng>> get _rings {
-    final b = _ward?.boundary;
-    if (b == null) return const [];
-    return outerRings(b.toMap().map((k, v) => MapEntry(k, v?.value)));
-  }
+  List<List<LatLng>> get _rings => _own?.rings ?? const [];
 
   @override
   Widget build(BuildContext context) {
     final route = _route?.points.map((p) => LatLng(p.latitude.toDouble(), p.longitude.toDouble())).toList() ?? [];
-    final wardName = _ward == null ? '' : (AuthController.lang == 'mr' ? _ward!.nameMr : _ward!.name);
+    final mr = AuthController.lang == 'mr';
+    final placeName =
+        (mr ? _ward?.nameMr ?? _office?.nameMr : _ward?.name ?? _office?.name) ?? '';
     // Public OSM under the pack only where the pack has no tiles (a ward or phone outside
     // SMKMC, such as a trial ward). Online only: public tiles are never pre-downloaded.
     final tiles = _tiles;
@@ -331,7 +354,7 @@ class _BeatMapScreenState extends State<BeatMapScreen> {
     final satellite = view == SatelliteView.stored ? _satellitePack : null;
     return Scaffold(
       appBar: AppBar(
-        title: Text(wardName.isEmpty ? 'nav_map'.tr : wardName),
+        title: Text(placeName.isEmpty ? 'nav_map'.tr : placeName),
         actions: [
           IconButton(icon: const Icon(Icons.refresh, color: Colors.white), onPressed: _loading ? null : _load),
         ],

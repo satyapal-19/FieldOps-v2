@@ -157,7 +157,7 @@ Name | Type | Description  | Notes
 
 Your location breadcrumbs (live or from the offline buffer), up to 200 per call
 
-Idempotent by clientUuid. Fixes older than 48 h or more than 2 minutes ahead of server time are rejected. Two outside pings in a row during a ward shift raise OUT_OF_ZONE.
+Idempotent by clientUuid. Fixes older than 48 h or more than 2 minutes ahead of server time are rejected. Leaving the ward or office during a shift raises OUT_OF_ZONE.
 
 ### Example
 ```dart

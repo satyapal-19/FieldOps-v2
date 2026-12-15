@@ -46,7 +46,7 @@ abstract class CreateOfficeDto implements Built<CreateOfficeDto, CreateOfficeDto
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateOfficeDtoBuilder b) => b
-      ..bufferMeters = 100;
+      ..bufferMeters = 0;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<CreateOfficeDto> get serializer => _$CreateOfficeDtoSerializer();

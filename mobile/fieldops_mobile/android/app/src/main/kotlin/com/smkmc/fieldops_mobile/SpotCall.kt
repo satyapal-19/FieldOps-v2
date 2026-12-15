@@ -140,9 +140,53 @@ class SpotCallAlarm : BroadcastReceiver() {
     }
 }
 
+/**
+ * An ordinary notification for an alert: the person left their ward or office, or someone below
+ * them did. It names nobody (the push carries ids only); the app's inbox has the details.
+ */
+object StaffNotice {
+    private const val CHANNEL = "staff_notice_v1"
+
+    fun show(context: Context, data: Map<String, String>) {
+        val texts = context.getSharedPreferences("spot_call", Context.MODE_PRIVATE)
+        fun text(key: String, fallback: String) = texts.getString(key, null) ?: fallback
+        val manager = context.getSystemService(NotificationManager::class.java)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            manager.createNotificationChannel(
+                NotificationChannel(CHANNEL, text("notice_channel", "Messages"), NotificationManager.IMPORTANCE_HIGH)
+            )
+        }
+        // "OUT_OF_ZONE" is for the person who left; their seniors get "ALERT".
+        val own = data["refType"] == "OUT_OF_ZONE"
+        val title = if (own) text("left_title", "You are outside your work area") else text("alert_title", "Staff alert")
+        val body = if (own) text("left_body", "Please go back. Open FieldOps for details.")
+            else text("alert_body", "Open FieldOps to see who and where.")
+        val id = (data["notificationId"] ?: title).hashCode()
+        val open = PendingIntent.getActivity(
+            context,
+            id,
+            Intent(context, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        manager.notify(
+            id,
+            NotificationCompat.Builder(context, CHANNEL)
+                .setSmallIcon(R.drawable.ic_spot_check)
+                .setContentTitle(title)
+                .setContentText(body)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setAutoCancel(true)
+                .setContentIntent(open)
+                .build()
+        )
+    }
+}
+
 /** Firebase wakes the phone with ids only (no names, places or photos). */
 class SpotCallService : FirebaseMessagingService() {
     override fun onMessageReceived(message: RemoteMessage) {
+        if (message.data["kind"] == "ALERT") return StaffNotice.show(this, message.data)
         if (message.data["kind"] != "SPOT_CHECK") return // everything else waits in the inbox
         val id = message.data["refId"] ?: return
         val late = if (message.sentTime > 0) System.currentTimeMillis() - message.sentTime else 0

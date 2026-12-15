@@ -8,6 +8,7 @@ import '../../../core/outbox/outbox_service.dart';
 import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../attendance/controllers/attendance_controller.dart';
+import '../../inbox/inbox_screen.dart';
 import '../../more/screens/attendance_history_screen.dart';
 import '../../more/screens/leave_screen.dart';
 import '../../privacy/privacy_controller.dart';
@@ -177,6 +178,7 @@ class _Header extends StatelessWidget {
               Text(subtitle, style: const TextStyle(color: AppColors.subtle, fontSize: 12)),
           ]),
         ),
+        const InboxBell(),
       ]);
 }
 

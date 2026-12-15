@@ -54,6 +54,11 @@ class AndroidSpotCall implements SpotCall {
         'title': 'spot_check_title'.tr,
         'body': 'spot_check_body'.tr,
         'answer': 'spot_check_answer'.tr,
+        'notice_channel': 'inbox_title'.tr,
+        'left_title': 'left_area_title'.tr,
+        'left_body': 'left_area_body'.tr,
+        'alert_title': 'staff_alert_title'.tr,
+        'alert_body': 'staff_alert_body'.tr,
       });
 
   @override

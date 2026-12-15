@@ -25,7 +25,7 @@ class WardsApi {
 
   const WardsApi(this._dio, this._serializers);
 
-  /// Is a point inside the ward or within the 25 m edge allowance?
+  /// Is a point inside the ward? (strict: no edge allowance)
   /// 
   ///
   /// Parameters:
