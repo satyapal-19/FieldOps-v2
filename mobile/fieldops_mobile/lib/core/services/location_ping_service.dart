@@ -87,12 +87,11 @@ class LocationPingService {
       return;
     }
     if (!await Geolocator.isLocationServiceEnabled()) return; // watchdog records it
-    final pos = await Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.high,
-        timeLimit: Duration(seconds: 20),
-      ),
-    );
+    final pos = await _accurateFix();
+    if (pos == null) {
+      debugPrint('[LocationPingService] no fix within ${livePingMaxAccuracyM.round()} m; ping skipped');
+      return;
+    }
     await outbox.addPing(PingDto((b) => b
       ..clientUuid = _uuid.v4()
       ..latitude = pos.latitude
@@ -101,6 +100,34 @@ class LocationPingService {
       ..isMocked = pos.isMocked
       ..fromOffline = false
       ..recordedAt = pos.timestamp.toUtc()));
+  }
+
+  /// A fix within [livePingMaxAccuracyM], or null. A coarse first fix is not recorded: the GPS
+  /// keeps looking (it usually sharpens within seconds once it has the satellites) for up to
+  /// [livePingSearch]. A coarse location could place someone outside their ward when they are not.
+  static Future<Position?> _accurateFix() async {
+    final done = Completer<Position?>();
+    StreamSubscription<Position>? sub;
+    final timer = Timer(livePingSearch, () {
+      if (!done.isCompleted) done.complete(null);
+    });
+    try {
+      sub = Geolocator.getPositionStream(
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.best),
+      ).listen(
+        (pos) {
+          if (livePingAccurate(pos.accuracy) && !done.isCompleted) done.complete(pos);
+        },
+        onError: (Object e) {
+          debugPrint('[LocationPingService] fix: $e');
+          if (!done.isCompleted) done.complete(null);
+        },
+      );
+      return await done.future;
+    } finally {
+      timer.cancel();
+      await sub?.cancel();
+    }
   }
 
   static TamperEventDto _tamper(

@@ -80,8 +80,8 @@ UPLOAD_MAX_BYTES=2000000
 # NOTIFY_WHATSAPP_URL=
 # NOTIFY_GATEWAY_TOKEN=
 
-# Share of checked-in field staff who get one random spot check per shift (0 = off).
-SPOT_CHECK_DAILY_RATE=0.3
+# Share of checked-in field staff who get one random spot check per shift (1 = every shift, 0 = off).
+SPOT_CHECK_DAILY_RATE=1
 # Inspector proxy punches must scan the worker's rolling QR code (a code sent is always checked).
 COPRESENCE_REQUIRED=false
 

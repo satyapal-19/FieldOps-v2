@@ -27,6 +27,43 @@ export function newRefreshSecret(): string {
   return randomBytes(32).toString('base64url');
 }
 
+/**
+ * The secret that replaces `presented` at a refresh. Derived (keyed), not random, so presenting
+ * the same token twice within the grace window returns the same new token: a phone whose answer
+ * was lost on a weak network, or two parts of the app refreshing at once, end up with one token
+ * instead of being treated as a stolen copy.
+ */
+export function rotatedRefreshSecret(key: string, sessionId: string, presented: string): string {
+  return createHmac('sha256', key).update(`rotate:${sessionId}:${presented}`).digest('base64url');
+}
+
+/** How long the token just replaced may be presented again for the same answer. */
+export const REFRESH_REPLAY_GRACE_SECONDS = 300;
+
+export type RefreshDecision = 'ROTATE' | 'REPLAY' | 'REUSE';
+
+/**
+ * What a presented refresh token gets. ROTATE: it is the current one. REPLAY: it is the one just
+ * replaced, within the grace window, and nothing has rotated since (`expectedCurrentHash`, the
+ * hash of the secret it would rotate to, is still current): answer with that same new token.
+ * Anything else is reuse of an old token, which revokes the session.
+ */
+export function refreshDecision(
+  session: { refreshHash: string; prevRefreshHash: string | null; prevValidUntil: Date | null },
+  presentedHash: string,
+  expectedCurrentHash: string,
+  now: Date,
+): RefreshDecision {
+  if (sameHash(session.refreshHash, presentedHash)) return 'ROTATE';
+  const replay =
+    session.prevRefreshHash !== null &&
+    session.prevValidUntil !== null &&
+    now.getTime() <= session.prevValidUntil.getTime() &&
+    sameHash(session.prevRefreshHash, presentedHash) &&
+    sameHash(session.refreshHash, expectedCurrentHash);
+  return replay ? 'REPLAY' : 'REUSE';
+}
+
 export function formatRefreshToken(sessionId: string, secret: string): string {
   return `${sessionId}.${secret}`;
 }

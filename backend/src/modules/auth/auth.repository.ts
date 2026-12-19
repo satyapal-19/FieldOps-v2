@@ -82,10 +82,17 @@ export class AuthRepository {
   }
 
   /** Swaps the refresh hash only if it is still the one presented. Returns 0 on a race or reuse. */
-  async rotateRefresh(id: string, oldHash: string, newHash: string, at: Date): Promise<number> {
+  /** Replaces the current refresh hash; the old one stays answerable until `prevValidUntil`. */
+  async rotateRefresh(
+    id: string,
+    oldHash: string,
+    newHash: string,
+    at: Date,
+    prevValidUntil: Date,
+  ): Promise<number> {
     const result = await this.sessions.update(
       { id, refreshHash: oldHash, revokedAt: IsNull() },
-      { refreshHash: newHash, lastRefreshedAt: at },
+      { refreshHash: newHash, prevRefreshHash: oldHash, prevValidUntil, lastRefreshedAt: at },
     );
     return result.affected ?? 0;
   }

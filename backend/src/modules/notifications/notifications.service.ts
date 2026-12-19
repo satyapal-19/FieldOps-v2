@@ -111,6 +111,20 @@ export class NotificationsService {
     }
   }
 
+  /** "staffId|refId" pairs that already have a message of `refType`, so a job sends each once. */
+  alreadySent(staffIds: readonly string[], refType: string, refIds: readonly string[]): Promise<Set<string>> {
+    return this.repo.staffWithRef([...new Set(staffIds)], refType, [...new Set(refIds)]);
+  }
+
+  /** Like notify, for a change already saved: a failure is logged and never undoes it. */
+  async tell(staffIds: readonly string[], message: OutgoingMessage): Promise<void> {
+    try {
+      await this.notify(staffIds, message);
+    } catch (error) {
+      this.logger.error({ err: error, refType: message.refType }, 'Could not notify');
+    }
+  }
+
   async inbox(actor: AuthUser, q: InboxQueryDto): Promise<InboxDto> {
     const [items, unreadCount] = await Promise.all([
       this.repo.page(actor.staffId, {

@@ -72,12 +72,19 @@ class InboxController extends GetxController with WidgetsBindingObserver {
     }
   }
 
-  /// Shows the newest unread alert that was not shown yet.
+  /// Alerts and shift notices (check in, check out, shift changed) pop up on any screen.
+  static bool announces(NotificationDto n) =>
+      n.kind == NotificationDtoKindEnum.ALERT ||
+      (n.kind == NotificationDtoKindEnum.SYSTEM && (n.refType?.startsWith('SHIFT_') ?? false));
+
+  /// Shows the newest unread alert or shift notice that was not shown yet.
   void _announce() {
-    final fresh = items
-        .where((n) => n.readAt == null && n.kind == NotificationDtoKindEnum.ALERT && _announced.add(n.id))
-        .toList();
-    if (fresh.isNotEmpty) Notify.alert(titleOf(fresh.first), bodyOf(fresh.first) ?? '');
+    final fresh = items.where((n) => n.readAt == null && announces(n) && _announced.add(n.id)).toList();
+    if (fresh.isEmpty) return;
+    final n = fresh.first;
+    n.kind == NotificationDtoKindEnum.ALERT
+        ? Notify.alert(titleOf(n), bodyOf(n) ?? '')
+        : Notify.info(titleOf(n), bodyOf(n) ?? '');
   }
 
   Future<void> markAllRead() async {

@@ -434,7 +434,7 @@ h1(d, 'Attendance rules you can change')
 table(d, ['Setting', 'Default', 'Meaning'], [
     ['ATTENDANCE_LATE_GRACE_MINUTES', '15', 'On time up to this long after the shift starts'],
     ['ATTENDANCE_HALF_DAY_AFTER_PERCENT', '50', 'Past this share of the shift, a check-in is a half day and no check-in shows ABSENT'],
-    ['SPOT_CHECK_DAILY_RATE', '0.3', 'Share of checked-in field staff who get a random check per shift'],
+    ['SPOT_CHECK_DAILY_RATE', '1', 'Share of checked-in field staff who get a random check per shift (1 = every shift)'],
     ['COPRESENCE_REQUIRED', 'false', 'Whether proxy punches must carry the worker\'s code'],
     ['PING_RETENTION_DAYS', '90', 'How long raw locations are kept'],
     ['REGULARIZATION_REVIEW_HOURS', '24', 'Time to answer an attendance correction before it goes to the next senior'],

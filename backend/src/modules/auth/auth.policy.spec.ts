@@ -7,6 +7,8 @@ import {
   newRefreshSecret,
   parseRefreshToken,
   passwordProblems,
+  refreshDecision,
+  rotatedRefreshSecret,
   sameHash,
   sessionsToEvict,
 } from './auth.policy';
@@ -84,5 +86,33 @@ describe('auth.policy', () => {
     ['a1' + 'x'.repeat(80), 1],
   ])('password %s has %i problem(s)', (pw, count) => {
     expect(passwordProblems(pw, identity)).toHaveLength(count);
+  });
+});
+
+describe('refresh rotation and replay', () => {
+  const key = 'k'.repeat(32);
+  const h = (v: string) => hashSecret(key, 'refresh', v);
+  const now = new Date('2026-12-19T06:00:00Z');
+  const old = 'a'.repeat(43);
+  const next = rotatedRefreshSecret(key, SID, old);
+  const later = new Date(now.getTime() + 60_000);
+
+  it('derives the same well-formed new secret from the same old one', () => {
+    expect(rotatedRefreshSecret(key, SID, old)).toBe(next);
+    expect(rotatedRefreshSecret(key, SID, 'b'.repeat(43))).not.toBe(next);
+    expect(parseRefreshToken(formatRefreshToken(SID, next))).toEqual({ sessionId: SID, secret: next });
+  });
+
+  const afterRotation = { refreshHash: h(next), prevRefreshHash: h(old), prevValidUntil: later };
+
+  it.each([
+    ['the current token rotates', afterRotation, h(next), h(rotatedRefreshSecret(key, SID, next)), now, 'ROTATE'],
+    ['the token just replaced, in the grace window, replays', afterRotation, h(old), h(next), now, 'REPLAY'],
+    ['the token just replaced, after the grace window, is reuse', afterRotation, h(old), h(next), new Date(later.getTime() + 1), 'REUSE'],
+    ['the replaced token after a further rotation is reuse', { ...afterRotation, refreshHash: h('c'.repeat(43)) }, h(old), h(next), now, 'REUSE'],
+    ['an unknown token is reuse', afterRotation, h('d'.repeat(43)), h(next), now, 'REUSE'],
+    ['no previous token: reuse', { refreshHash: h(next), prevRefreshHash: null, prevValidUntil: null }, h(old), h(next), now, 'REUSE'],
+  ] as const)('%s', (_name, session, presented, expected, at, decision) => {
+    expect(refreshDecision(session, presented, expected, at)).toBe(decision);
   });
 });

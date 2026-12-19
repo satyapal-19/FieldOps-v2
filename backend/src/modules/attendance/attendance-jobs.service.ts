@@ -16,6 +16,14 @@ import { ShiftsService } from '../shifts/shifts.service';
 import type { Staff } from '../staff/entities/staff.entity';
 import { StaffService } from '../staff/staff.service';
 import { HolidaysService } from '../holidays/holidays.service';
+import { NotificationsService } from '../notifications/notifications.service';
+import {
+  SHIFT_NOTICE,
+  signInReminder,
+  signInReminderDue,
+  signOutReminder,
+  signOutReminderDue,
+} from '../shifts/shift-notices.policy';
 import { FaceEnrolmentService } from '../face/face-enrolment.service';
 import { ConsentRecords } from '../privacy/consent-records';
 import { newAttendanceLog } from './attendance-log.factory';
@@ -105,6 +113,7 @@ export class AttendanceJobsService {
     private readonly leave: LeaveService,
     private readonly holidays: HolidaysService,
     private readonly alerts: AlertsService,
+    private readonly notifications: NotificationsService,
     private readonly enrolment: FaceEnrolmentService,
     private readonly consents: ConsentRecords,
     private readonly config: AppConfig,
@@ -332,6 +341,75 @@ export class AttendanceJobsService {
       }
     }
     return `flagged ${raised} people`;
+  }
+
+  // ------------------------------------------------------------ Shift reminders (every 5 min)
+
+  /**
+   * Reminds each person to mark attendance as their shift starts (if they have not), and to check
+   * out as it ends (if they are still checked in). Once per shift: the inbox is the record of
+   * what was sent. Not for anyone on leave, with an approved correction, or off that day.
+   */
+  async remindShifts(): Promise<string> {
+    const now = this.clock.now();
+    const unplaced = await this.unplacedStaff();
+    let signIn = 0;
+    // Yesterday too: a night shift that started then is still running.
+    for (const date of dayCloseDates(now).slice(-2)) {
+      const expected = await this.expectedOn(date, unplaced);
+      const logged = new Set((await this.attendance.findForDate(date)).map((l) => l.staffId));
+      const waiting = [...expected.keys()].filter((id) => !logged.has(id));
+      if (waiting.length === 0) continue;
+      const people = await this.staff.findByIds(waiting);
+      const shifts = await this.shifts.shiftsFor(people, date);
+      const due = people.filter((p) => {
+        const shift = shifts.get(p.id);
+        return shift && signInReminderDue(shift.startsAt, now);
+      });
+      if (due.length === 0) continue;
+      const leave = await this.leave.staffOnLeave(date);
+      const corrected = new Set(
+        (await this.leave.approvedRegularizations(date, date)).map((r) => r.staffId),
+      );
+      const off = (await this.holidays.isHoliday(date)) || isWeeklyOff(date);
+      const sent = await this.notifications.alreadySent(
+        due.map((p) => p.id),
+        SHIFT_NOTICE.SIGN_IN,
+        [date],
+      );
+      const byTime = new Map<string, string[]>();
+      for (const person of due) {
+        if (leave.has(person.id) || corrected.has(person.id)) continue;
+        if (!expected.get(person.id)!.wardId && off) continue;
+        if (sent.has(`${person.id}|${date}`)) continue;
+        const start = shifts.get(person.id)!.startTime;
+        byTime.set(start, [...(byTime.get(start) ?? []), person.id]);
+      }
+      for (const [start, ids] of byTime) {
+        await this.notifications.tell(ids, signInReminder(date, start));
+        signIn += ids.length;
+      }
+    }
+
+    const open = (await this.attendance.findOpen(istDate(now))).filter((l) => l.checkinAt);
+    const people = await this.peopleOf(open);
+    const shiftOf = await this.shiftsOf(open, people);
+    const ending = open.filter((l) => {
+      const shift = shiftOf.get(l.id);
+      return shift && signOutReminderDue(shift.endsAt, now);
+    });
+    const sentOut = await this.notifications.alreadySent(
+      ending.map((l) => l.staffId),
+      SHIFT_NOTICE.SIGN_OUT,
+      ending.map((l) => l.id),
+    );
+    let signOut = 0;
+    for (const log of ending) {
+      if (sentOut.has(`${log.staffId}|${log.id}`)) continue;
+      await this.notifications.tell([log.staffId], signOutReminder(log.id, shiftOf.get(log.id)!.endTime));
+      signOut++;
+    }
+    return `reminded ${signIn} to check in, ${signOut} to check out`;
   }
 
   /** Who is expected without a placement row: office staff, and ward inspectors in their ward. */

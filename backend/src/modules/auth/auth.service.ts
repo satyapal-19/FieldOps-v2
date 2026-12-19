@@ -24,6 +24,9 @@ import {
   hashSecret,
   newRefreshSecret,
   parseRefreshToken,
+  REFRESH_REPLAY_GRACE_SECONDS,
+  refreshDecision,
+  rotatedRefreshSecret,
   passwordProblems,
   sameHash,
   sessionsToEvict,
@@ -250,12 +253,21 @@ export class AuthService {
     }
 
     const presented = this.refreshHash(parsed.secret);
-    const newSecret = newRefreshSecret();
-    const rotated = sameHash(session.refreshHash, presented)
-      ? await this.repo.rotateRefresh(session.id, presented, this.refreshHash(newSecret), now)
-      : 0;
+    const newSecret = rotatedRefreshSecret(this.config.auth.refreshSecret, session.id, parsed.secret);
+    const newHash = this.refreshHash(newSecret);
+    const decision = refreshDecision(session, presented, newHash, now);
+    const answered =
+      decision === 'REPLAY' ||
+      (decision === 'ROTATE' &&
+        (await this.repo.rotateRefresh(
+          session.id,
+          presented,
+          newHash,
+          now,
+          new Date(now.getTime() + REFRESH_REPLAY_GRACE_SECONDS * 1000),
+        )) > 0);
 
-    if (rotated === 0) {
+    if (!answered) {
       await this.uow.run(async (tx) => {
         await this.repo.revokeSession(session.id, now, 'REFRESH_REUSE', tx);
         await this.audit.write(tx, {
@@ -385,6 +397,8 @@ export class AuthService {
       ip: ctx?.ip ?? null,
       createdAt: now,
       lastRefreshedAt: null,
+      prevRefreshHash: null,
+      prevValidUntil: null,
       expiresAt: new Date(now.getTime() + settings.refreshTtlDays * 86_400_000),
       revokedAt: null,
       revokeReason: null,

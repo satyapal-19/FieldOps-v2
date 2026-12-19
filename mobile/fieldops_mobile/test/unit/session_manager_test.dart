@@ -63,6 +63,28 @@ void main() {
     expect((await mgr.refresh(staleAccessToken: 'a1'))!.accessToken, 'a2');
   });
 
+  test('uses tokens the background job refreshed instead of replaying the old refresh token', () async {
+    await mgr.save(session('a1', accessLeft: Duration.zero));
+    // The background isolate has its own manager and refreshed through the same keystore.
+    final background = SessionManager(storage: store, now: () => t0);
+    await background.save(session('a2'));
+    mgr.refresher = (_) async => throw StateError('no refresh expected');
+    expect(await mgr.accessToken(), 'a2');
+  });
+
+  test('a refresh starts from the stored refresh token, not a stale copy in memory', () async {
+    await mgr.save(session('a1', accessLeft: Duration.zero));
+    await SessionManager(storage: store, now: () => t0)
+        .save(session('a2', accessLeft: Duration.zero));
+    mgr.refresher = (rt) async {
+      calls++;
+      expect(rt, 'r-a2');
+      return session('a3');
+    };
+    expect((await mgr.refresh())!.accessToken, 'a3');
+    expect(calls, 1);
+  });
+
   test('a refused refresh clears the session and reports it', () async {
     await mgr.save(session('a1', accessLeft: Duration.zero));
     var expired = 0;

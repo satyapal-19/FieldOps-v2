@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { NotificationsModule } from '../notifications/notifications.module';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AlertsModule } from '../alerts/alerts.module';
 import { FaceModule } from '../face/face.module';
@@ -54,6 +55,7 @@ import { TrackingService } from './tracking.service';
     FaceModule,
     ConsentRecordsModule,
     AlertsModule,
+    NotificationsModule,
   ],
   controllers: [AttendanceController, PlacementsController, RouteController, ReportsController],
   providers: [

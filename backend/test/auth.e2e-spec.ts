@@ -192,12 +192,21 @@ describe('Auth and roles (e2e)', () => {
         .expect(200);
       expect(second.body.refreshToken).not.toBe(first.body.refreshToken);
 
+      // A lost answer or a second part of the app refreshing at once: the same token again,
+      // a moment later, gets the same new refresh token instead of signing the person out.
+      const retry = await http.post('/api/v1/auth/refresh').send({ refreshToken: first.body.refreshToken }).expect(200);
+      expect(retry.body.refreshToken).toBe(second.body.refreshToken);
+
+      const third = await http
+        .post('/api/v1/auth/refresh')
+        .send({ refreshToken: second.body.refreshToken })
+        .expect(200);
       // The new access token works...
-      await http.get('/api/v1/auth/me').set('Authorization', `Bearer ${second.body.accessToken}`).expect(200);
-      // ...until the old refresh token is replayed, which kills the whole session.
+      await http.get('/api/v1/auth/me').set('Authorization', `Bearer ${third.body.accessToken}`).expect(200);
+      // ...until a token older than the last rotation is replayed, which kills the whole session.
       const replay = await http.post('/api/v1/auth/refresh').send({ refreshToken: first.body.refreshToken }).expect(401);
       expect(replay.body.code).toBe('AUTH_SESSION_REVOKED');
-      await http.get('/api/v1/auth/me').set('Authorization', `Bearer ${second.body.accessToken}`).expect(401);
+      await http.get('/api/v1/auth/me').set('Authorization', `Bearer ${third.body.accessToken}`).expect(401);
     });
 
     it('stops an access token working after logout', async () => {

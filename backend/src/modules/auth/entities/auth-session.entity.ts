@@ -17,6 +17,13 @@ export class AuthSession {
   @Column({ name: 'refresh_hash', type: varcharType(), length: 64 })
   refreshHash: string;
 
+  /** HMAC of the secret just replaced: presented again before `prevValidUntil`, it gets the same answer. */
+  @Column({ name: 'prev_refresh_hash', type: varcharType(), length: 64, nullable: true })
+  prevRefreshHash: string | null;
+
+  @Column({ name: 'prev_valid_until', type: timestampType(), nullable: true })
+  prevValidUntil: Date | null;
+
   /** OTP, PASSWORD or TEST. */
   @Column({ type: varcharType(), length: 10 })
   method: string;

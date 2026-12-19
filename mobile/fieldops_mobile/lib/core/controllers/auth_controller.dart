@@ -22,6 +22,15 @@ class AuthController extends GetxController {
   static const _wardKey = 'cached_ward_v2';
   static const _deviceKey = 'device_id';
 
+  /// The app version that signed in. A sign-in lasts until the server's 30-day expiry, a
+  /// sign-out from the office, or the next app update, whichever comes first.
+  static const _signedInVersionKey = 'signed_in_version_code';
+
+  /// True when this install was updated since the person signed in (owner decision, 19 Dec 2026:
+  /// the sign-in code is asked once per phone, then again only after an update, a remote
+  /// sign-out or the 30-day expiry). A sign-in from before this rule counts as an older version.
+  static bool signInAgainAfterUpdate(int? signedInWith, int current) => signedInWith != current;
+
   final _localAuth = LocalAuthentication();
 
   ApiService get _api => Get.find<ApiService>();
@@ -60,6 +69,10 @@ class AuthController extends GetxController {
       return;
     }
     final prefs = await SharedPreferences.getInstance();
+    if (signInAgainAfterUpdate(prefs.getInt(_signedInVersionKey), Env.versionCode)) {
+      await signOut();
+      return;
+    }
     profile.value = _api.decode(StaffProfileDto.serializer, prefs.getString(_profileKey));
     homeWard.value = _api.decode(WardDto.serializer, prefs.getString(_wardKey));
     isAuthenticated.value = true;
@@ -132,6 +145,7 @@ class AuthController extends GetxController {
 
   Future<void> _startSession(SessionTokensDto tokens) async {
     await _api.session.save(ApiService.sessionFromTokens(tokens));
+    await (await SharedPreferences.getInstance()).setInt(_signedInVersionKey, Env.versionCode);
     await _setProfile(tokens.staff);
     isAuthenticated.value = true;
 
@@ -226,6 +240,7 @@ class AuthController extends GetxController {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_profileKey);
     await prefs.remove(_wardKey);
+    await prefs.remove(_signedInVersionKey);
     profile.value = null;
     homeWard.value = null;
     isAuthenticated.value = false;

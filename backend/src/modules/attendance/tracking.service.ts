@@ -29,7 +29,7 @@ import type {
 import type { AttendanceLog } from './entities/attendance-log.entity';
 import type { LocationPing } from './entities/location-ping.entity';
 import type { TamperEvent } from './entities/tamper-event.entity';
-import { isStationary } from './geo.policy';
+import { isStationary, pingAccurateEnough } from './geo.policy';
 import { TrackingRepository } from './tracking.repository';
 
 type Geofence = (point: GeoPoint) => LocationCheck;
@@ -73,6 +73,10 @@ export class TrackingService {
       seen.add(p.clientUuid);
       if (!pingTimeAcceptable(new Date(p.recordedAt), now)) {
         rejected.push({ clientUuid: p.clientUuid, reason: 'TIME_OUT_OF_RANGE' });
+        return false;
+      }
+      if (!pingAccurateEnough(p.accuracyM)) {
+        rejected.push({ clientUuid: p.clientUuid, reason: 'INACCURATE' });
         return false;
       }
       return true;

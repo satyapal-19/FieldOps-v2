@@ -142,7 +142,7 @@ describe('validateEnv', () => {
     expect(() => validateEnv({ ...base, NODE_ENV: 'development', FCM_PROJECT_ID: 'smkc' })).toThrow(
       /FCM_CLIENT_EMAIL/,
     );
-    expect(validateEnv({ ...base, NODE_ENV: 'development' }).SPOT_CHECK_DAILY_RATE).toBe(0.3);
+    expect(validateEnv({ ...base, NODE_ENV: 'development' }).SPOT_CHECK_DAILY_RATE).toBe(1);
     expect(() =>
       validateEnv({ ...base, NODE_ENV: 'development', SPOT_CHECK_DAILY_RATE: '2' }),
     ).toThrow(/SPOT_CHECK_DAILY_RATE/);
