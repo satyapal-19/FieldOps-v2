@@ -2,6 +2,7 @@
  * Face enrolment endpoints with a fake engine. ONNX Runtime cannot run inside Jest's sandbox
  * (typed arrays cross realms), so the real models are exercised by scripts/face-smoke.mjs.
  */
+import { PRIVACY_NOTICE_VERSION } from '../src/modules/privacy/privacy-notice';
 import { randomUUID } from 'node:crypto';
 import { FaceEngine, type FaceAnalysis } from '../src/modules/face/local/local-face.verifier';
 import type { Staff } from '../src/modules/staff/entities/staff.entity';
@@ -57,7 +58,7 @@ describe('face enrolment (e2e)', () => {
     http
       .post('/api/v1/privacy/consents/me')
       .set('Authorization', tok[key])
-      .send({ clientUuid: randomUUID(), noticeVersion: 1, decision: 'ACCEPTED', language: 'mr' })
+      .send({ clientUuid: randomUUID(), noticeVersion: PRIVACY_NOTICE_VERSION, decision: 'ACCEPTED', language: 'mr' })
       .expect(200);
 
   const post = (who: string, body: Record<string, unknown>) =>

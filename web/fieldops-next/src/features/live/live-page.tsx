@@ -10,7 +10,7 @@ import { useMe } from '@/features/shell/use-me';
 import { useLocale, type Bilingual } from '@/shared/i18n/locale';
 import { istTime } from '@/shared/ist';
 import { useStaffNames } from '@/shared/lookups/use-staff-names';
-import { useWards } from '@/shared/lookups/use-wards';
+import { useOffices, useWards } from '@/shared/lookups/use-wards';
 import type { LiveMarker, WardShape } from '@/shared/map/live-map';
 import { polygonRing } from '@/shared/map/tiles';
 import { Badge, type Tone } from '@/shared/ui/badge';
@@ -40,6 +40,7 @@ export function LivePage() {
   const role = useRole();
   const me = useMe();
   const { wards, wardName } = useWards();
+  const { offices } = useOffices();
   const [wardId, setWardId] = useState('');
   const L = (en: string, mr: string) => pick({ en, mr });
 
@@ -60,8 +61,17 @@ export function LivePage() {
         .flatMap((w) => {
           const ring = polygonRing(w.boundary);
           return ring ? [{ id: w.id, label: `${w.code} · ${pick({ en: w.name, mr: w.nameMr })}`, ring }] : [];
-        }),
-    [wards, shownWard, pick],
+        })
+        // Offices belong to no ward: shown on the whole-city view.
+        .concat(
+          offices
+            .filter((o) => o.isActive && !shownWard)
+            .flatMap((o) => {
+              const ring = polygonRing(o.premises);
+              return ring ? [{ id: o.id, label: pick({ en: o.name, mr: o.nameMr }), ring, office: true }] : [];
+            }),
+        ),
+    [wards, offices, shownWard, pick],
   );
   const markers: LiveMarker[] = items
     .filter((p) => p.latitude !== null && p.longitude !== null)

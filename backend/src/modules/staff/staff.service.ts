@@ -41,6 +41,20 @@ export class StaffService {
     return rows[0] ?? null;
   }
 
+  /** Everyone above a person in the reporting line who is active, nearest first, up to the administrator. */
+  async findSeniors(id: string): Promise<Staff[]> {
+    const seniors: Staff[] = [];
+    const seen = new Set([id]);
+    let next = (await this.staff.findById(id))?.reportsToId ?? null;
+    while (next && !seen.has(next)) {
+      seen.add(next);
+      const senior = await this.staff.findById(next);
+      if (senior && Boolean(Number(senior.isActive))) seniors.push(senior);
+      next = senior?.reportsToId ?? null;
+    }
+    return seniors;
+  }
+
   insert(staff: Staff, tx?: EntityManager): Promise<void> {
     return this.staff.insert(staff, tx);
   }

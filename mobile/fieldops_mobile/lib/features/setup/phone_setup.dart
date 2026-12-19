@@ -122,8 +122,8 @@ class PhoneSetupController extends GetxController with WidgetsBindingObserver {
       locationOk.value == false ||
       ringOk.value == false || (needsMakerStep && !makerDone.value);
 
-  /// Only field staff send their location.
-  bool get applies => _auth.staffId != null && !_auth.isOfficeStaff && !_auth.isAdmin;
+  /// Everyone who checks in sends their location; administrators do not.
+  bool get applies => _auth.staffId != null && !_auth.isAdmin;
 
   @override
   void onInit() {

@@ -174,7 +174,7 @@ Class | Method | HTTP request | Description
 [*TilesApi*](doc/TilesApi.md) | [**tilesControllerTile**](doc/TilesApi.md#tilescontrollertile) | **GET** /api/v1/tiles/{z}/{x}/{y}.png | One map tile from the offline pack (404 when not in the pack)
 [*UploadsApi*](doc/UploadsApi.md) | [**uploadsControllerGet**](doc/UploadsApi.md#uploadscontrollerget) | **GET** /api/v1/uploads/{id} | A photo, for its uploader and the people who review their work
 [*UploadsApi*](doc/UploadsApi.md) | [**uploadsControllerUpload**](doc/UploadsApi.md#uploadscontrollerupload) | **POST** /api/v1/uploads | Upload a photo (task evidence); returns the key to send as photoKey
-[*WardsApi*](doc/WardsApi.md) | [**wardsControllerCheckLocation**](doc/WardsApi.md#wardscontrollerchecklocation) | **POST** /api/v1/wards/{id}/location-check | Is a point inside the ward or within the 25 m edge allowance?
+[*WardsApi*](doc/WardsApi.md) | [**wardsControllerCheckLocation**](doc/WardsApi.md#wardscontrollerchecklocation) | **POST** /api/v1/wards/{id}/location-check | Is a point inside the ward? (strict: no edge allowance)
 [*WardsApi*](doc/WardsApi.md) | [**wardsControllerCreate**](doc/WardsApi.md#wardscontrollercreate) | **POST** /api/v1/wards | Create a ward (ADMIN)
 [*WardsApi*](doc/WardsApi.md) | [**wardsControllerGet**](doc/WardsApi.md#wardscontrollerget) | **GET** /api/v1/wards/{id} | Get one ward with its boundary
 [*WardsApi*](doc/WardsApi.md) | [**wardsControllerList**](doc/WardsApi.md#wardscontrollerlist) | **GET** /api/v1/wards | List wards (paged, by code)

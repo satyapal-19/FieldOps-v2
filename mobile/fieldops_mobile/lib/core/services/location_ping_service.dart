@@ -16,7 +16,7 @@ import 'gps_accuracy.dart';
 const _pingTask = 'smkmc_location_ping';
 const _syncTask = 'smkmc_outbox_sync';
 
-/// Set while a field shift is checked in: pings are sent only then.
+/// Set while a shift is checked in (field or office): pings are sent only then.
 const _trackingKey = 'tracking_active';
 
 /// Milliseconds since the epoch after which nothing is recorded, checked out or not.
@@ -59,9 +59,9 @@ void workmanagerCallbackDispatcher() {
   });
 }
 
-/// Breadcrumb pings during a field shift (about every 10 minutes) and the
+/// Breadcrumb pings during a shift (about every 10 minutes) and the
 /// tamper watchdog. Pings never decide anything on the phone: the server
-/// checks the geofence and raises OUT_OF_ZONE itself.
+/// checks the ward or office geofence and tells the person and their seniors when they leave.
 class LocationPingService {
   static final LocationPingService _instance = LocationPingService._internal();
   factory LocationPingService() => _instance;
@@ -87,12 +87,11 @@ class LocationPingService {
       return;
     }
     if (!await Geolocator.isLocationServiceEnabled()) return; // watchdog records it
-    final pos = await Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.high,
-        timeLimit: Duration(seconds: 20),
-      ),
-    );
+    final pos = await _accurateFix();
+    if (pos == null) {
+      debugPrint('[LocationPingService] no fix within ${livePingMaxAccuracyM.round()} m; ping skipped');
+      return;
+    }
     await outbox.addPing(PingDto((b) => b
       ..clientUuid = _uuid.v4()
       ..latitude = pos.latitude
@@ -101,6 +100,34 @@ class LocationPingService {
       ..isMocked = pos.isMocked
       ..fromOffline = false
       ..recordedAt = pos.timestamp.toUtc()));
+  }
+
+  /// A fix within [livePingMaxAccuracyM], or null. A coarse first fix is not recorded: the GPS
+  /// keeps looking (it usually sharpens within seconds once it has the satellites) for up to
+  /// [livePingSearch]. A coarse location could place someone outside their ward when they are not.
+  static Future<Position?> _accurateFix() async {
+    final done = Completer<Position?>();
+    StreamSubscription<Position>? sub;
+    final timer = Timer(livePingSearch, () {
+      if (!done.isCompleted) done.complete(null);
+    });
+    try {
+      sub = Geolocator.getPositionStream(
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.best),
+      ).listen(
+        (pos) {
+          if (livePingAccurate(pos.accuracy) && !done.isCompleted) done.complete(pos);
+        },
+        onError: (Object e) {
+          debugPrint('[LocationPingService] fix: $e');
+          if (!done.isCompleted) done.complete(null);
+        },
+      );
+      return await done.future;
+    } finally {
+      timer.cancel();
+      await sub?.cancel();
+    }
   }
 
   static TamperEventDto _tamper(
@@ -121,7 +148,7 @@ class LocationPingService {
   OutboxService? get _outbox =>
       Get.isRegistered<OutboxService>() ? Get.find<OutboxService>() : null;
 
-  /// After a field check-in: ping now, then every 10 minutes, in the
+  /// After a check-in: ping now, then every 10 minutes, in the
   /// foreground (timer) and background (Workmanager, every 15 minutes).
   /// Nothing is recorded after [until], even when nobody checks out.
   Future<void> startLiveTracking(DateTime until) async {

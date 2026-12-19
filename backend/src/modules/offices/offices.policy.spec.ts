@@ -27,19 +27,14 @@ describe('offices.policy', () => {
     });
   });
 
-  it('accepts a point about 60 m outside (within the 100 m buffer)', () => {
-    const r = checkLocationAtOffice(premises, { latitude: 16.85625, longitude: 74.5828 });
-    expect(r.inside).toBe(false);
-    expect(r.withinTolerance).toBe(true);
-  });
-
-  it('rejects a point about 200 m outside', () => {
-    const r = checkLocationAtOffice(premises, { latitude: 16.8575, longitude: 74.5828 });
-    expect(r.withinTolerance).toBe(false);
+  it('rejects a point just outside', () => {
+    const r = checkLocationAtOffice(premises, { latitude: 16.85572, longitude: 74.5828 });
+    expect(r).toMatchObject({ inside: false, withinTolerance: false });
   });
 
   it('honours a custom buffer', () => {
     const p = { latitude: 16.85625, longitude: 74.5828 };
     expect(checkLocationAtOffice(premises, p, 25).withinTolerance).toBe(false);
+    expect(checkLocationAtOffice(premises, p, 100).withinTolerance).toBe(true);
   });
 });

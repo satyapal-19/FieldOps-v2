@@ -335,7 +335,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Is a point inside the ward or within the 25 m edge allowance? */
+        /** Is a point inside the ward? (strict: no edge allowance) */
         post: operations["WardsController_checkLocation"];
         delete?: never;
         options?: never;
@@ -1211,7 +1211,7 @@ export interface paths {
         put?: never;
         /**
          * Your location breadcrumbs (live or from the offline buffer), up to 200 per call
-         * @description Idempotent by clientUuid. Fixes older than 48 h or more than 2 minutes ahead of server time are rejected. Two outside pings in a row during a ward shift raise OUT_OF_ZONE.
+         * @description Idempotent by clientUuid. Fixes older than 48 h or more than 2 minutes ahead of server time are rejected. Leaving the ward or office during a shift raises OUT_OF_ZONE.
          */
         post: operations["AttendanceController_pings"];
         delete?: never;
@@ -2148,7 +2148,7 @@ export interface components {
             wardId: string;
             /** @description Strictly inside the boundary */
             inside: boolean;
-            /** @description Inside, or within the 25 m edge allowance */
+            /** @description Counts for attendance: the same as inside, as geofences are strict */
             withinTolerance: boolean;
             /** @example 11.1 */
             distanceToEdgeMeters: number;
@@ -2224,7 +2224,7 @@ export interface components {
             premises: {
                 [key: string]: unknown;
             };
-            /** @default 100 */
+            /** @default 0 */
             bufferMeters: number;
         };
         UpdateOfficeDto: {

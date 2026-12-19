@@ -41,6 +41,13 @@ export class AttendanceScheduler {
     );
   }
 
+  @Cron('0 1-59/5 * * * *', { name: 'attendance-shift-reminders' })
+  shiftReminders(): Promise<void> {
+    return this.run('shift-reminders', slotKey(this.clock.now(), 5), 4, () =>
+      this.jobs.remindShifts(),
+    );
+  }
+
   @Cron('0 10,40 * * * *', { name: 'attendance-day-close' })
   dayClose(): Promise<void> {
     return this.run('day-close', slotKey(this.clock.now(), 30), 25, () => this.jobs.closeDays());

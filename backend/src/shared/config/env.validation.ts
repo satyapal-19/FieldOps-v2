@@ -295,8 +295,8 @@ const schema = Joi.object<Env>({
     .uri({ scheme: ['https', 'http'] })
     .optional(),
   NOTIFY_GATEWAY_TOKEN: Joi.string().optional(),
-  // Share of checked-in field staff who get one random spot check per shift (0 = off).
-  SPOT_CHECK_DAILY_RATE: Joi.number().min(0).max(1).default(0.3),
+  // Share of checked-in field staff who get one random spot check per shift (1 = every shift, 0 = off).
+  SPOT_CHECK_DAILY_RATE: Joi.number().min(0).max(1).default(1),
   // Proxy punches must carry the worker's rolling QR code (off for the pilot; a code sent is always checked).
   COPRESENCE_REQUIRED: Joi.boolean().default(false),
   // How shift times turn into marks: on time up to the grace, a half day past the percent.

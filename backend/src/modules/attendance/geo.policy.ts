@@ -43,3 +43,15 @@ export function routeLengthMeters(points: GeoPoint[]): number {
   }
   return Math.round(total);
 }
+
+/** Live-tracking pings less accurate than this are refused (the phone looks again for a better fix). */
+export const PING_MAX_ACCURACY_M = 50;
+
+/**
+ * Whether a live-tracking ping is accurate enough to record. A coarse fix could place someone
+ * outside their ward or office when they are inside it, and raise a false leaving alert. An
+ * unknown accuracy is accepted, as older app builds sent none.
+ */
+export function pingAccurateEnough(accuracyM: number | null | undefined): boolean {
+  return accuracyM === null || accuracyM === undefined || accuracyM <= PING_MAX_ACCURACY_M;
+}

@@ -3,7 +3,7 @@ import 'package:latlong2/latlong.dart';
 
 import 'geojson.dart';
 
-/// One ward as the map draws it.
+/// One ward, or the person's office, as the map draws it.
 class WardShape {
   final String id;
   final String code;
@@ -15,6 +15,12 @@ class WardShape {
         id: w.id,
         code: w.code,
         rings: outerRings(w.boundary.toMap().map((k, v) => MapEntry(k, v?.value))),
+      );
+
+  factory WardShape.office(OfficeDto o) => WardShape(
+        id: o.id,
+        code: o.code,
+        rings: outerRings(o.premises.toMap().map((k, v) => MapEntry(k, v?.value))),
       );
 
   bool contains(LatLng p) => rings.any((r) => _inside(r, p));

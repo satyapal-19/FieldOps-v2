@@ -77,7 +77,7 @@ export class WardsController {
 
   @Post(':id/location-check')
   @HttpCode(200)
-  @ApiOperation({ summary: 'Is a point inside the ward or within the 25 m edge allowance?' })
+  @ApiOperation({ summary: 'Is a point inside the ward? (strict: no edge allowance)' })
   @ApiOkResponse({ type: LocationCheckResultDto })
   @ApiNotFoundResponse({ type: ProblemDetailsDto })
   checkLocation(

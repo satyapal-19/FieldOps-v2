@@ -1,4 +1,4 @@
-import { distanceMeters, isStationary, routeLengthMeters } from './geo.policy';
+import { distanceMeters, isStationary, pingAccurateEnough, routeLengthMeters } from './geo.policy';
 
 const p = (latitude: number, longitude: number) => ({ latitude, longitude });
 
@@ -27,5 +27,18 @@ describe('geo policy', () => {
     expect(routeLengthMeters(walk)).toBe(222);
     const jitter = [p(16.855, 74.585), p(16.85508, 74.585), p(16.855, 74.585), p(16.85508, 74.585)];
     expect(routeLengthMeters(jitter)).toBe(0);
+  });
+});
+
+describe('pingAccurateEnough', () => {
+  it.each([
+    [3, true],
+    [50, true],
+    [50.1, false],
+    [400, false],
+    [null, true],
+    [undefined, true],
+  ])('%p m -> %p', (accuracy, expected) => {
+    expect(pingAccurateEnough(accuracy)).toBe(expected);
   });
 });

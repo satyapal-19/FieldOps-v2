@@ -204,7 +204,7 @@ export async function insertOffice(
     nameMr: `कार्यालय ${code}`,
     zone: 'SANGLI',
     premisesGeojson: JSON.stringify(premises),
-    bufferMeters: 100,
+    bufferMeters: 0,
     isActive: true,
     version: 1,
     createdAt: now,

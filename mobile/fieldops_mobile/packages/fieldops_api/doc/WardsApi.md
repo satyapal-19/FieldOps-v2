@@ -9,7 +9,7 @@ All URIs are relative to *http://localhost*
 
 Method | HTTP request | Description
 ------------- | ------------- | -------------
-[**wardsControllerCheckLocation**](WardsApi.md#wardscontrollerchecklocation) | **POST** /api/v1/wards/{id}/location-check | Is a point inside the ward or within the 25 m edge allowance?
+[**wardsControllerCheckLocation**](WardsApi.md#wardscontrollerchecklocation) | **POST** /api/v1/wards/{id}/location-check | Is a point inside the ward? (strict: no edge allowance)
 [**wardsControllerCreate**](WardsApi.md#wardscontrollercreate) | **POST** /api/v1/wards | Create a ward (ADMIN)
 [**wardsControllerGet**](WardsApi.md#wardscontrollerget) | **GET** /api/v1/wards/{id} | Get one ward with its boundary
 [**wardsControllerList**](WardsApi.md#wardscontrollerlist) | **GET** /api/v1/wards | List wards (paged, by code)
@@ -19,7 +19,7 @@ Method | HTTP request | Description
 # **wardsControllerCheckLocation**
 > LocationCheckResultDto wardsControllerCheckLocation(id, locationCheckDto)
 
-Is a point inside the ward or within the 25 m edge allowance?
+Is a point inside the ward? (strict: no edge allowance)
 
 ### Example
 ```dart

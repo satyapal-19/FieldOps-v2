@@ -1699,7 +1699,7 @@
             "bearer": []
           }
         ],
-        "summary": "Is a point inside the ward or within the 25 m edge allowance?",
+        "summary": "Is a point inside the ward? (strict: no edge allowance)",
         "tags": [
           "wards"
         ]
@@ -6923,7 +6923,7 @@
     },
     "/api/v1/attendance/pings": {
       "post": {
-        "description": "Idempotent by clientUuid. Fixes older than 48 h or more than 2 minutes ahead of server time are rejected. Two outside pings in a row during a ward shift raise OUT_OF_ZONE.",
+        "description": "Idempotent by clientUuid. Fixes older than 48 h or more than 2 minutes ahead of server time are rejected. Leaving the ward or office during a shift raises OUT_OF_ZONE.",
         "operationId": "AttendanceController_pings",
         "parameters": [],
         "requestBody": {
@@ -10001,7 +10001,7 @@
           },
           "withinTolerance": {
             "type": "boolean",
-            "description": "Inside, or within the 25 m edge allowance"
+            "description": "Counts for attendance: the same as inside, as geofences are strict"
           },
           "distanceToEdgeMeters": {
             "type": "number",
@@ -10168,7 +10168,7 @@
           },
           "bufferMeters": {
             "type": "number",
-            "default": 100,
+            "default": 0,
             "minimum": 0,
             "maximum": 300
           }

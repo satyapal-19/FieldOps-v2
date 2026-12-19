@@ -46,6 +46,13 @@ export function RouteView() {
     staleTime: 30 * 60_000,
     queryFn: () => unwrap(api.GET('/api/v1/wards/{id}', { params: { path: { id: wardId! } } })),
   });
+  const officeId = route.data?.shift?.officeId;
+  const office = useQuery({
+    queryKey: ['offices', 'one', officeId],
+    enabled: !!officeId,
+    staleTime: 30 * 60_000,
+    queryFn: () => unwrap(api.GET('/api/v1/offices/{id}', { params: { path: { id: officeId! } } })),
+  });
 
   const points: MapPoint[] = useMemo(
     () =>
@@ -66,7 +73,7 @@ export function RouteView() {
       }),
     [points, route.data],
   );
-  const boundary = useMemo(() => polygonRing(ward.data?.boundary), [ward.data]);
+  const boundary = useMemo(() => polygonRing(ward.data?.boundary ?? office.data?.premises), [ward.data, office.data]);
 
   const go = (nextDate: string) => {
     setCursor(null);

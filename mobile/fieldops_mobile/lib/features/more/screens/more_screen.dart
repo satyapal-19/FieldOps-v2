@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/controllers/auth_controller.dart';
 import '../../../core/controllers/locale_controller.dart';
@@ -10,6 +9,7 @@ import '../../copresence/team_screen.dart';
 import '../../appeals/review_appeals_screen.dart';
 import '../../privacy/privacy_notice_screen.dart';
 import '../../setup/phone_setup_screen.dart';
+import '../help_desk_contact.dart';
 import 'attendance_history_screen.dart';
 import 'leave_screen.dart';
 
@@ -191,7 +191,7 @@ class MoreScreen extends StatelessWidget {
                     labelEn: 'Staff ID, ward and phone',
                     onTap: () => _showProfileSheet(context, auth),
                   ),
-                  if (!auth.isOfficeStaff && !auth.isAdmin)
+                  if (!auth.isAdmin)
                     _MenuTile(
                       icon: Icons.battery_charging_full,
                       label: 'setup_title'.tr,
@@ -229,7 +229,7 @@ class MoreScreen extends StatelessWidget {
                   _MenuTile(
                     icon: Icons.phone_outlined,
                     label: 'it_support'.tr,
-                    labelEn: 'IT Help Desk: 0233-2373000 / Email',
+                    labelEn: 'Who to ask when something does not work',
                     onTap: () => _showItSupportSheet(context),
                   ),
                   const SizedBox(height: 16),
@@ -308,6 +308,8 @@ class MoreScreen extends StatelessWidget {
     final phone = auth.phone;
     final dept = auth.department.isEmpty ? '—' : auth.department;
     final ward = auth.wardName.isEmpty ? '—' : auth.wardName;
+    final p = auth.profile.value;
+    final shift = p == null ? '—' : '${p.shiftStart} – ${p.shiftEnd}';
     final designation = 'role_${auth.staffRole}'.tr;
 
     Get.bottomSheet(
@@ -396,9 +398,7 @@ class MoreScreen extends StatelessWidget {
               _ProfileDetailTile(icon: Icons.business, title: 'department_label'.tr, value: dept),
               _ProfileDetailTile(icon: Icons.location_on_outlined, title: 'ward_zone'.tr, value: ward),
               _ProfileDetailTile(icon: Icons.phone_android, title: 'mobile_number'.tr, value: phone),
-              _ProfileDetailTile(icon: Icons.access_time, title: 'shift_timing_label'.tr, value: 'सकाळ (06:00 AM – 02:00 PM)'),
-              _ProfileDetailTile(icon: Icons.supervisor_account, title: 'supervisor_label'.tr, value: 'संजय पवार (स्वच्छता निरीक्षक, ९८२२० ५५५५५)'),
-              _ProfileDetailTile(icon: Icons.verified_user_outlined, title: 'device_status'.tr, value: 'सक्रिय Android डिव्हाइस (बायोमेट्रिक नोंदणीकृत)'),
+              _ProfileDetailTile(icon: Icons.access_time, title: 'shift_timing_label'.tr, value: shift),
 
               const SizedBox(height: 20),
               SizedBox(
@@ -643,98 +643,10 @@ class MoreScreen extends StatelessWidget {
               ),
               const SizedBox(height: 16),
 
-              // Helpline card
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: AppColors.primarySurface,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const Icon(Icons.phone, color: AppColors.primary, size: 20),
-                        const SizedBox(width: 8),
-                        Text(
-                          'helpline_phone'.tr,
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.primary),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    const Text(
-                      '०२३३-२३७३००० (0233 2373000) / +91 98220 99999',
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 10),
-                    FilledButton.icon(
-                      onPressed: () async {
-                        final uri = Uri.parse('tel:+919822099999');
-                        if (await canLaunchUrl(uri)) {
-                          await launchUrl(uri);
-                        }
-                      },
-                      icon: const Icon(Icons.call, size: 16),
-                      label: Text('call_now'.tr),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        minimumSize: const Size.fromHeight(38),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              const HelpDeskContact(),
               const SizedBox(height: 12),
 
-              // Email support card
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF9FAFB),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFE5E7EB)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const Icon(Icons.email_outlined, color: Colors.blue, size: 20),
-                        const SizedBox(width: 8),
-                        Text(
-                          'support_email'.tr,
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.blue),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    const Text(
-                      'fieldops-support@smkmc.gov.in\nitcell@smkmc.gov.in',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-                    ),
-                    const SizedBox(height: 10),
-                    OutlinedButton.icon(
-                      onPressed: () async {
-                        final uri = Uri.parse('mailto:fieldops-support@smkmc.gov.in?subject=FieldOps Mobile Support Request');
-                        if (await canLaunchUrl(uri)) {
-                          await launchUrl(uri);
-                        }
-                      },
-                      icon: const Icon(Icons.send, size: 16),
-                      label: Text('email_now'.tr),
-                      style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(38)),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-
-              // Address & Timings
               _ProfileDetailTile(icon: Icons.account_balance, title: 'office_address'.tr, value: 'office_address_val'.tr),
-              _ProfileDetailTile(icon: Icons.access_time, title: 'office_timing'.tr, value: 'office_timing_val'.tr),
 
               const SizedBox(height: 16),
               SizedBox(

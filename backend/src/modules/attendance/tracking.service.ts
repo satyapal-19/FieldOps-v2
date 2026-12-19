@@ -1,21 +1,22 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { AuthUser } from '../../shared/auth/auth-user';
 import { Clock } from '../../shared/clock/clock';
-import { istDate } from '../../shared/clock/ist';
+import { istDate, istTime } from '../../shared/clock/ist';
 import { isUniqueViolation } from '../../shared/database/db-errors';
 import { IdGenerator } from '../../shared/ids/id-generator';
 import { dedupeKey } from '../alerts/alerts.policy';
 import { AlertsService, RaiseAlert } from '../alerts/alerts.service';
+import { OfficesService } from '../offices/offices.service';
 import { StaffService } from '../staff/staff.service';
 import type { GeoPoint, LocationCheck } from '../wards/wards.policy';
 import { WardsService } from '../wards/wards.service';
 import {
   alertWardAt,
-  isOutOfZone,
   logForPing,
   pingOnShift,
   pingTimeAcceptable,
   tamperSeverity,
+  zoneExits,
 } from './attendance.policy';
 import { AttendanceRepository } from './attendance.repository';
 import type {
@@ -28,8 +29,10 @@ import type {
 import type { AttendanceLog } from './entities/attendance-log.entity';
 import type { LocationPing } from './entities/location-ping.entity';
 import type { TamperEvent } from './entities/tamper-event.entity';
-import { isStationary } from './geo.policy';
+import { isStationary, pingAccurateEnough } from './geo.policy';
 import { TrackingRepository } from './tracking.repository';
+
+type Geofence = (point: GeoPoint) => LocationCheck;
 
 function previousDay(date: string): string {
   const d = new Date(`${date}T00:00:00Z`);
@@ -50,6 +53,7 @@ export class TrackingService {
     private readonly repo: TrackingRepository,
     private readonly attendance: AttendanceRepository,
     private readonly wards: WardsService,
+    private readonly offices: OfficesService,
     private readonly staff: StaffService,
     private readonly alerts: AlertsService,
     private readonly clock: Clock,
@@ -69,6 +73,10 @@ export class TrackingService {
       seen.add(p.clientUuid);
       if (!pingTimeAcceptable(new Date(p.recordedAt), now)) {
         rejected.push({ clientUuid: p.clientUuid, reason: 'TIME_OUT_OF_RANGE' });
+        return false;
+      }
+      if (!pingAccurateEnough(p.accuracyM)) {
+        rejected.push({ clientUuid: p.clientUuid, reason: 'INACCURATE' });
         return false;
       }
       return true;
@@ -95,10 +103,14 @@ export class TrackingService {
       return false;
     });
     if (fresh.length === 0) return { accepted: 0, duplicates, rejected };
-    const fences = new Map<string, ((point: GeoPoint) => LocationCheck) | null>();
-    const fenceFor = async (wardId: string) => {
-      if (!fences.has(wardId)) fences.set(wardId, await this.wards.geofence(wardId));
-      return fences.get(wardId)!;
+    const fences = new Map<string, Geofence | null>();
+    const fenceFor = async (log: AttendanceLog): Promise<Geofence | null> => {
+      const id = log.wardId ?? log.officeId;
+      if (!id) return null;
+      if (!fences.has(id)) {
+        fences.set(id, await (log.wardId ? this.wards : this.offices).geofence(id));
+      }
+      return fences.get(id)!;
     };
 
     const previous = await this.repo.lastPingBefore(actor.staffId, fresh[0].at);
@@ -109,7 +121,7 @@ export class TrackingService {
     for (const p of fresh) {
       const point = { latitude: p.latitude, longitude: p.longitude };
       const log = logForPing(logs, p.at);
-      const fence = log?.wardId ? await fenceFor(log.wardId) : null;
+      const fence = log ? await fenceFor(log) : null;
       rows.push({
         id: this.ids.next(),
         clientUuid: p.clientUuid,
@@ -131,7 +143,7 @@ export class TrackingService {
     const accepted = await this.repo.insertPings(rows);
     duplicates += rows.length - accepted;
 
-    await this.checkOutOfZone(actor.staffId, logs, rows, previous);
+    await this.checkOutOfZone(actor.staffId, logs, rows, fenceFor);
     const mocked = rows.find((r) => r.isMocked);
     if (mocked) {
       await this.raise({
@@ -223,32 +235,69 @@ export class TrackingService {
     return { accepted, duplicates, rejected };
   }
 
-  /** Two outside pings in a row during an open ward shift raise one OUT_OF_ZONE per day. */
+  /**
+   * Each time someone on an open shift leaves their ward or office, one OUT_OF_ZONE alert tells
+   * them and everyone above them. Re-sent or later pings of the same exit raise nothing new.
+   */
   private async checkOutOfZone(
     staffId: string,
     logs: AttendanceLog[],
     rows: LocationPing[],
-    previous: LocationPing | null,
+    fenceFor: (log: AttendanceLog) => Promise<Geofence | null>,
   ): Promise<void> {
     for (const log of logs) {
-      if (!log.wardId || log.checkoutAt) continue;
-      const own = rows.filter((r) => r.attendanceId === log.id).map((r) => r.inWard);
-      if (own.length === 0) continue;
-      const before = previous?.attendanceId === log.id ? [previous.inWard] : [];
-      const flags = [...before, ...own].map((f) => (f === null ? null : Boolean(Number(f))));
-      if (!isOutOfZone(flags)) continue;
+      if (!log.checkinAt || log.checkoutAt) continue;
+      const fresh = rows.find((r) => r.attendanceId === log.id);
+      const fence = fresh ? await fenceFor(log) : null;
+      if (!fresh || !fence) continue;
+      const kind = log.wardId ? 'WARD' : 'OFFICE';
+      const until = new Date(rows[rows.length - 1].recordedAt.getTime() + 1);
+      const pings = (await this.repo.pingsFor(staffId, log.checkinAt, until))
+        .filter((p) => p.attendanceId === log.id)
+        .map((p) => {
+          const at = fence({ latitude: Number(p.lat), longitude: Number(p.lng) });
+          return {
+            at: p.recordedAt,
+            inside: at.withinTolerance,
+            outsideM: at.inside ? 0 : at.distanceToEdgeMeters,
+            accuracyM: p.accuracyM === null ? null : Number(p.accuracyM),
+          };
+        });
+      const exits = zoneExits(pings, kind).filter((e) => e.to >= fresh.recordedAt);
+      if (exits.length === 0) continue;
+
       const person = await this.staff.findById(staffId);
       const name = person?.fullName ?? 'A staff member';
-      await this.raise({
-        alertType: 'OUT_OF_ZONE',
-        severity: 'MEDIUM',
-        message: `${name} is outside the assigned ward`,
-        messageMr: `${person?.fullNameMr ?? name} नेमलेल्या प्रभागाबाहेर आहेत`,
-        staffId,
-        wardId: log.wardId,
-        details: { attendanceId: log.id, date: log.attendanceDate },
-        dedupeKey: dedupeKey('OUT_OF_ZONE', staffId, log.attendanceDate),
-      });
+      const nameMr = person?.fullNameMr ?? name;
+      const place = log.wardId
+        ? await this.wards.get(log.wardId)
+        : await this.offices.get(log.officeId!);
+      for (const exit of exits) {
+        const time = istTime(exit.from);
+        await this.raise({
+          alertType: 'OUT_OF_ZONE',
+          severity: 'MEDIUM',
+          message: `${name} left ${place.name} at ${time}`,
+          messageMr: `${nameMr} ${time} वाजता ${place.nameMr} च्या हद्दीबाहेर गेले`,
+          staffId,
+          wardId: log.wardId ?? undefined,
+          details: {
+            attendanceId: log.id,
+            date: log.attendanceDate,
+            place: kind,
+            officeId: log.officeId ?? null,
+            leftAt: exit.from.toISOString(),
+          },
+          dedupeKey: dedupeKey('OUT_OF_ZONE', staffId, exit.from.toISOString()),
+          wholeHierarchy: true,
+          toPerson: {
+            title: 'You are outside your work area',
+            titleMr: 'तुम्ही तुमच्या कार्यक्षेत्राबाहेर आहात',
+            body: `You left ${place.name} at ${time}. Please go back. Your seniors have been told.`,
+            bodyMr: `तुम्ही ${time} वाजता ${place.nameMr} च्या हद्दीबाहेर गेलात. कृपया परत या. तुमच्या वरिष्ठांना कळवले आहे.`,
+          },
+        });
+      }
     }
   }
 

@@ -50,6 +50,15 @@ class SessionManager {
     return _current;
   }
 
+  /// Reads the keystore again. The background job runs in its own isolate with its own
+  /// manager and may have refreshed meanwhile; refreshing with the token it replaced would look
+  /// like a stolen copy to the server.
+  Future<StoredSession?> _reload() async {
+    _current = StoredSession.tryParse(await _storage.read(_key));
+    _loaded = true;
+    return _current;
+  }
+
   Future<bool> get hasSession async => (await current()) != null;
 
   Future<void> save(StoredSession session) async {
@@ -67,18 +76,19 @@ class SessionManager {
   /// A usable access token, refreshed first when it is about to expire.
   /// Returns null when nobody is signed in.
   Future<String?> accessToken() async {
-    final s = await current();
+    var s = await current();
     if (s == null) return null;
-    if (s.accessExpiresAt.isAfter(_now().add(refreshMargin))) {
-      return s.accessToken;
-    }
+    if (!_fresh(s)) s = await _reload() ?? s;
+    if (_fresh(s)) return s.accessToken;
     return (await refresh(staleAccessToken: s.accessToken))?.accessToken;
   }
 
   /// Refreshes the session. When [staleAccessToken] is given and the stored
   /// token already differs, another request refreshed meanwhile: reuse it.
   Future<StoredSession?> refresh({String? staleAccessToken}) async {
-    final s = await current();
+    final pending0 = _inFlight;
+    if (pending0 != null) return pending0;
+    final s = await _reload();
     if (s == null) return null;
     if (staleAccessToken != null && s.accessToken != staleAccessToken) {
       return s;
@@ -111,6 +121,8 @@ class SessionManager {
       rethrow;
     }
   }
+
+  bool _fresh(StoredSession s) => s.accessExpiresAt.isAfter(_now().add(refreshMargin));
 
   Future<void> _expire() async {
     await clear();

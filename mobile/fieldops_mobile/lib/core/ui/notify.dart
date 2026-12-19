@@ -25,6 +25,26 @@ class Notify {
         colorText: Colors.white,
       );
 
+  /// Something the person must act on, such as having left their work area.
+  static void alert(String title, String message) => Get.snackbar(
+        title,
+        message,
+        snackPosition: SnackPosition.TOP,
+        backgroundColor: Colors.red.shade700,
+        colorText: Colors.white,
+        duration: const Duration(seconds: 10),
+      );
+
+  /// A reminder or a change to note, such as the shift starting or a senior changing it.
+  static void info(String title, String message) => Get.snackbar(
+        title,
+        message,
+        snackPosition: SnackPosition.TOP,
+        backgroundColor: Colors.blue.shade800,
+        colorText: Colors.white,
+        duration: const Duration(seconds: 8),
+      );
+
   static void ok(String title, [String message = '']) => Get.snackbar(
         title,
         message,

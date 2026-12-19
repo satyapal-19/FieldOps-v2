@@ -49,6 +49,20 @@ export class NotificationsRepository {
     return this.inbox.count({ where: { staffId, createdAt: MoreThan(since) } });
   }
 
+  /** Who of `staffIds` already has a message about this reference (reminders go once). */
+  async staffWithRef(staffIds: readonly string[], refType: string, refIds: readonly string[]): Promise<Set<string>> {
+    const found = new Set<string>();
+    if (refIds.length === 0) return found;
+    for (let i = 0; i < staffIds.length; i += CHUNK) {
+      const rows = await this.inbox.find({
+        select: { staffId: true, refId: true },
+        where: { staffId: In(staffIds.slice(i, i + CHUNK)), refType, refId: In([...refIds]) },
+      });
+      for (const r of rows) found.add(`${r.staffId}|${r.refId}`);
+    }
+    return found;
+  }
+
   findToken(token: string): Promise<PushToken | null> {
     return this.tokens.findOne({ where: { token } });
   }

@@ -22,6 +22,8 @@ import type { EffectiveShiftDto, PutShiftDto, ShiftDto } from './dto/shifts.dto'
 import { Shift } from './entities/shift.entity';
 import { checkShiftTimes, EffectiveShift, effectiveShift, ShiftRuleError } from './shifts.policy';
 import { ShiftsRepository } from './shifts.repository';
+import { NotificationsService } from '../notifications/notifications.service';
+import { shiftChanged } from './shift-notices.policy';
 
 const MAX_RANGE_DAYS = 62;
 
@@ -62,6 +64,7 @@ export class ShiftsService {
     private readonly ids: IdGenerator,
     private readonly uow: UnitOfWork,
     private readonly audit: AuditWriter,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async list(actor: AuthUser, staffId: string, from: string, to: string): Promise<ShiftDto[]> {
@@ -140,6 +143,7 @@ export class ShiftsService {
         return n;
       });
       if (count === 0) throw new AppError(ErrorCode.VERSION_CONFLICT);
+      await this.tellChanged(actor, dto.staffId, dto.date, dto.startTime, dto.endTime);
       return toShiftDto((await this.repo.findById(existing.id))!);
     }
 
@@ -170,6 +174,7 @@ export class ShiftsService {
       if (isUniqueViolation(error)) throw new AppError(ErrorCode.VERSION_CONFLICT);
       throw error;
     }
+    await this.tellChanged(actor, dto.staffId, dto.date, dto.startTime, dto.endTime);
     return toShiftDto(row);
   }
 
@@ -188,6 +193,24 @@ export class ShiftsService {
         details: { staffId: row.staffId, date: row.shiftDate },
       });
     });
+    await this.tellChanged(actor, row.staffId, row.shiftDate, null, null);
+  }
+
+  /** The person is told when someone else changes their shift (owner decision, 19 Dec 2026). */
+  private async tellChanged(
+    actor: AuthUser,
+    staffId: string,
+    date: string,
+    startTime: string | null,
+    endTime: string | null,
+  ): Promise<void> {
+    if (actor.staffId === staffId) return;
+    const by = await this.staff.findById(actor.staffId);
+    const en = by?.fullName ?? actor.role;
+    await this.notifications.tell(
+      [staffId],
+      shiftChanged(staffId, { date, startTime, endTime, by: { en, mr: by?.fullNameMr ?? en } }),
+    );
   }
 
   private async visibleStaff(actor: AuthUser, staffId: string): Promise<Staff> {

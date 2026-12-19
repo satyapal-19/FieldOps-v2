@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { shiftChanged } from '../shifts/shift-notices.policy';
 import type { EntityManager } from 'typeorm';
 import { AuditWriter } from '../../shared/audit/audit-writer';
 import type { AuthUser } from '../../shared/auth/auth-user';
@@ -514,6 +515,26 @@ export class StaffAdminService {
     if (updated === 0) {
       const current = await this.staff.findById(id);
       throw this.versionConflict(current?.version ?? -1, dto.expectedVersion);
+    }
+    const shiftStart = changes.shiftStart ?? existing.shiftStart;
+    const shiftEnd = changes.shiftEnd ?? existing.shiftEnd;
+    if (
+      id !== actor.staffId &&
+      // The edit form sends every field; only a real change of times is news (HH:MM vs HH:MM:SS).
+      (shiftStart.slice(0, 5) !== existing.shiftStart.slice(0, 5) ||
+        shiftEnd.slice(0, 5) !== existing.shiftEnd.slice(0, 5))
+    ) {
+      const by = await this.staff.findById(actor.staffId);
+      const en = by?.fullName ?? actor.role;
+      await this.tell(
+        [id],
+        shiftChanged(id, {
+          date: null,
+          startTime: shiftStart,
+          endTime: shiftEnd,
+          by: { en, mr: by?.fullNameMr ?? en },
+        }),
+      );
     }
     return this.get(actor, id);
   }

@@ -10,7 +10,7 @@ Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **wardId** | **String** |  | 
 **inside** | **bool** | Strictly inside the boundary | 
-**withinTolerance** | **bool** | Inside, or within the 25 m edge allowance | 
+**withinTolerance** | **bool** | Counts for attendance: the same as inside, as geofences are strict | 
 **distanceToEdgeMeters** | **num** |  | 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)

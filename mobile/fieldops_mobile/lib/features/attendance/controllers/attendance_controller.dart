@@ -13,6 +13,7 @@ import '../../../core/api/api_service.dart';
 import '../../../core/controllers/auth_controller.dart';
 import '../../../core/services/face_liveness.dart';
 import '../../../core/services/location_ping_service.dart';
+import '../../privacy/privacy_controller.dart';
 import '../attendance_rules.dart';
 
 enum PunchStep { idle, locating, face, sending, done, failed }
@@ -116,7 +117,7 @@ class AttendanceController extends GetxController {
       debugPrint('Effective shift: $e');
     }
     if (!fresh || _punches != punchesBefore || _auth.staffId != staffId) return;
-    if (isCheckedIn && !_auth.isOfficeStaff) {
+    if (isCheckedIn && await _mayTrack()) {
       // App restarted mid-shift: keep the breadcrumbs going.
       await LocationPingService().resumeIfActive(await _trackingUntil(todayLog.value!));
     } else {
@@ -124,6 +125,9 @@ class AttendanceController extends GetxController {
       await LocationPingService().stopIfActive();
     }
   }
+
+  Future<bool> _mayTrack() async =>
+      !_auth.isOfficeStaff || (Get.isRegistered<PrivacyController>() && await Get.find<PrivacyController>().mayTrack());
 
   /// The end of the shift this record belongs to (a night shift began yesterday).
   Future<DateTime> _trackingUntil(AttendanceLogDto log) async {
@@ -319,10 +323,9 @@ class AttendanceController extends GetxController {
   }
 
   Future<void> _afterPunch(bool checkOut) async {
-    if (_auth.isOfficeStaff) return;
     if (checkOut) {
       await LocationPingService().stopLiveTracking();
-    } else {
+    } else if (await _mayTrack()) {
       await LocationPingService().startLiveTracking(await _trackingUntil(todayLog.value!));
     }
   }

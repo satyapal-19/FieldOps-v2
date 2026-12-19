@@ -1,6 +1,6 @@
 /**
  * Pure office rules. The geofence reuses the ward geometry (ray casting + distance to edge)
- * with the office's buffer instead of the 25 m ward allowance.
+ * with the office's own buffer (none unless an administrator sets one).
  */
 import { AppError } from '../../shared/errors/app-error';
 import { ErrorCode } from '../../shared/errors/error-codes';
@@ -12,7 +12,7 @@ import {
   WardBoundary,
 } from '../wards/wards.policy';
 
-export const DEFAULT_OFFICE_BUFFER_METERS = 100;
+export const DEFAULT_OFFICE_BUFFER_METERS = 0;
 export const MAX_OFFICE_BUFFER_METERS = 300;
 
 export function normalizeOfficeCode(code: string): string {
@@ -28,7 +28,7 @@ export function parseOfficePremises(input: unknown): WardBoundary {
   return parseWardBoundary(input);
 }
 
-/** Inside the premises, or within the buffer (default 100 m) of its edge. */
+/** Inside the premises, or within the buffer (default none) of its edge. */
 export function checkLocationAtOffice(
   premises: WardBoundary,
   point: GeoPoint,

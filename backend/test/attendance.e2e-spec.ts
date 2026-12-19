@@ -230,10 +230,11 @@ describe('attendance punches (e2e)', () => {
       expect(alerts.body.total).toBe(1);
     });
 
-    it('records a GPS point just outside the edge as inside (25 m allowance)', async () => {
-      const res = await punch('IN1', await body('IN1', 'CHECK_IN', NEAR_EDGE)).expect(200);
+    it('refuses a GPS point just outside the edge, then accepts one inside', async () => {
+      const refused = await punch('IN1', await body('IN1', 'CHECK_IN', NEAR_EDGE)).expect(422);
+      expect(refused.body.code).toBe('OUTSIDE_GEOFENCE');
+      const res = await punch('IN1', await body('IN1', 'CHECK_IN')).expect(200);
       expect(res.body.attendance.checkin.inGeofence).toBe(true);
-      expect(res.body.attendance.checkinDistanceM).toBeGreaterThan(0);
     });
 
     it.each<[string, string, Record<string, unknown>, number, string]>([

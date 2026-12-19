@@ -146,7 +146,7 @@ export class LocationCheckDto {
 export class LocationCheckResultDto {
   @ApiProperty() wardId: string;
   @ApiProperty({ description: 'Strictly inside the boundary' }) inside: boolean;
-  @ApiProperty({ description: 'Inside, or within the 25 m edge allowance' }) withinTolerance: boolean;
+  @ApiProperty({ description: 'Counts for attendance: the same as inside, as geofences are strict' }) withinTolerance: boolean;
   @ApiProperty({ example: 11.1 }) distanceToEdgeMeters: number;
 }
 
